@@ -1,1 +1,30 @@
-# mafia-night
+# Mafia Night
+
+A narrated Mafia party game. One device is the narrator: it talks, plays the music and night sounds, and keeps time. Every player uses their own phone for their secret role, night actions and votes, so nobody has to get up or pass anything around.
+
+**Play:** https://myers909.github.io/mafia-night/
+
+## Starting a game
+
+1. Open the link on the narrator device (a tablet, laptop or spare phone works best). Turn the volume up and set it in the middle of the circle.
+2. Keep **Everyone on their own phone** selected. A QR code and a four-letter room code appear.
+3. Each player scans the code (or opens the link and types the code), enters their name and keeps the page open.
+4. Once at least six people have joined, tap **Begin the night**.
+
+Everyone, including the person who set it up, joins on their own phone. Player phones stay silent.
+
+**Pass one phone around** is still there for when you only have one device.
+
+## How the phones work
+
+- Roles are sent only to the phone they belong to. No phone ever receives anyone else's role.
+- At night every phone goes dark. Only the phone of the role the narrator calls lights up with choices.
+- Each night everyone secretly marks a suspect (optional), revealed in the case file at the end.
+- Voting: everyone points on the count of three, then locks in their vote on their phone. Most votes leaves town; a tie gets one revote; a second tie means nobody leaves.
+- If a phone locks or drops, reopening the link puts that player back where they were. If a phone stops working, the narrator screen has a fallback so that player can choose on the narrator device.
+
+## Under the hood
+
+A single `index.html`. Phones connect directly to the narrator device with [PeerJS](https://peerjs.com) (WebRTC), using PeerJS's free public server only to find each other. There are no accounts and no game server. Everyone on the same Wi-Fi is most reliable.
+
+Libraries are vendored in `lib/`: PeerJS 1.5.4 and qrcode-generator 1.4.4 (both MIT).
