@@ -11,7 +11,7 @@ A narrated Mafia party game. One device is the narrator: it talks, plays the mus
 3. Each player scans the code (or opens the link and types the code), enters their name and keeps the page open.
 4. Once at least six people have joined, tap **Begin the night**.
 
-Everyone, including the person who set it up, joins on their own phone. Player phones stay silent.
+Everyone joins on their own phone. If the narrator device is someone's own phone, turn on **I am playing on this device too** and enter your name: your private screens (role, night picks, votes) appear on a cover that only opens when you are called. Keep that device in your hands or lap rather than in the middle. Player phones stay silent.
 
 **Pass one phone around** is still there for when you only have one device.
 

@@ -123,6 +123,9 @@ body[data-ph=vote] #sky{background:linear-gradient(#160204,#6e0d1a)}
 .dlg h3{font:400 22px/1.2 Limelight,serif;margin:20px 0 6px;color:var(--red)}
 .dlg p,.dlg li{margin:4px 0;font-size:16px}.dlg ol,.dlg ul{padding-left:22px;margin:4px 0}
 .dlg b{color:var(--ink)}
+#hpDlg{z-index:10}#hpDlg.dark{background:#000}#hpDlg.dark .dlg-in{background:#0d0a0b;border-color:#2a2122}
+body.hostplays.inplay[data-ph=night] #panel,body.hostplays.inplay[data-ph=night] #cap,body.hostplays.inplay[data-ph=night] #sky{opacity:.15;transition:opacity 1s}
+#joined small{color:var(--mute)}
 .dlg .face h3{font-size:40px;margin:10px 0 8px}.dlg .r-mafia h3{color:var(--red)}
 .mnum{font:400 128px/.85 Limelight,serif;color:var(--red);text-shadow:0 0 34px rgba(208,27,52,.55);margin:2px 0 6px}
 .mnum span{font-size:56px;vertical-align:.9em;margin-right:2px}
@@ -177,6 +180,7 @@ body.pdark #sky{display:none}
 </head>
 <body>
 <div id="flash"></div>
+<div id="hpDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-label="Your private screen"><div class="dlg-in"><p class="sub" style="margin:0 0 10px">Your private screen</p><div id="hpBody"></div></div></div>
 <div id="roleDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-label="Check my role"><div class="dlg-in"><div id="roleBody"></div><button class="big" id="roleClose">Hide and close</button></div></div>
 <div id="rulesDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="rulesH"><div class="dlg-in"><h2 id="rulesH">How to play</h2><div id="rulesBody"></div><button class="big" id="rulesClose">Close the rules</button></div></div>
 <header id="sky"><svg id="skysvg" viewBox="0 0 400 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><h1>Mafia</h1></header>
@@ -194,7 +198,9 @@ body.pdark #sky{display:none}
     <div class="lobby"><div class="qr" id="qr"></div><div><p class="sub" style="margin:0">Room code</p><div class="code" id="roomCode">····</div><p class="sub" style="margin:8px 0 0">Scan, or open</p><p class="url" id="joinUrl"></p></div></div>
     <div class="chips" id="joined"></div>
     <div class="count" id="lobbyCount"></div>
-    <p class="tip">Everyone who is playing joins on their own phone, including you. Phones stay silent; only this device speaks.</p>
+    <div class="tg"><span>I am playing on this device too<small>Keep it in your hands or lap, not in the middle, so you never reach for it at night</small></span><input type="checkbox" id="hostPlay"></div>
+    <div class="addrow" id="hostNameRow"><input type="text" id="hostName" placeholder="Your name" maxlength="24" autocomplete="off"></div>
+    <p class="tip">Everyone else joins on their own phone. Phones stay silent; only this device speaks.</p>
   </fieldset>
   <fieldset id="joinBox"><legend>Joining someone else's game?</legend>
     <form class="addrow" id="jcf"><input type="text" id="jcode" placeholder="Room code" maxlength="6" autocomplete="off" autocapitalize="characters"><button class="ghost" type="submit">Join</button></form>
@@ -268,7 +274,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const fmt=(s,n)=>s.replace(/\{n\}/g,n).replace(/\{t\}/g,FL().town);
 
 /* ---------- settings ---------- */
-const S={mode:'multi',poll:true,names:[],mafia:0,doctor:true,sheriff:true,jester:false,flavor:'feast',mins:3,chaos:false,voice:'',rate:1,pitch:1,vol:.7,speak:true,music:true};
+const S={mode:'multi',poll:true,hostPlay:false,hostName:'',names:[],mafia:0,doctor:true,sheriff:true,jester:false,flavor:'feast',mins:3,chaos:false,voice:'',rate:1,pitch:1,vol:.7,speak:true,music:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem('mafia-night')||'{}'))}catch(e){}
 if((S.v||0)<2){S.v=2;S.voice='';S.rate=1;S.pitch=1;S.mafia=0;if(S.sheriff===undefined)S.sheriff=true}
 if((S.v||0)<3){S.v=3;S.chaos=false}
@@ -509,7 +515,7 @@ function sendTo(cid,msg){const c=NET.clients.get(cid);if(c&&c.link)c.link.send(m
 function onClient(d,link){
  if(!d||typeof d!=='object')return;
  if(d.type==='hello'){
-  const cid=String(d.cid||'').slice(0,40);if(!cid)return;
+  const cid=String(d.cid||'').slice(0,40);if(!cid||cid===HOSTCID)return;
   let c=NET.clients.get(cid);
   if(!c){
    if(G.players&&RUNNING){link.send({type:'view',v:{t:'wait',msg:'A game is already running. You can join the next one.'}});return}
@@ -533,13 +539,13 @@ function renderLobby(){
  $('#roomCode').textContent=NET.code||'····';
  if(NET.code){const u=joinUrl();$('#joinUrl').textContent=u.replace(/^https?:\/\//,'');
   try{const q=qrcode(0,'M');q.addData(u);q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:4,margin:3,scalable:true})}catch(e){$('#qr').textContent=''}}
- $('#joined').innerHTML=list.map(c=>`<span class="chip"><i class="dot ${c.online?'on':''}"></i>${esc(c.name)}<button data-kick="${esc(c.cid)}" aria-label="Remove ${esc(c.name)}">✕</button></span>`).join('');
+ $('#joined').innerHTML=list.map(c=>`<span class="chip"><i class="dot ${c.online?'on':''}"></i>${esc(c.name)}${c.local?' <small>(this device)</small>':''}<button data-kick="${esc(c.cid)}" aria-label="Remove ${esc(c.name)}">✕</button></span>`).join('');
  const n=list.length;$('#lobbyCount').textContent=n?`${n} joined`:'Nobody yet. Scan the code with each phone.';
  if(S.mode==='multi')renderGo();
 }
 /* views: the host sends each phone an absolute picture of its screen, so a phone that drops and rejoins gets it back */
 const meOf=p=>({name:p.name,role:p.role,num:p.num||0,alive:p.alive,partners:S.mafiaKnow&&p.role==='mafia'?G.mafia.filter(q=>q!==p).map(q=>`${q.name} (#${q.num})`):null});
-function show(p,v){if(!MULTI||!p.cid)return;v.me=meOf(p);v.town=FL().town;v.players=G.players.map(q=>({name:q.name,alive:q.alive}));p.view=v;sendTo(p.cid,{type:'view',v})}
+function show(p,v){if(!MULTI||!p.cid)return;v.me=meOf(p);v.town=FL().town;v.players=G.players.map(q=>({name:q.name,alive:q.alive}));p.view=v;if(p.cid===HOSTCID)hostView(v);else sendTo(p.cid,{type:'view',v})}
 function showAll(fn){if(MULTI)G.players.forEach(p=>{const v=fn(p);if(v)show(p,v)})}
 let askSeq=0;const pend=new Map();
 function askPhone(p,v){const id=RID,a=++askSeq;v.ask=a;show(p,v);return new Promise(r=>pend.set(a,{r,cid:p.cid})).then(x=>{guard(id);return x})}
@@ -847,7 +853,8 @@ function renderRap(){
 let rapArm=0;
 $('#rapReset').onclick=e=>{if(Date.now()-rapArm<3000){try{localStorage.removeItem('mafia-rap')}catch(x){}renderRap();e.target.textContent='Clear the rap sheet'}else{rapArm=Date.now();e.target.textContent='Tap again to clear';setTimeout(()=>e.target.textContent='Clear the rap sheet',3000)}};
 /* ---------- check my role, any time ---------- */
-$('#bMe').onclick=()=>{if(!G.players)return;$('#roleBody').innerHTML=`<h2>Check my role</h2><p class="sub">Tap your own name. Make sure nobody is looking.</p><div class="grid">${G.players.map((p,i)=>`<button class="pl" data-me="${i}">${esc(p.name)}</button>`).join('')}</div>`;$('#roleDlg').hidden=false};
+$('#bMe').onclick=()=>{if(!G.players)return;
+ if(MULTI){const hp=G.players.find(p=>p.cid===HOSTCID);$('#roleBody').innerHTML=hp?`<h2>Check my role</h2><p class="sub">${esc(hp.name)}, make sure nobody is looking.</p>`+roleCard(hp):'<h2>Check your own phone</h2><p class="sub">In phone mode, each player checks their role on their own phone. This device never shows anyone else\'s role.</p>';$('#roleDlg').hidden=false;return}$('#roleBody').innerHTML=`<h2>Check my role</h2><p class="sub">Tap your own name. Make sure nobody is looking.</p><div class="grid">${G.players.map((p,i)=>`<button class="pl" data-me="${i}">${esc(p.name)}</button>`).join('')}</div>`;$('#roleDlg').hidden=false};
 $('#roleBody').addEventListener('click',e=>{const b=e.target.closest('[data-me]');if(b)$('#roleBody').innerHTML=roleCard(G.players[+b.dataset.me])});
 $('#roleClose').onclick=()=>{$('#roleDlg').hidden=true;$('#roleBody').innerHTML=''};
 
@@ -869,7 +876,7 @@ function start(){
  run();
 }
 function stopGame(){
- RID++;RUNNING=false;pend.clear();resolver=null;pickHandler=null;timerCtl=null;if(synth)synth.cancel();mood(null);stopHeart();
+ RID++;RUNNING=false;pend.clear();$('#hpDlg').hidden=true;resolver=null;pickHandler=null;timerCtl=null;if(synth)synth.cancel();mood(null);stopHeart();
  try{wake&&wake.release()}catch(e){}
  document.body.classList.remove('inplay');delete document.body.dataset.ph;$('#play').hidden=true;$('#setup').hidden=false;if(G.players)G.players.forEach(q=>q.view=null);renderSetup();renderLobby();
 }
@@ -906,18 +913,50 @@ function roleCardData(d){
  }
  return `<div class="hold" data-hold>${cover}<div class="face r-${d.role}"><svg viewBox="0 0 100 100">${R.svg}</svg><h3>${R.name}</h3><p>${R.goal}</p></div></div>`;
 }
+/* a player's screen: used on each player's phone, and in a private overlay when the narrator device's owner plays too */
+function makeUI(root,{page,reply}){
+ let V=null,sel=null;const sent=new Set();
+ const draw=h=>{root.innerHTML=h};
+ const ph=v=>{if(!page)return;document.body.dataset.ph=v==='sleep'?'night':v==='vote'?'vote':v==='end'||v==='lobby'||v==='join'||v==='role'?'':'day';const dk=v==='sleep'||v==='locked-night';document.body.classList.toggle('pdark',dk);document.documentElement.style.background=dk?'#000':''};
+ const listOf=v=>v&&v.players?`<div class="alive">${v.players.map(p=>`<span class="${p.alive?'':'x'}">${esc(p.name)}</span>`).join('')}</div>`:'';
+ const mine=v=>v&&v.me?`<details class="mine"><summary>Check my role</summary>${roleCardData(v.me)}</details>`:'';
+ function render(){
+  const v=V;if(!v)return;
+  if(v.ask&&sent.has(v.ask)){ph(v.t==='pick'||v.t==='result'?'locked-night':v.t);draw(v.t==='vote'?`<div class="card pc"><h2>Vote locked</h2><p class="sub">Waiting for everyone else.</p>${mine(v)}</div>`:v.t==='role'?`<div class="card pc"><h2>Got it</h2><p class="sub">Keep it secret. Listen to the narrator.</p>${mine(v)}</div>`:v.t==='guess'?`<div class="card pc"><h2>Noted</h2><p class="sub">Now close your eyes.</p></div>`:`<div class="pc dim"><p>Locked in. Phone down. Close your eyes.</p></div>`);return}
+  ph(v.t);
+  const town=esc(v.town||'');
+  if(v.t==='lobby')draw(`${scene('','You are in',`Welcome to ${town}, ${esc(v.name)}.`)}<div class="card pc"><p class="sub">Waiting for the narrator to start. Keep this screen open.</p><div class="alive">${v.names.map(n=>`<span>${esc(n)}</span>`).join('')}</div></div>`);
+  else if(v.t==='wait')draw(`<div class="card pc"><h2>Hold on</h2><p class="sub">${esc(v.msg)}</p></div>`);
+  else if(v.t==='kicked')draw(`<div class="card pc"><h2>Removed</h2><p class="sub">The narrator removed this phone from the game. Reload to join again.</p></div>`);
+  else if(v.t==='role')draw(`<div class="card pc">${roleCardData(v.me)}<button class="big" data-r="ok">Got it</button></div>`);
+  else if(v.t==='sleep')draw(`<div class="pc dim"><p>${v.me&&!v.me.alive?'You are a ghost. Stay silent.':'Eyes closed.'}</p><p>Your phone lights up only if the narrator calls you.</p></div>`);
+  else if(v.t==='pick'||v.t==='vote'||v.t==='guess'){
+   const head=v.t==='pick'&&v.kind==='mafia'?`<div class="mbadge">Mafia #${v.me.num}</div>`:'';
+   draw(`<div class="card pc ${v.t==='pick'?'night':''}">${head}<h2>${esc(v.title)}</h2><p class="sub">${esc(v.sub||'')}</p><div class="grid">${v.opts.map(o=>`<button class="pl ${sel===o.i?'on':''}" data-p="${o.i}" ${o.off?'disabled':''}>${esc(o.label)}</button>`).join('')}${v.none?`<button class="pl none ${sel===-1?'on':''}" data-p="-1">${esc(v.none)}</button>`:''}</div><button class="big" data-r="lock" ${sel===null?'disabled':''}>${esc(v.ok||'Lock it in')}</button>${v.t==='vote'?mine(v):''}</div>`);
+  }
+  else if(v.t==='result')draw(`<div class="card pc verdict ${v.bad?'bad':'good'} night"><p class="sub">${esc(v.name)} is</p><div class="huge">${v.bad?'MAFIA':'NOT MAFIA'}</div><p class="sub">Keep a straight face.</p><button class="big" data-r="ok">Got it</button></div>`);
+  else if(v.t==='day')draw(`${scene('short')}<div class="card pc"><h2>${esc(v.title||'Daytime')}</h2><p class="sub">${esc(v.msg||'Talk, accuse, lie. The narrator is keeping time.')}</p>${listOf(v)}${mine(v)}</div>`);
+  else if(v.t==='ghost')draw(`${scene('short')}<div class="card pc"><h2>You are a ghost</h2><p class="sub">${esc(v.msg||'No talking. Spooky eye contact only.')}</p>${listOf(v)}${mine(v)}</div>`);
+  else if(v.t==='accused')draw(`${scene('short')}<div class="card pc"><h2>You are accused</h2><p class="sub">Fifteen seconds. Make them count.</p></div>`);
+  else if(v.t==='end')draw(`${scene('',v.title,v.won?'You won.':'You lost.')}<div class="card pc"><h2>${v.won?'Victory':'Defeat'}</h2><ul class="roster">${v.roster.map(r=>`<li><span class="${r.alive?'':'dead'}">${esc(r.name)}</span><b class="${r.mafia?'m':''}">${esc(r.label)}</b></li>`).join('')}</ul><p class="sub" style="margin-top:12px">Stay on this screen. The next game starts from the narrator.</p></div>`);
+ }
+ root.addEventListener('click',e=>{
+  const p=e.target.closest('[data-p]');if(p){sel=+p.dataset.p;render();return}
+  const r=e.target.closest('[data-r]');if(!r||r.disabled||!V||!V.ask)return;
+  if(r.dataset.r==='lock'&&sel!==null){sent.add(V.ask);reply(V.ask,sel);render()}
+  else if(r.dataset.r==='ok'){sent.add(V.ask);reply(V.ask,'ok');render()}
+ });
+ return {set(v){V=v;sel=null;render()},get view(){return V},answered:a=>sent.has(a),draw,ph};
+}
 function initPlayer(){
  document.body.classList.add('player');$('#setup').hidden=true;$('#play').hidden=true;$('#player').hidden=false;
  const code=String(QS.get('g')).toUpperCase().replace(/[^A-Z]/g,'').slice(0,6);
  let CID=QS.get('cid');if(!CID){try{CID=localStorage.getItem('mafia-cid')}catch(e){}if(!CID){CID='c'+Math.floor(rnd()*1e12).toString(36)+Date.now().toString(36);try{localStorage.setItem('mafia-cid',CID)}catch(e){}}}
  let myName=QS.get('name')||(()=>{try{return localStorage.getItem('mafia-me')||''}catch(e){return ''}})();
- let V=null,sel=null,sent=new Set(),send=()=>{},queued=null,joined=false,wl=null;
+ let send=()=>{},queued=null,joined=false,wl=null;
  const net=t=>{$('#pnet').textContent=t;$('#pnet').hidden=!t};
  const keepAwake=()=>{try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>wl=l).catch(()=>{})}catch(e){}};
- const draw=h=>{$('#pview').innerHTML=h};
- const ph=v=>{document.body.dataset.ph=v==='sleep'?'night':v==='vote'?'vote':v==='end'||v==='lobby'||v==='join'||v==='role'?'':'day';const dk=v==='sleep'||v==='locked-night';document.body.classList.toggle('pdark',dk);document.documentElement.style.background=dk?'#000':''};
- const listOf=v=>v&&v.players?`<div class="alive">${v.players.map(p=>`<span class="${p.alive?'':'x'}">${esc(p.name)}</span>`).join('')}</div>`:'';
- const mine=v=>v&&v.me?`<details class="mine"><summary>Check my role</summary>${roleCardData(v.me)}</details>`:'';
+ const ui=makeUI($('#pview'),{page:true,reply:(ask,value)=>{queued={type:'act',cid:CID,ask,value};send(queued)}});
  function connect(){
   if(BC){const ch=new BroadcastChannel('mn-'+code);ch.onmessage=e=>{if(e.data.to===CID)onHost(e.data.data)};send=d=>ch.postMessage({to:'host',from:CID,data:d});hello();return}
   if(typeof Peer==='undefined'){net('Could not load the connection library. Check your internet, then reload.');return}
@@ -943,41 +982,31 @@ function initPlayer(){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){keepAwake();if(!conn||!conn.open)go()}});
  }
  function hello(){send({type:'hello',cid:CID,name:myName});if(queued)send(queued)}
- function reply(value){if(!V||!V.ask)return;sent.add(V.ask);queued={type:'act',cid:CID,ask:V.ask,value};send(queued)}
- function onHost(m){if(!m||m.type!=='view')return;V=m.v;sel=null;if(queued&&V.ask!==queued.ask)queued=null;render()}
- function render(){
-  const v=V;if(!v){return}
-  if(v.ask&&sent.has(v.ask)){ph(v.t==='pick'||v.t==='result'?'locked-night':v.t);draw(v.t==='vote'?`<div class="card pc"><h2>Vote locked</h2><p class="sub">Waiting for everyone else.</p>${mine(v)}</div>`:v.t==='role'?`<div class="card pc"><h2>Got it</h2><p class="sub">Keep it secret. Listen to the narrator.</p>${mine(v)}</div>`:v.t==='guess'?`<div class="card pc"><h2>Noted</h2><p class="sub">Now close your eyes.</p></div>`:`<div class="pc dim"><p>Locked in. Phone down. Close your eyes.</p></div>`);return}
-  ph(v.t);
-  const town=esc(v.town||'');
-  if(v.t==='lobby')draw(`${scene('','You are in',`Welcome to ${town}, ${esc(v.name)}.`)}<div class="card pc"><p class="sub">Waiting for the narrator to start. Keep this screen open.</p><div class="alive">${v.names.map(n=>`<span>${esc(n)}</span>`).join('')}</div></div>`);
-  else if(v.t==='wait')draw(`<div class="card pc"><h2>Hold on</h2><p class="sub">${esc(v.msg)}</p></div>`);
-  else if(v.t==='kicked')draw(`<div class="card pc"><h2>Removed</h2><p class="sub">The narrator removed this phone from the game. Reload to join again.</p></div>`);
-  else if(v.t==='role')draw(`<div class="card pc">${roleCardData(v.me)}<button class="big" data-r="ok">Got it</button></div>`);
-  else if(v.t==='sleep')draw(`<div class="pc dim"><p>${v.me&&!v.me.alive?'You are a ghost. Stay silent.':'Eyes closed.'}</p><p>Your phone lights up only if the narrator calls you.</p></div>`);
-  else if(v.t==='pick'||v.t==='vote'||v.t==='guess'){
-   const head=v.t==='pick'&&v.kind==='mafia'?`<div class="mbadge">Mafia #${v.me.num}</div>`:'';
-   draw(`<div class="card pc ${v.t==='pick'?'night':''}">${head}<h2>${esc(v.title)}</h2><p class="sub">${esc(v.sub||'')}</p><div class="grid">${v.opts.map(o=>`<button class="pl ${sel===o.i?'on':''}" data-p="${o.i}" ${o.off?'disabled':''}>${esc(o.label)}</button>`).join('')}${v.none?`<button class="pl none ${sel===-1?'on':''}" data-p="-1">${esc(v.none)}</button>`:''}</div><button class="big" data-r="lock" ${sel===null?'disabled':''}>${esc(v.ok||'Lock it in')}</button>${v.t==='vote'?mine(v):''}</div>`);
-  }
-  else if(v.t==='result')draw(`<div class="card pc verdict ${v.bad?'bad':'good'} night"><p class="sub">${esc(v.name)} is</p><div class="huge">${v.bad?'MAFIA':'NOT MAFIA'}</div><p class="sub">Keep a straight face.</p><button class="big" data-r="ok">Got it</button></div>`);
-  else if(v.t==='day')draw(`${scene('short')}<div class="card pc"><h2>${esc(v.title||'Daytime')}</h2><p class="sub">${esc(v.msg||'Talk, accuse, lie. The narrator is keeping time.')}</p>${listOf(v)}${mine(v)}</div>`);
-  else if(v.t==='ghost')draw(`${scene('short')}<div class="card pc"><h2>You are a ghost</h2><p class="sub">${esc(v.msg||'No talking. Spooky eye contact only.')}</p>${listOf(v)}${mine(v)}</div>`);
-  else if(v.t==='accused')draw(`${scene('short')}<div class="card pc"><h2>You are accused</h2><p class="sub">Fifteen seconds. Make them count.</p></div>`);
-  else if(v.t==='end')draw(`${scene('',v.title,v.won?'You won.':'You lost.')}<div class="card pc"><h2>${v.won?'Victory':'Defeat'}</h2><ul class="roster">${v.roster.map(r=>`<li><span class="${r.alive?'':'dead'}">${esc(r.name)}</span><b class="${r.mafia?'m':''}">${esc(r.label)}</b></li>`).join('')}</ul><p class="sub" style="margin-top:12px">Stay on this screen. The next game starts from the narrator.</p></div>`);
- }
- $('#pview').addEventListener('click',e=>{
-  const p=e.target.closest('[data-p]');if(p){sel=+p.dataset.p;render();return}
-  const r=e.target.closest('[data-r]');if(!r||r.disabled)return;
-  if(r.dataset.r==='lock'&&sel!==null){reply(sel);render()}
-  else if(r.dataset.r==='ok'){reply('ok');render()}
- });
+ function onHost(m){if(!m||m.type!=='view')return;if(queued&&m.v.ask!==queued.ask)queued=null;ui.set(m.v)}
  function joinForm(){
-  ph('join');
-  draw(`${scene('','Join the game',`Room ${esc(code)}`)}<form class="card pc" id="jf"><label for="jn" class="sub">Your name, as everyone knows you</label><div class="addrow"><input type="text" id="jn" maxlength="24" autocomplete="off" value="${esc(myName)}"></div><button class="big" type="submit">Join</button><p class="tip">Your phone stays quiet. The narrator's device does all the talking.</p></form>`);
-  $('#jf').addEventListener('submit',e=>{e.preventDefault();const n=$('#jn').value.trim();if(!n)return;myName=n;try{localStorage.setItem('mafia-me',n)}catch(x){}keepAwake();if(!joined){joined=true;draw('<div class="card pc"><p class="sub">Connecting…</p></div>');connect()}});
+  ui.ph('join');
+  ui.draw(`${scene('','Join the game',`Room ${esc(code)}`)}<form class="card pc" id="jf"><label for="jn" class="sub">Your name, as everyone knows you</label><div class="addrow"><input type="text" id="jn" maxlength="24" autocomplete="off" value="${esc(myName)}"></div><button class="big" type="submit">Join</button><p class="tip">Your phone stays quiet. The narrator's device does all the talking.</p></form>`);
+  $('#jf').addEventListener('submit',e=>{e.preventDefault();const n=$('#jn').value.trim();if(!n)return;myName=n;try{localStorage.setItem('mafia-me',n)}catch(x){}keepAwake();if(!joined){joined=true;ui.draw('<div class="card pc"><p class="sub">Connecting…</p></div>');connect()}});
  }
  if(QS.get('name')){joined=true;connect()}else joinForm();
 }
+/* ---------- the narrator device's owner as a player ---------- */
+const HOSTCID='__host';
+let hostUI=null;
+function hostView(v){
+ if(!hostUI)hostUI=makeUI($('#hpBody'),{page:false,reply:(ask,value)=>{onAct(HOSTCID,{ask,value});setTimeout(()=>{if(hostUI.view&&hostUI.view.ask===ask)$('#hpDlg').hidden=true},700)}});
+ hostUI.set(v);
+ /* only screens that need the owner's private input open the cover; everything else stays on the narrator screen */
+ $('#hpDlg').hidden=!(v.ask&&!hostUI.answered(v.ask));
+ $('#hpDlg').classList.toggle('dark',v.t==='pick'||v.t==='result');
+}
+function setHostPlayer(){
+ const on=S.mode==='multi'&&S.hostPlay&&S.hostName.trim();
+ if(on){const c=NET.clients.get(HOSTCID);if(c)c.name=S.hostName.trim().slice(0,24);else{const m=new Map([[HOSTCID,{cid:HOSTCID,name:S.hostName.trim().slice(0,24),local:true,online:true}]]);NET.clients.forEach((v,k)=>m.set(k,v));NET.clients=m}}
+ else NET.clients.delete(HOSTCID);
+ document.body.classList.toggle('hostplays',!!on);
+}
+
 
 /* ---------- setup ---------- */
 function renderSetup(){
@@ -991,6 +1020,7 @@ function renderSetup(){
  ['rate','pitch','vol'].forEach(k=>$('#'+k).value=S[k]);
  document.querySelectorAll('[name=fl]').forEach(r=>r.checked=r.value===S.flavor);
  document.querySelectorAll('[name=mode]').forEach(r=>r.checked=r.value===S.mode);
+ $('#hostPlay').checked=!!S.hostPlay;$('#hostName').value=S.hostName||'';$('#hostNameRow').hidden=!S.hostPlay;
  $('#lobbyBox').hidden=S.mode!=='multi';$('#joinBox').hidden=S.mode!=='multi';$('#suspects').hidden=S.mode==='multi';$('#pollRow').hidden=S.mode!=='multi';
  barState();renderRap();
 }
@@ -1013,10 +1043,12 @@ document.querySelectorAll('[name=fl]').forEach(r=>r.onchange=()=>{S.flavor=r.val
 $('#test').onclick=()=>{initAudio();if(synth)synth.cancel();thunder();bg(say(`Good evening. I will be your narrator tonight in ${FL().town}. Try not to die.`))};
 $('#go').onclick=start;
 $('#jcf').addEventListener('submit',e=>{e.preventDefault();const c=$('#jcode').value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length>=4)location.href=location.pathname+'?g='+c+(BC?'&net=bc':'')});
-document.querySelectorAll('[name=mode]').forEach(r=>r.onchange=()=>{S.mode=r.value;save();renderSetup();if(S.mode==='multi')openLobby()});
-$('#joined').addEventListener('click',e=>{const b=e.target.closest('[data-kick]');if(!b)return;const cid=b.dataset.kick;sendTo(cid,{type:'view',v:{t:'kicked'}});NET.clients.delete(cid);renderLobby();renderSetup()});
+document.querySelectorAll('[name=mode]').forEach(r=>r.onchange=()=>{S.mode=r.value;save();setHostPlayer();renderSetup();if(S.mode==='multi')openLobby()});
+$('#hostPlay').onchange=e=>{S.hostPlay=e.target.checked;save();setHostPlayer();renderSetup();renderLobby();if(S.hostPlay&&!S.hostName)$('#hostName').focus()};
+$('#hostName').oninput=e=>{S.hostName=e.target.value;save();setHostPlayer();renderLobby()};
+$('#joined').addEventListener('click',e=>{const b=e.target.closest('[data-kick]');if(!b)return;const cid=b.dataset.kick;if(cid===HOSTCID){S.hostPlay=false;save();setHostPlayer();renderLobby();renderSetup();return}sendTo(cid,{type:'view',v:{t:'kicked'}});NET.clients.delete(cid);renderLobby();renderSetup()});
 $('#readRules').onclick=showRules;$('#bRules').onclick=showRules;$('#rulesClose').onclick=()=>{$('#rulesDlg').hidden=true};
-if(PLAYER)initPlayer();else{renderSetup();if(S.mode==='multi')openLobby()}
+if(PLAYER)initPlayer();else{setHostPlayer();renderSetup();if(S.mode==='multi')openLobby()}
 }
 </script>
 </body>
