@@ -221,6 +221,7 @@ body.pdark #sky{display:none}
   </fieldset>
   <fieldset><legend>House rules</legend>
     <div class="tg"><span>Day discussion</span><select id="mins"><option value="2">2 minutes</option><option value="3">3 minutes</option><option value="4">4 minutes</option><option value="5">5 minutes</option><option value="7">7 minutes</option></select></div>
+    <div class="tg"><span>Practice mode<small>Test with 3 to 5 phones: one Mafia, nothing saved to the rap sheet</small></span><input type="checkbox" id="practice"></div>
     <div class="tg" id="pollRow"><span>Nightly suspicion poll<small>Everyone secretly marks a suspect each night, revealed at the end</small></span><input type="checkbox" id="poll"></div>
     <div class="tg"><span>Narrator's decrees<small>Optional: random chaos rules some mornings</small></span><input type="checkbox" id="chaos"></div>
   </fieldset>
@@ -569,11 +570,12 @@ const alive=()=>G.players.filter(p=>p.alive);
 /* 6-9 players: 2 Mafia. Then one more for every 4 players: 10-13: 3, 14-17: 4, 18-21: 5, 22+: 6.
    Keeps the Mafia near a quarter to a third of the table, and always fewer than half. */
 const MINP=6;
+const minP=()=>S.practice?3:MINP;   /* practice mode: test the phones with 3+ players and one Mafia */
 const autoMafia=n=>n<10?2:2+Math.floor((n-6)/4);
 const capMafia=(n,k)=>Math.max(2,Math.min(k,Math.ceil(n/2)-1));
 function deal(){
  const list=MULTI?[...NET.clients.values()].map(c=>({name:c.name,cid:c.cid})):S.names.map(name=>({name}));
- const n=list.length;const k=capMafia(n,S.mafia||autoMafia(n));
+ const n=list.length;const k=S.practice?1:capMafia(n,S.mafia||autoMafia(n));
  const sp=[];if(S.doctor)sp.push('doctor');if(S.sheriff)sp.push('sheriff');if(S.jester)sp.push('jester');
  while(sp.length>n-k-1)sp.pop();
  const roles=[...Array(k).fill('mafia'),...sp];while(roles.length<n)roles.push('townsperson');
@@ -795,7 +797,7 @@ async function vote(){
 async function finale(w){
  mood(null);stopHeart();document.body.dataset.ph=w==='mafia'?'night':'day';
  const town=FL().town,maf=G.mafia.map(p=>p.name),nm=i=>esc(G.players[i].name);
- const lead=record(w);
+ const lead=S.practice?null:record(w);
  showAll(p=>({t:'end',title:w==='town'?'The town wins':w==='mafia'?'The Mafia wins':'The Jester wins',won:w==='town'?(p.role!=='mafia'&&p.role!=='jester'):w==='mafia'?p.role==='mafia':p.role==='jester',roster:G.players.map(q=>({name:q.name,alive:q.alive,mafia:q.role==='mafia',label:q.role==='mafia'?'Mafia #'+q.num:ROLES[q.role].name}))}));
  const file=G.log.map(l=>{const r=[`<b>Night ${l.night}</b>`];
   r.push('Mafia picks: '+(l.picks.length?l.picks.map(x=>`#${x.num} ${esc(x.name)} chose ${nm(x.t)}`).join('; '):'none'));
@@ -860,7 +862,7 @@ async function run(){
  }catch(e){if(e!==ABORT){console.error(e);cap('Something went wrong. Tap Quit and start again.')}}
 }
 function start(){
- MULTI=S.mode==='multi'&&!!NET.link;if(MULTI&&NET.clients.size<MINP)return;
+ MULTI=S.mode==='multi'&&!!NET.link;if(MULTI&&NET.clients.size<minP())return;
  initAudio();unlockSpeech();RID++;RUNNING=true;deal();delete document.body.dataset.ph;
  document.body.classList.add('inplay');$('#setup').hidden=true;$('#play').hidden=false;window.scrollTo(0,0);
  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>wake=l).catch(()=>{})}catch(e){}
@@ -985,7 +987,7 @@ function renderSetup(){
  const np=Math.max(S.mode==='multi'?NET.clients.size:n,MINP);$('#autoM').textContent=`Auto: 2 for 6-9 players, 3 for 10-13, 4 for 14-17. Now: ${autoMafia(np)}`+(S.mafia&&capMafia(np,S.mafia)!==S.mafia?`. ${S.mafia} is too many for ${np}, so ${capMafia(np,S.mafia)} will play`:'');
  renderGo();
  $('#mafia').value=S.mafia;$('#mins').value=S.mins;
- ['doctor','sheriff','jester','mafiaKnow','chaos','poll'].forEach(k=>$('#'+k).checked=!!S[k]);
+ ['doctor','sheriff','jester','mafiaKnow','chaos','poll','practice'].forEach(k=>$('#'+k).checked=!!S[k]);
  ['rate','pitch','vol'].forEach(k=>$('#'+k).value=S[k]);
  document.querySelectorAll('[name=fl]').forEach(r=>r.checked=r.value===S.flavor);
  document.querySelectorAll('[name=mode]').forEach(r=>r.checked=r.value===S.mode);
@@ -994,8 +996,8 @@ function renderSetup(){
 }
 function renderGo(){
  const n=S.mode==='multi'?NET.clients.size:S.names.length;
- $('#go').disabled=n<MINP||(S.mode==='multi'&&!NET.link);
- $('#why').textContent=n<MINP?(S.mode==='multi'?`${n} joined. The game needs at least ${MINP} players, each on their own phone.`:`Add ${MINP-n} more player${MINP-n>1?'s':''}. With two Mafia, the game needs at least ${MINP}.`):'';
+ $('#go').disabled=n<minP()||(S.mode==='multi'&&!NET.link);
+ $('#why').textContent=n<minP()?(S.mode==='multi'?`${n} joined. The game needs at least ${minP()} players, each on their own phone.`:`Add ${minP()-n} more player${minP()-n>1?'s':''}. ${S.practice?'Practice mode':'With two Mafia, the game'} needs at least ${minP()}.`):'';
 }
 function addNames(){const v=$('#nm').value.split(',').map(s=>s.trim()).filter(Boolean);v.forEach(x=>{if(!S.names.some(n=>n.toLowerCase()===x.toLowerCase())&&S.names.length<24)S.names.push(x)});$('#nm').value='';save();renderSetup();$('#nm').focus()}
 $('#add').onclick=addNames;
@@ -1003,7 +1005,7 @@ $('#nm').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();a
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){S.names.splice(+b.dataset.rm,1);save();renderSetup()}});
 $('#mafia').onchange=e=>{S.mafia=+e.target.value;save();renderSetup()};
 $('#mins').onchange=e=>{S.mins=+e.target.value;save()};
-['doctor','sheriff','jester','mafiaKnow','chaos','poll'].forEach(k=>$('#'+k).onchange=e=>{S[k]=e.target.checked;save()});
+['doctor','sheriff','jester','mafiaKnow','chaos','poll','practice'].forEach(k=>$('#'+k).onchange=e=>{S[k]=e.target.checked;save();renderSetup()});
 ['rate','pitch'].forEach(k=>$('#'+k).oninput=e=>{S[k]=+e.target.value;save()});
 $('#vol').oninput=e=>{S.vol=+e.target.value;if(A.ctx)A.master.gain.value=S.vol;save()};
 $('#voice').onchange=e=>{S.voice=e.target.value;save()};
