@@ -21,6 +21,10 @@ Everyone joins on their own phone. If the narrator device is someone's own phone
 - At night every phone goes dark. Only the phone of the role the narrator calls lights up with choices.
 - Each night everyone secretly marks a suspect (optional), revealed in the case file at the end.
 - Voting: everyone points on the count of three, then locks in their vote on their phone. Most votes leaves town; a tie gets one revote; a second tie means nobody leaves.
+- **Ghosts see everything.** Once you die, your phone shows every role and a live feed of the night: each Mafia pick, the Doctor's save, the Sheriff's check, and every vote as it locks in.
+- **Personal death stories.** When joining, each player answers one silly question (signature dish, secret talent, karaoke song…). The narrator works the answer into their death or banishment.
+- **Every phone reacts together** at the big moments, never at night: the screen cracks with the victim's name, a 3-2-1 countdown and POINT! flash before the vote, a BANISHED stamp, decrees, and the final result. Android phones also buzz.
+- **Awards at the end** on every phone: Best Liar, Sherlock, Most Paranoid, Most Wanted, Guardian Angel or Worst Doctor, Eagle Eye, Shortest Career and Worst Communication.
 - If a phone locks or drops, reopening the link puts that player back where they were. If a phone stops working, the narrator screen has a fallback so that player can choose on the narrator device.
 
 ## Under the hood
