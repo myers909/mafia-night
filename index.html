@@ -127,6 +127,38 @@ body[data-ph=vote] #sky{background:linear-gradient(#160204,#6e0d1a)}
 body.hostplays.inplay[data-ph=night] #panel,body.hostplays.inplay[data-ph=night] #cap,body.hostplays.inplay[data-ph=night] #sky{opacity:.15;transition:opacity 1s}
 #joined small{color:var(--mute)}
 .bh{font:400 20px/1.2 Limelight,serif;color:var(--red);margin:18px 0 4px}
+.tvbox{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}#tvStatus.ok{color:var(--good)}
+body.tv{overflow:hidden;background:#000}body.tv #sky{display:none}body.tv main{max-width:none;padding:0}
+#tv{position:fixed;inset:0;overflow:hidden}
+#tvScene,#tvScene svg{position:absolute;inset:0;width:100%;height:100%}
+#tv::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.6),transparent 50%),linear-gradient(transparent 50%,rgba(0,0,0,.8));pointer-events:none;z-index:1}
+.tvtop{position:absolute;left:4vw;top:5vh;z-index:2;max-width:58vw}
+.tvtitle{font:400 clamp(40px,6.4vw,120px)/1 Limelight,serif;text-shadow:0 4px 0 var(--red2),0 0 30px #000;text-wrap:balance}
+.tvsub{font-size:clamp(18px,2vw,34px);color:#e6dccd;margin-top:1.2vh;text-shadow:0 0 12px #000;max-width:40ch}
+.tvclock{position:absolute;right:4vw;top:4vh;z-index:2;font:400 clamp(60px,9vw,170px)/1 Limelight,serif;text-shadow:0 0 30px #000;font-variant-numeric:tabular-nums}
+.tvclock.hot{color:var(--red);animation:throb 1s infinite}
+.tvside{position:absolute;right:3vw;top:26vh;z-index:2;width:clamp(180px,19vw,340px);background:rgba(10,6,7,.75);border:1px solid var(--line);border-radius:18px;padding:1.2vw 1.5vw}
+.tvside h3{font:400 clamp(20px,2vw,34px)/1 Limelight,serif;color:var(--red);margin:0 0 .5vw}
+.tvside ul{list-style:none;margin:0;padding:0}.tvside li{font-size:clamp(16px,1.5vw,28px);padding:.3vw 0;border-top:1px solid var(--line)}.tvside li.dead{color:var(--mute);text-decoration:line-through}
+.tvside p{color:var(--mute);margin:.5vw 0 0;font-size:clamp(14px,1.1vw,20px)}
+.tvcap{position:absolute;left:50%;bottom:5vh;transform:translateX(-50%);z-index:3;width:min(78vw,1500px);text-align:center;font:400 clamp(20px,2.3vw,44px)/1.35 "Special Elite",monospace;background:rgba(24,19,20,.9);padding:1.1vw 2vw;border-radius:16px;border:1px solid var(--line);border-left:6px solid var(--red);box-shadow:0 10px 40px rgba(0,0,0,.6);transition:opacity .25s}
+.tvcap.fade{opacity:.2}
+.tvmid{position:absolute;z-index:2;left:4vw;right:26vw;top:25vh;bottom:22vh;display:flex;align-items:center}
+.tvlobby{display:flex;gap:3.5vw;align-items:center;background:rgba(10,6,7,.78);border:1px solid var(--line);border-radius:24px;padding:2.2vw}
+.tvqr{flex:none;width:clamp(170px,20vw,400px);background:#fff;border-radius:16px;padding:.7vw}.tvqr svg{display:block;width:100%;height:auto}
+.tvcode{font:400 clamp(50px,7vw,140px)/1 Limelight,serif;color:var(--red);letter-spacing:.1em}
+.tvlobby .lab{color:var(--mute);margin:.5vw 0;font-size:clamp(14px,1.3vw,24px)}
+.tvurl{font-size:clamp(16px,1.5vw,28px);margin:0 0 1vw;overflow-wrap:anywhere}
+.tvnames{display:flex;flex-wrap:wrap;gap:.5vw}.tvnames span{background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:.25vw 1vw;font-size:clamp(16px,1.5vw,28px)}
+.tvtally,.tvend{background:rgba(10,6,7,.82);border:1px solid var(--line);border-radius:24px;padding:2vw 2.4vw;width:100%}
+.tvtally .tally li{grid-template-columns:minmax(0,9em) minmax(0,1fr) 2.2em;font-size:clamp(18px,2vw,38px)}.tvtally .tally i{height:clamp(16px,2vw,38px)}
+.tvend{display:grid;grid-template-columns:1fr 1fr;gap:3vw;max-height:100%;overflow:hidden;font-size:clamp(14px,1.3vw,24px)}
+.tvend h3{font:400 clamp(22px,2.2vw,40px)/1 Limelight,serif;color:var(--red);margin:0 0 .6vw}.tvend .awards b{font-size:1.1em}.tvend .roster li{padding:.4vw 0}
+body.tv .tvmid:has(.tvend),body.tv .tvmid:has(.tvlobby){right:4vw}
+.tvstart{position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);font:800 clamp(20px,2.2vw,40px)/1.2 Archivo,sans-serif;color:var(--ink);background:var(--red);border:0;border-radius:20px;padding:1.3vw 2.4vw;box-shadow:0 6px 0 var(--red2);cursor:pointer}
+.tvstart:focus-visible{outline:4px solid #fff;outline-offset:4px}
+.tvnet{position:absolute;z-index:6;left:4vw;bottom:1.5vh;background:var(--red2);padding:.5vw 1vw;border-radius:10px;margin:0}
+body.tv[data-ph=night]:not(.ended) .tvtop,body.tv[data-ph=night]:not(.ended) .tvside{opacity:.5}
 .feed{list-style:none;padding:0;margin:0;max-height:46vh;overflow-y:auto}.feed li{padding:7px 0;border-top:1px solid var(--line);font-size:15px}
 .feed li:first-child{color:var(--ink);font-weight:600}
 .awards{list-style:none;padding:0;margin:6px 0 0}.awards li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
@@ -224,6 +256,8 @@ body.pdark #sky{display:none}
     <div class="tg"><span>I am playing on this device too<small>Keep it in your hands or lap, not in the middle, so you never reach for it at night</small></span><input type="checkbox" id="hostPlay"></div>
     <div id="hostNameRow"><div class="addrow"><input type="text" id="hostName" placeholder="Your name" maxlength="24" autocomplete="off"></div><label for="hostAns" class="sub" style="display:block;margin:10px 0 4px">What is your secret talent? <small>(for the narrator's stories)</small></label><div class="addrow"><input type="text" id="hostAns" placeholder="juggling" maxlength="40" autocomplete="off"></div></div>
     <p class="tip">Everyone else joins on their own phone. Phones stay silent; only this device speaks.</p>
+    <div class="tvbox"><p style="margin:0;font-weight:800">Show it on a TV</p><p class="sub" style="margin:2px 0 6px">Open this on a smart TV browser, or a laptop or tablet plugged into the TV. The TV never shows anyone's role.</p><p class="url" id="tvUrl"></p><p class="sub" id="tvStatus"></p>
+    <div class="tg"><span>Narrator voice and sounds on the TV<small>Uses the TV's speakers once its start button is pressed. Falls back to this device if the TV drops.</small></span><input type="checkbox" id="tvAudio"></div></div>
   </fieldset>
   <fieldset id="joinBox"><legend>Joining someone else's game?</legend>
     <form class="addrow" id="jcf"><input type="text" id="jcode" placeholder="Room code" maxlength="6" autocomplete="off" autocapitalize="characters"><button class="ghost" type="submit">Join</button></form>
@@ -272,6 +306,17 @@ body.pdark #sky{display:none}
   <div id="pview"></div>
 </section>
 
+<section id="tv" hidden>
+  <div id="tvScene"></div>
+  <div class="tvtop"><div class="tvtitle" id="tvTitle"></div><div class="tvsub" id="tvSub"></div></div>
+  <div class="tvclock" id="tvClock" hidden></div>
+  <aside class="tvside" id="tvSide" hidden></aside>
+  <div class="tvmid" id="tvMid"></div>
+  <div class="tvcap" id="tvCap" hidden></div>
+  <button id="tvStart" class="tvstart">Press here to turn on the sound</button>
+  <p class="tvnet" id="tvNet" hidden></p>
+</section>
+
 <section id="play" hidden>
   <div class="bar">
     <button class="ghost" id="bVoice">Voice</button>
@@ -297,7 +342,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const fmt=(s,n)=>s.replace(/\{n\}/g,n).replace(/\{t\}/g,FL().town);
 
 /* ---------- settings ---------- */
-const S={mode:'multi',poll:true,hostPlay:false,hostName:'',hostAns:'',names:[],mafia:0,doctor:true,sheriff:true,jester:false,flavor:'feast',mins:3,chaos:false,voice:'',rate:1,pitch:1,vol:.7,speak:true,music:true};
+const S={tvAudio:true,mode:'multi',poll:true,hostPlay:false,hostName:'',hostAns:'',names:[],mafia:0,doctor:true,sheriff:true,jester:false,flavor:'feast',mins:3,chaos:false,voice:'',rate:1,pitch:1,vol:.7,speak:true,music:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem('mafia-night')||'{}'))}catch(e){}
 if((S.v||0)<2){S.v=2;S.voice='';S.rate=1;S.pitch=1;S.mafia=0;if(S.sheriff===undefined)S.sheriff=true}
 if((S.v||0)<3){S.v=3;S.chaos=false}
@@ -359,6 +404,7 @@ const MOODS={
  day:{f:[110,130.8,164.8,196],type:'triangle',cut:900,lfo:.1,lvl:.2},
  tense:{f:[55,58.3,87.3],type:'sawtooth',cut:460,lfo:.25,lvl:.34,heart:72}};
 function mood(m){
+ if(R('mood',[m]))m=null;
  if(!A.ctx)return;const c=A.ctx,t=c.currentTime;
  if(A.drone){const d=A.drone;d.g.gain.cancelScheduledValues(t);d.g.gain.setTargetAtTime(0,t,.7);setTimeout(()=>d.nodes.forEach(n=>{try{n.stop()}catch(e){}}),4500)}
  A.drone=null;stopHeart();clearTimeout(A.amb);if(!m)return;
@@ -372,8 +418,8 @@ function mood(m){
 }
 function tone(fr,type,t,dur,vol,att=.01){const c=A.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=fr;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(A.sfx);o.start(t);o.stop(t+dur+.05)}
 function thump(t,v=1,dec=.25,f0=70){const c=A.ctx,o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0/2,t+dec*.6);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.9*v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dec);o.connect(g).connect(A.sfx);o.start(t);o.stop(t+dec+.05)}
-function setHeart(bpm){if(!A.ctx)return;stopHeart();A.heart=setInterval(()=>{const t=A.ctx.currentTime+.02;thump(t);thump(t+.2,.6)},60000/bpm)}
-function stopHeart(){clearInterval(A.heart)}
+function setHeart(bpm){if(R('setHeart',[bpm]))return;if(!A.ctx)return;stopHeart();A.heart=setInterval(()=>{const t=A.ctx.currentTime+.02;thump(t);thump(t+.2,.6)},60000/bpm)}
+function stopHeart(){R('stopHeart',[]);clearInterval(A.heart)}
 function noiseHit(t,type,freq,dur,vol){const c=A.ctx,n=noiseSrc(),f=c.createBiquadFilter(),g=c.createGain();f.type=type;f.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);n.connect(f).connect(g).connect(A.sfx);n.start(t,rnd());n.stop(t+dur+.05)}
 function owl(){const c=A.ctx,t=c.currentTime;[0,.45,.75].forEach((d,i)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(i===1?420:400,t+d);o.frequency.linearRampToValueAtTime(350,t+d+.3);g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.09,t+d+.05);g.gain.exponentialRampToValueAtTime(.001,t+d+.35);o.connect(g).connect(A.sfx);o.start(t+d);o.stop(t+d+.4)})}
 function siren(){const c=A.ctx,t=c.currentTime,o=c.createOscillator(),l=c.createOscillator(),lg=c.createGain(),g=c.createGain(),f=c.createBiquadFilter();o.frequency.value=700;l.frequency.value=.6;lg.gain.value=160;l.connect(lg).connect(o.frequency);f.type='lowpass';f.frequency.value=900;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.03,t+1.5);g.gain.linearRampToValueAtTime(0,t+5);o.connect(f).connect(g).connect(A.sfx);o.start(t);l.start(t);o.stop(t+5.1);l.stop(t+5.1)}
@@ -381,15 +427,15 @@ function steps(){const t=A.ctx.currentTime,n=4+Math.floor(rnd()*4);for(let i=0;i
 function creak(){const c=A.ctx,t=c.currentTime,o=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(70,t);o.frequency.linearRampToValueAtTime(120,t+.7);o.frequency.linearRampToValueAtTime(85,t+1.3);f.type='bandpass';f.frequency.value=900;f.Q.value=6;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.1);g.gain.linearRampToValueAtTime(0,t+1.4);o.connect(f).connect(g).connect(A.sfx);o.start(t);o.stop(t+1.5)}
 function ambient(){if(!A.ctx)return;pick([owl,siren,steps,creak,()=>bell(147,3),howl])();A.amb=setTimeout(ambient,5000+rnd()*7000)}
 function flash(){const f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go')}
-function thunder(){flash();if(!A.ctx)return;const c=A.ctx,t=c.currentTime+.15,n=noiseSrc(),f=c.createBiquadFilter(),g=c.createGain();f.type='lowpass';f.frequency.setValueAtTime(1400,t);f.frequency.exponentialRampToValueAtTime(110,t+3.2);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.05);g.gain.linearRampToValueAtTime(.55,t+.35);g.gain.linearRampToValueAtTime(.9,t+.6);g.gain.exponentialRampToValueAtTime(.001,t+4.2);n.connect(f).connect(g).connect(A.sfx);n.start(t);n.stop(t+4.4)}
-function boom(){if(!A.ctx)return;const t=A.ctx.currentTime;thump(t,1.2,1.4,60);noiseHit(t,'lowpass',400,.6,.5)}
-function sting(){if(!A.ctx)return;const t=A.ctx.currentTime;[110,116.5,155.6,164.8,233].forEach(f=>tone(f,'sawtooth',t,1.7,.07,1.5));setTimeout(boom,1500)}
-function bell(fr=523,len=2.5){if(!A.ctx)return;const t=A.ctx.currentTime;[[1,.25],[2.76,.1],[5.4,.05]].forEach(([m,v])=>tone(fr*m,'sine',t,len/m*1.4,v))}
-function gong(){bell(110,4);bell(165,3)}
-function tick(v){if(A.ctx)tone(1800,'square',A.ctx.currentTime,.03,.05*v)}
-function howl(){if(!A.ctx)return;const c=A.ctx,t=c.currentTime,o=c.createOscillator(),v=c.createOscillator(),vg=c.createGain(),g=c.createGain(),f=c.createBiquadFilter();o.frequency.setValueAtTime(380,t);o.frequency.linearRampToValueAtTime(720,t+.8);o.frequency.setValueAtTime(720,t+1.6);o.frequency.linearRampToValueAtTime(470,t+2.8);v.frequency.value=5.5;vg.gain.value=12;v.connect(vg).connect(o.frequency);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.6);g.gain.linearRampToValueAtTime(.1,t+2.2);g.gain.linearRampToValueAtTime(0,t+3);f.type='lowpass';f.frequency.value=1500;o.connect(f).connect(g).connect(A.sfx);o.start(t);v.start(t);o.stop(t+3.1);v.stop(t+3.1)}
-function drumroll(sec){if(A.ctx){const t0=A.ctx.currentTime,N=Math.round(sec*22);for(let i=0;i<N;i++)noiseHit(t0+i/22,'bandpass',900,.06,.12+.6*i/N);setTimeout(()=>{boom();if(A.ctx)noiseHit(A.ctx.currentTime,'highpass',3000,1.8,.35)},sec*1000)}return sleep(sec*1000+600)}
-function jingle(w){if(!A.ctx)return;const t=A.ctx.currentTime;
+function thunder(){flash();if(R('thunder',[]))return;if(!A.ctx)return;const c=A.ctx,t=c.currentTime+.15,n=noiseSrc(),f=c.createBiquadFilter(),g=c.createGain();f.type='lowpass';f.frequency.setValueAtTime(1400,t);f.frequency.exponentialRampToValueAtTime(110,t+3.2);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.05);g.gain.linearRampToValueAtTime(.55,t+.35);g.gain.linearRampToValueAtTime(.9,t+.6);g.gain.exponentialRampToValueAtTime(.001,t+4.2);n.connect(f).connect(g).connect(A.sfx);n.start(t);n.stop(t+4.4)}
+function boom(){if(R('boom',[]))return;if(!A.ctx)return;const t=A.ctx.currentTime;thump(t,1.2,1.4,60);noiseHit(t,'lowpass',400,.6,.5)}
+function sting(){if(R('sting',[]))return;if(!A.ctx)return;const t=A.ctx.currentTime;[110,116.5,155.6,164.8,233].forEach(f=>tone(f,'sawtooth',t,1.7,.07,1.5));setTimeout(boom,1500)}
+function bell(fr=523,len=2.5){if(R('bell',[fr,len]))return;if(!A.ctx)return;const t=A.ctx.currentTime;[[1,.25],[2.76,.1],[5.4,.05]].forEach(([m,v])=>tone(fr*m,'sine',t,len/m*1.4,v))}
+function gong(){if(R('gong',[]))return;bell(110,4);bell(165,3)}
+function tick(v){if(R('tick',[v]))return;if(A.ctx)tone(1800,'square',A.ctx.currentTime,.03,.05*v)}
+function howl(){if(R('howl',[]))return;if(!A.ctx)return;const c=A.ctx,t=c.currentTime,o=c.createOscillator(),v=c.createOscillator(),vg=c.createGain(),g=c.createGain(),f=c.createBiquadFilter();o.frequency.setValueAtTime(380,t);o.frequency.linearRampToValueAtTime(720,t+.8);o.frequency.setValueAtTime(720,t+1.6);o.frequency.linearRampToValueAtTime(470,t+2.8);v.frequency.value=5.5;vg.gain.value=12;v.connect(vg).connect(o.frequency);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.6);g.gain.linearRampToValueAtTime(.1,t+2.2);g.gain.linearRampToValueAtTime(0,t+3);f.type='lowpass';f.frequency.value=1500;o.connect(f).connect(g).connect(A.sfx);o.start(t);v.start(t);o.stop(t+3.1);v.stop(t+3.1)}
+function drumroll(sec){if(R('drumroll',[sec]))return sleep(sec*1000+600);if(A.ctx){const t0=A.ctx.currentTime,N=Math.round(sec*22);for(let i=0;i<N;i++)noiseHit(t0+i/22,'bandpass',900,.06,.12+.6*i/N);setTimeout(()=>{boom();if(A.ctx)noiseHit(A.ctx.currentTime,'highpass',3000,1.8,.35)},sec*1000)}return sleep(sec*1000+600)}
+function jingle(w){if(R('jingle',[w]))return;if(!A.ctx)return;const t=A.ctx.currentTime;
  if(w==='town')[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,'triangle',t+i*.17,i===5?1.6:.3,.2));
  else if(w==='mafia'){[311,294,262,233,196].forEach((f,i)=>tone(f,'sawtooth',t+i*.35,i===4?2.5:.5,.07));thunder()}
  else [784,988,784,988,1175,1568].forEach((f,i)=>tone(f,'square',t+i*.12,.2,.05))}
@@ -400,7 +446,7 @@ const guard=id=>{if(id!==RID)throw ABORT};
 const sleep=ms=>{const id=RID;return new Promise(r=>setTimeout(r,ms)).then(()=>guard(id))};
 const bg=p=>p.catch(()=>{});
 const synth=window.speechSynthesis;
-function cap(t){const c=$('#cap');c.classList.add('fade');setTimeout(()=>{c.textContent=t;c.classList.remove('fade')},120)}
+function cap(t){tvSet({cap:t});const c=$('#cap');c.classList.add('fade');setTimeout(()=>{c.textContent=t;c.classList.remove('fade')},120)}
 let skipLine=false;
 function speakOne(text,o){
  return new Promise(res=>{
@@ -414,6 +460,7 @@ function speakOne(text,o){
 }
 async function say(text,o={}){
  const id=RID;cap(text);
+ if(S.speak&&tvAudio())return tvSay(text,o).then(()=>guard(id));
  if(!S.speak||!synth)return sleep(Math.max(1600,text.split(' ').length*360));
  skipLine=false;duck(true);
  /* one sentence per utterance: engines phrase short lines more naturally, and a breath between sentences sounds human */
@@ -471,7 +518,7 @@ $('#panel').addEventListener('click',e=>{
 document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-hold]');if(h){h.classList.add('show');e.preventDefault()}});
 ['pointerup','pointercancel'].forEach(ev=>window.addEventListener(ev,()=>document.querySelectorAll('.hold.show').forEach(h=>h.classList.remove('show'))));
 document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-hold]'))e.preventDefault()});
-const waitCard=(t,s,x='')=>panel(`<div class="card flush">${scene('',t,s)}<div class="pad">${aliveList()}${x}</div></div>`);
+const waitCard=(t,s,x='')=>(tvSet({title:t,sub:s,tally:null,timer:null}),panel(`<div class="card flush">${scene('',t,s)}<div class="pad">${aliveList()}${x}</div></div>`));
 const aliveList=()=>G.players?`<div class="alive">${G.players.map(p=>`<span class="${p.alive?'':'x'}">${esc(p.name)}</span>`).join('')}</div>`:'';
 async function choose(title,sub,opts,{none=null,ok='Confirm'}={}){
  let sel=null;
@@ -484,8 +531,9 @@ function timer(sec,{title,end,taunt=false}){
  return new Promise(res=>{
   let left=sec,paused=false;
   panel(`${scene('short')}<div class="card"><p class="sub" style="text-align:center">${esc(title)}</p><div id="clock" class="clock"></div><div class="row"><button class="ghost" data-t="pause">Pause</button><button class="ghost" data-t="add">+1 min</button><button class="big" data-t="end">${esc(end)}</button></div>${aliveList()}</div>`);
-  const draw=()=>{const el=$('#clock');if(!el)return;el.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');el.classList.toggle('hot',left<=10)};draw();
-  const fin=()=>{clearInterval(iv);timerCtl=null;gong();res()};
+  tvSet({title,sub:'',tally:null});
+  const draw=()=>{tvSet({timer:{left}});const el=$('#clock');if(!el)return;el.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');el.classList.toggle('hot',left<=10)};draw();
+  const fin=()=>{clearInterval(iv);timerCtl=null;tvSet({timer:null});gong();res()};
   timerCtl=(a,b)=>{if(a==='pause'){paused=!paused;b.textContent=paused?'Resume':'Pause'}else if(a==='add'){left+=60;draw()}else fin()};
   const iv=setInterval(()=>{
    if(id!==RID){clearInterval(iv);return}if(paused)return;left--;draw();
@@ -502,7 +550,7 @@ function timer(sec,{title,end,taunt=false}){
 /* ---------- phones: one narrator device, every player on their own phone ---------- */
 const QS=new URLSearchParams(location.search);
 const BC=QS.get('net')==='bc';             /* local test transport: tabs on one machine */
-const PLAYER=!!QS.get('g');               /* a player's phone opens the link with ?g=CODE */
+const PLAYER=!!QS.get('g')&&!QS.get('tv');               /* a player's phone opens the link with ?g=CODE */
 const PREFIX='mafianight-v1-';
 let MULTI=false;
 const NET={code:null,link:null,clients:new Map(),status:''};   /* clients: cid -> {cid,name,link,online} */
@@ -520,7 +568,7 @@ function hostOpen(code){
   peer.on('connection',conn=>{
    const link={send:d=>{try{if(conn.open)conn.send(d)}catch(x){}},conn};
    conn.on('data',d=>onClient(d,link));
-   conn.on('close',()=>{for(const c of NET.clients.values())if(c.link===link){c.link=null;c.online=false}renderLobby()});
+   conn.on('close',()=>{for(const c of NET.clients.values())if(c.link===link){c.link=null;c.online=false}for(const t of NET.tvs.values())if(t.link===link){t.link=null;t.audio=false}renderLobby()});
   });
  });
 }
@@ -539,6 +587,7 @@ function onClient(d,link){
  if(!d||typeof d!=='object')return;
  if(d.type==='hello'){
   const cid=String(d.cid||'').slice(0,40);if(!cid||cid===HOSTCID)return;
+  if(d.tv){const t=NET.tvs.get(cid)||{cid};t.link=link;t.audio=!!d.audio;NET.tvs.set(cid,t);link.send({type:'tv',s:tvState()});renderLobby();return}
   let c=NET.clients.get(cid);
   if(!c){
    if(G.players&&RUNNING){link.send({type:'view',v:{t:'wait',msg:'A game is already running. You can join the next one.'}});return}
@@ -553,6 +602,7 @@ function onClient(d,link){
   if(p&&p.view)link.send({type:'view',v:p.view});else link.send({type:'view',v:lobbyView(c)});
   renderLobby();return;
  }
+ if(d.type==='tvready'||d.type==='said'){onTvMsg(String(d.cid),d);return}
  if(d.type==='act')onAct(String(d.cid),d);
 }
 const lobbyView=c=>({t:'lobby',name:c.name,names:[...NET.clients.values()].map(x=>x.name),town:FL().town});
@@ -567,6 +617,7 @@ function renderLobby(){
  $('#joined').innerHTML=list.map(c=>`<span class="chip"><i class="dot ${c.online?'on':''}"></i>${esc(c.name)}${c.local?' <small>(this device)</small>':''}<button data-kick="${esc(c.cid)}" aria-label="Remove ${esc(c.name)}">✕</button></span>`).join('');
  const n=list.length;$('#lobbyCount').textContent=n?`${n} joined`:'Nobody yet. Scan the code with each phone.';
  if(S.mode==='multi')renderGo();
+ renderTvLobby();tvSet({});
 }
 /* views: the host sends each phone an absolute picture of its screen, so a phone that drops and rejoins gets it back */
 const meOf=p=>({name:p.name,role:p.role,num:p.num||0,alive:p.alive,partners:S.mafiaKnow&&p.role==='mafia'?G.mafia.filter(q=>q!==p).map(q=>`${q.name} (#${q.num})`):null});
@@ -646,7 +697,7 @@ function awards(){
 }
 
 /* ---------- every phone reacts together (never at night) ---------- */
-function fx(o){if(!MULTI||!G.players)return;G.players.forEach(p=>{if(p.cid&&p.cid!==HOSTCID)sendTo(p.cid,{type:'fx',fx:o})})}
+function fx(o){tvSend({type:'fx',fx:o});if(!MULTI||!G.players)return;G.players.forEach(p=>{if(p.cid&&p.cid!==HOSTCID)sendTo(p.cid,{type:'fx',fx:o})})}
 function crackSVG(){let d='';for(let i=0;i<9;i++){let x=50+(rnd()-.5)*8,y=45+(rnd()-.5)*8;const a=i/9*Math.PI*2+rnd()*.5;d+=`M${x.toFixed(1)} ${y.toFixed(1)}`;for(let s=0;s<6;s++){x+=Math.cos(a+(rnd()-.5)*.9)*12;y+=Math.sin(a+(rnd()-.5)*.9)*12;d+=`L${x.toFixed(1)} ${y.toFixed(1)}`}}return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" vector-effect="non-scaling-stroke"/></svg>`}
 function playFx(o,me){
  if(!o||!o.k)return;
@@ -693,6 +744,7 @@ function win(){const a=alive(),m=a.filter(p=>p.role==='mafia').length;if(m===0)r
 /* spoken rules briefing, tailored to the roles in play; one tap skips it for groups who know the game */
 async function rules(){
  let skipped=false;
+ tvSet({title:'How it works',sub:'Listen to the narrator.'});
  panel(`<div class="card flush">${scene('','How it works','Listen to the narrator. Already know the rules? Skip ahead.')}<div class="pad"><button class="big" data-v="skip">Skip the rules</button><div class="row" style="margin-top:10px"><button class="ghost" data-v="read">Read them instead</button><button class="ghost" data-v="setup">Back to setup</button></div></div></div>`);
  bg(waitFor().then(v=>{if(v==='setup'){stopGame();return}if(v==='read')showRules();skipped=true;skipLine=true;if(synth)synth.cancel()}));
  const has=r=>G.players.some(p=>p.role===r);
@@ -747,6 +799,7 @@ async function revealRound(){
  }
  }
  document.body.dataset.ph='night';
+ tvSet({title:FL().town,sub:'Every role is dealt. Phones down. Listen.'});
  panel(`<div class="card flush">${scene('',FL().town,phone('Every role is dealt. Put the phone in the middle and listen.','Every role is dealt. Phones down. Listen.'))}<div class="pad">${aliveList()}</div></div>`);
  thunder();sting();await sleep(1600);
  await say(`Welcome to ${FL().town}. A quiet little town, with a very loud problem.`);
@@ -839,7 +892,7 @@ async function day(){
  if(S.chaos&&rnd()<.6){
   const c=pick(CHAOS);bell(784,1.2);
   panel(`${scene('short')}<div class="card decree"><div class="huge">Narrator's decree</div><p>${esc(c)}</p></div>`);
-  fx({k:'decree',text:c});
+  fx({k:'decree',text:c});tvSet({title:"Narrator's decree",sub:c});
   await say('Hear ye. The narrator has issued a decree!');await say(c);await sleep(1200);
  }
  showAll(p=>p.alive?{t:'day',title:`Day ${G.night}`,msg:'Talk, accuse, lie. The narrator is keeping time.'}:{t:'ghost'});
@@ -858,6 +911,7 @@ async function phoneVote(){
   G.cur.votes=[...got].map(([p,val])=>({who:p.name,t:val}));
   const rows=[...count].sort((a,b)=>b[1]-a[1]),max=rows.length?rows[0][1]:0,lead=rows.filter(r=>r[1]===max).map(r=>r[0]);
   const lab=i=>i===-1?'No one':G.players[i].name;
+  tvSet({title:'The votes are in',sub:'',tally:rows.map(([i,n])=>({label:lab(i),n,pct:Math.round(n/voters.length*100)}))});
   panel(`${scene('short')}<div class="card"><h2>The votes are in</h2><ul class="tally">${rows.map(([i,n])=>`<li><span>${esc(lab(i))}</span><i style="width:${Math.round(n/voters.length*100)}%"></i><b>${n}</b></li>`).join('')||'<li>No votes were cast.</li>'}</ul></div>`);
   await say('The votes are in.');await sleep(900);
   if(lead.length===1)return lead[0];
@@ -916,6 +970,7 @@ async function finale(w){
   if(l.vote!==undefined)r.push(l.vote===-1?'Vote: nobody':`Vote: ${nm(l.vote)} was ${ROLES[G.players[l.vote].role].art}`);
   return `<li>${r.join('<br>')}</li>`}).join('');
  const html=`${scene('',w==='town'?'The town wins':w==='mafia'?'The Mafia wins':'The Jester wins',w==='mafia'?`${town} belongs to the family now.`:`${town} sleeps a little easier.`)}<div class="card"><h2>The truth</h2><ul class="roster">${G.players.map(p=>`<li><span class="${p.alive?'':'dead'}">${esc(p.name)}</span><b class="${p.role==='mafia'?'m':''}">${p.role==='mafia'?'Mafia #'+p.num:ROLES[p.role].name}</b></li>`).join('')}</ul>${AW.length?`<h2 style="margin-top:22px">The awards</h2><ul class="awards">${AW.map(a=>`<li><b>${esc(a.t)}</b><span>${esc(a.who)}</span><small>${esc(a.why)}</small></li>`).join('')}</ul>`:''}<h2 style="margin-top:22px">The case file</h2><ul class="case">${file}</ul><button class="big" data-v="again">Play again, same suspects</button><button class="ghost" data-v="setup" style="width:100%;margin-top:10px">Change setup</button></div>`;
+ tvSet({end:{w,title:w==='town'?'The town wins':w==='mafia'?'The Mafia wins':'The Jester wins',sub:w==='mafia'?`${town} belongs to the family now.`:`${town} sleeps a little easier.`,roster:G.players.map(q=>({name:q.name,alive:q.alive,mafia:q.role==='mafia',label:roleLabel(q)})),awards:AW}});
  panel(html);jingle(w);await sleep(1500);
  if(w==='town')await say(`The last of the Mafia has been caught. ${town} is safe. For now.`);
  else if(w==='mafia')await say(`The Mafia now runs ${town}. Hope you like paying protection money on your pie.`);
@@ -972,13 +1027,13 @@ async function run(){
 }
 function start(){
  MULTI=S.mode==='multi'&&!!NET.link;if(MULTI&&NET.clients.size<minP())return;
- initAudio();unlockSpeech();RID++;RUNNING=true;deal();delete document.body.dataset.ph;
+ initAudio();unlockSpeech();RID++;RUNNING=true;deal();tvSet({end:null,title:'',sub:'',cap:'',timer:null,tally:null});delete document.body.dataset.ph;
  document.body.classList.add('inplay');$('#setup').hidden=true;$('#play').hidden=false;window.scrollTo(0,0);
  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>wake=l).catch(()=>{})}catch(e){}
  run();
 }
 function stopGame(){
- RID++;RUNNING=false;pend.clear();$('#hpDlg').hidden=true;hpManual=false;resolver=null;pickHandler=null;timerCtl=null;if(synth)synth.cancel();mood(null);stopHeart();
+ RID++;RUNNING=false;pend.clear();tvSet({end:null,title:'',sub:'',cap:'',timer:null,tally:null});$('#hpDlg').hidden=true;hpManual=false;resolver=null;pickHandler=null;timerCtl=null;if(synth)synth.cancel();mood(null);stopHeart();
  try{wake&&wake.release()}catch(e){}
  document.body.classList.remove('inplay');delete document.body.dataset.ph;$('#play').hidden=true;$('#setup').hidden=false;if(G.players)G.players.forEach(q=>q.view=null);renderSetup();renderLobby();
 }
@@ -987,7 +1042,7 @@ function stopGame(){
 const barState=()=>{$('#bVoice').classList.toggle('off',!S.speak);$('#bMusic').classList.toggle('off',!S.music)};
 $('#bVoice').onclick=()=>{S.speak=!S.speak;if(!S.speak&&synth)synth.cancel();save();barState()};
 $('#bMusic').onclick=()=>{S.music=!S.music;duck(false);save();barState()};
-$('#bSkip').onclick=()=>{skipLine=true;if(synth)synth.cancel()};
+$('#bSkip').onclick=()=>{skipLine=true;if(synth)synth.cancel();tvSend({type:'hush'})};
 let quitArm=0;
 $('#bQuit').onclick=e=>{if(Date.now()-quitArm<3000){e.target.textContent='Quit';stopGame()}else{quitArm=Date.now();e.target.textContent='Tap again';setTimeout(()=>e.target.textContent='Quit',3000)}};
 
@@ -1015,6 +1070,110 @@ function roleCardData(d){
  }
  return `<div class="hold" data-hold>${cover}<div class="face r-${d.role}"><svg viewBox="0 0 100 100">${R.svg}</svg><h3>${R.name}</h3><p>${R.goal}</p></div></div>`;
 }
+/* ---------- shared phone/TV connection to the narrator device ---------- */
+function clientLink(code,cid,{onMsg,onOpen,net,wake}){
+ const L={send:()=>{}};
+ if(BC){const ch=new BroadcastChannel('mn-'+code);ch.onmessage=e=>{if(e.data.to===cid)onMsg(e.data.data)};L.send=d=>ch.postMessage({to:'host',from:cid,data:d});setTimeout(()=>{net('');onOpen()},0);return L}
+ if(typeof Peer==='undefined'){net('Could not load the connection library. Check your internet, then reload.');return L}
+ let peer=null,conn=null,rt=null;
+ const retry=ms=>{clearTimeout(rt);rt=setTimeout(go,ms)};
+ const dial=()=>{
+  conn=peer.connect(PREFIX+code,{reliable:true,serialization:'json'});
+  const c=conn;const to=setTimeout(()=>{if(!c.open){try{c.close()}catch(e){}net('Still looking for the game…');retry(2500)}},9000);
+  c.on('open',()=>{clearTimeout(to);net('');L.send=d=>{try{c.open&&c.send(d)}catch(e){}};onOpen()});
+  c.on('data',onMsg);
+  c.on('close',()=>{if(conn===c){L.send=()=>{};net('Reconnecting…');retry(1500)}});
+ };
+ function go(){
+  if(conn&&conn.open)return;
+  if(!peer||peer.destroyed){
+   peer=new Peer();
+   peer.on('open',dial);
+   peer.on('error',e=>{if(e.type==='peer-unavailable'){net(`No game found with code ${code}. Is the narrator's screen still open?`);retry(4000)}else{net('Reconnecting…');try{peer.destroy()}catch(x){}peer=null;retry(3000)}});
+   peer.on('disconnected',()=>{try{peer.reconnect()}catch(x){}});
+  }else if(peer.open)dial();else retry(1500);
+ }
+ go();
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake&&wake();if(!conn||!conn.open)go()}});
+ return L;
+}
+
+/* ---------- TV: host side. The TV only ever gets public information. ---------- */
+const TVMODE=!!QS.get('tv');
+const tvUrl=()=>location.origin+location.pathname+'?tv='+NET.code+(BC?'&net=bc':'');
+const TVS={title:'',sub:'',cap:'',timer:null,tally:null,end:null};
+NET.tvs=new Map();
+function tvSend(m){NET.tvs.forEach(t=>t.link&&t.link.send(m))}
+function tvState(){return Object.assign({},TVS,{ph:document.body.dataset.ph||'',town:FL().town,players:RUNNING&&G.players?G.players.map(q=>({name:q.name,alive:q.alive})):null,lobby:RUNNING?null:{code:NET.code,url:joinUrl(),names:[...NET.clients.values()].map(c=>c.name),need:minP()}})}
+let tvT=null;
+function tvSet(p){Object.assign(TVS,p||{});if(!NET.tvs.size)return;clearTimeout(tvT);tvT=setTimeout(()=>tvSend({type:'tv',s:tvState()}),40)}
+const tvAudio=()=>S.mode==='multi'&&S.tvAudio&&[...NET.tvs.values()].some(t=>t.link&&t.audio);
+/* sound effects go to the TV when it carries the audio */
+function R(f,a){if(!TVMODE&&tvAudio()){tvSend({type:'sfx',f,a});return true}return false}
+let tvSayN=0;const tvSaid=new Map();
+function tvSay(text,o){const id=++tvSayN;tvSend({type:'say',id,text,rate:o.rate||1});return Promise.race([new Promise(r=>tvSaid.set(id,r)),new Promise(r=>setTimeout(r,4000+text.length*110))]).then(()=>tvSaid.delete(id))}
+function onTvMsg(cid,d){
+ const t=NET.tvs.get(cid);if(!t)return;
+ if(d.type==='tvready'){t.audio=!!d.audio;renderLobby()}
+ if(d.type==='said'){const r=tvSaid.get(d.id);if(r)r()}
+}
+function renderTvLobby(){
+ if(!$('#tvUrl'))return;
+ $('#tvUrl').textContent=NET.code?tvUrl().replace(/^https?:\/\//,''):'';
+ const tvs=[...NET.tvs.values()].filter(t=>t.link);
+ $('#tvStatus').textContent=tvs.length?(tvs.some(t=>t.audio)?'TV connected, sound ready.':'TV connected. Press the start button on the TV to turn on its sound.'):'No TV connected.';
+ $('#tvStatus').classList.toggle('ok',tvs.length>0);
+}
+
+/* ---------- TV: the screen itself ---------- */
+function initTV(){
+ document.body.classList.add('tv');$('#setup').hidden=true;$('#play').hidden=true;$('#tv').hidden=false;
+ const code=String(QS.get('tv')).toUpperCase().replace(/[^A-Z]/g,'').slice(0,6);
+ let CID=QS.get('cid');if(!CID){try{CID=localStorage.getItem('mafia-tv')}catch(e){}if(!CID){CID='tv'+Math.floor(rnd()*1e12).toString(36);try{localStorage.setItem('mafia-tv',CID)}catch(e){}}}
+ let audioOn=false,wl=null,last=null;
+ S.speak=true;
+ $('#tvScene').innerHTML=SCENE;
+ const net=t=>{$('#tvNet').textContent=t;$('#tvNet').hidden=!t};net('Connecting to the game…');
+ const wake=()=>{try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>wl=l).catch(()=>{})}catch(e){}};
+ const L=clientLink(code,CID,{onMsg,onOpen:()=>L.send({type:'hello',cid:CID,tv:true,audio:audioOn}),net,wake});
+ $('#tvStart').onclick=()=>{initAudio();unlockSpeech();wake();audioOn=true;$('#tvStart').hidden=true;L.send({type:'tvready',cid:CID,audio:true});try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+ setTimeout(()=>{try{$('#tvStart').focus()}catch(e){}},300);
+ const SFX={thunder,sting,boom,bell,gong,tick,howl,drumroll,jingle,setHeart,stopHeart,mood};
+ async function speak(d){
+  if(!audioOn||!synth){await new Promise(r=>setTimeout(r,Math.max(1200,d.text.split(' ').length*330)));return}
+  skipLine=false;duck(true);
+  const parts=(d.text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[d.text]).map(p=>p.trim()).filter(Boolean);
+  try{for(let i=0;i<parts.length;i++){if(skipLine)break;await speakOne(parts[i],{rate:d.rate});if(i<parts.length-1&&!skipLine)await new Promise(r=>setTimeout(r,180+rnd()*160))}}finally{duck(false)}
+ }
+ function onMsg(m){
+  if(!m)return;
+  if(m.type==='tv'){last=m.s;render(m.s)}
+  else if(m.type==='fx')playFx(m.fx,null);
+  else if(m.type==='sfx'&&audioOn&&SFX[m.f]){try{SFX[m.f](...(m.a||[]))}catch(e){}}
+  else if(m.type==='say')speak(m).then(()=>L.send({type:'said',cid:CID,id:m.id}));
+  else if(m.type==='hush'){skipLine=true;if(synth)synth.cancel()}
+ }
+ function render(s){
+  document.body.dataset.ph=s.end?(s.end.w==='mafia'?'night':'day'):s.ph||'';document.body.classList.toggle('ended',!!s.end);
+  $('#tvTitle').textContent=s.end?s.end.title:s.lobby?s.town:s.title||s.town;
+  $('#tvSub').textContent=s.end?s.end.sub:s.lobby?'Grab your phone and join the game.':s.sub||'';
+  const capEl=$('#tvCap');if(capEl.textContent!==s.cap){capEl.classList.add('fade');setTimeout(()=>{capEl.textContent=s.cap||'';capEl.classList.remove('fade');capEl.hidden=!s.cap},150)}
+  const ck=$('#tvClock');ck.hidden=!s.timer;if(s.timer){ck.textContent=Math.floor(s.timer.left/60)+':'+String(s.timer.left%60).padStart(2,'0');ck.classList.toggle('hot',s.timer.left<=10)}
+  $('#tvSide').hidden=!s.players||!!s.end;
+  if(s.players)$('#tvSide').innerHTML=`<h3>Suspects</h3><ul>${s.players.map(p=>`<li class="${p.alive?'':'dead'}">${esc(p.name)}</li>`).join('')}</ul><p>${s.players.filter(p=>p.alive).length} still standing</p>`;
+  const mid=$('#tvMid');
+  if(s.lobby){
+   let qr='';try{const q=qrcode(0,'M');q.addData(s.lobby.url);q.make();qr=q.createSvgTag({cellSize:6,margin:3,scalable:true})}catch(e){}
+   mid.innerHTML=`<div class="tvlobby"><div class="tvqr">${qr}</div><div><p class="lab">Room code</p><div class="tvcode">${esc(s.lobby.code||'····')}</div><p class="lab">or open</p><p class="tvurl">${esc(String(s.lobby.url||'').replace(/^https?:\/\//,''))}</p><div class="tvnames">${s.lobby.names.map(n=>`<span>${esc(n)}</span>`).join('')||'<em>Waiting for the first suspect…</em>'}</div><p class="lab">${s.lobby.names.length} joined${s.lobby.names.length<s.lobby.need?`, ${s.lobby.need} needed`:''}</p></div></div>`;
+  }else if(s.end){
+   mid.innerHTML=`<div class="tvend"><div><h3>The truth</h3><ul class="roster">${s.end.roster.map(r=>`<li><span class="${r.alive?'':'dead'}">${esc(r.name)}</span><b class="${r.mafia?'m':''}">${esc(r.label)}</b></li>`).join('')}</ul></div>${s.end.awards&&s.end.awards.length?`<div><h3>The awards</h3><ul class="awards">${s.end.awards.map(a=>`<li><b>${esc(a.t)}</b><span>${esc(a.who)}</span><small>${esc(a.why)}</small></li>`).join('')}</ul></div>`:''}</div>`;
+  }else if(s.tally){
+   mid.innerHTML=`<div class="tvtally"><ul class="tally">${s.tally.map(r=>`<li><span>${esc(r.label)}</span><i style="width:${r.pct}%"></i><b>${r.n}</b></li>`).join('')}</ul></div>`;
+  }else mid.innerHTML='';
+ }
+ 
+}
+
 /* a player's screen: used on each player's phone, and in a private overlay when the narrator device's owner plays too */
 function makeUI(root,{page,reply}){
  let V=null,sel=null;const sent=new Set();
@@ -1060,30 +1219,7 @@ function initPlayer(){
  const net=t=>{$('#pnet').textContent=t;$('#pnet').hidden=!t};
  const keepAwake=()=>{try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>wl=l).catch(()=>{})}catch(e){}};
  const ui=makeUI($('#pview'),{page:true,reply:(ask,value)=>{queued={type:'act',cid:CID,ask,value};send(queued)}});
- function connect(){
-  if(BC){const ch=new BroadcastChannel('mn-'+code);ch.onmessage=e=>{if(e.data.to===CID)onHost(e.data.data)};send=d=>ch.postMessage({to:'host',from:CID,data:d});hello();return}
-  if(typeof Peer==='undefined'){net('Could not load the connection library. Check your internet, then reload.');return}
-  let peer=null,conn=null,rt=null;
-  const retry=ms=>{clearTimeout(rt);rt=setTimeout(go,ms)};
-  const dial=()=>{
-   conn=peer.connect(PREFIX+code,{reliable:true,serialization:'json'});
-   const c=conn;const to=setTimeout(()=>{if(!c.open){try{c.close()}catch(e){}net('Still looking for the game…');retry(2500)}},9000);
-   c.on('open',()=>{clearTimeout(to);net('');send=d=>{try{c.open&&c.send(d)}catch(e){}};hello()});
-   c.on('data',onHost);
-   c.on('close',()=>{if(conn===c){send=()=>{};net('Reconnecting…');retry(1500)}});
-  };
-  function go(){
-   if(conn&&conn.open)return;
-   if(!peer||peer.destroyed){
-    peer=new Peer();
-    peer.on('open',dial);
-    peer.on('error',e=>{if(e.type==='peer-unavailable'){net(`No game found with code ${code}. Is the narrator's screen still open?`);retry(4000)}else{net('Reconnecting…');try{peer.destroy()}catch(x){}peer=null;retry(3000)}});
-    peer.on('disconnected',()=>{try{peer.reconnect()}catch(x){}});
-   }else if(peer.open)dial();else retry(1500);
-  }
-  go();
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){keepAwake();if(!conn||!conn.open)go()}});
- }
+ function connect(){const L=clientLink(code,CID,{onMsg:m=>onHost(m),onOpen:hello,net,wake:keepAwake});send=d=>L.send(d)}
  const PQ=PROMPTS[Math.floor(rnd()*PROMPTS.length)];let myAns=QS.get('ans')||'';
  function hello(){send({type:'hello',cid:CID,name:myName,pk:PQ.k,pa:myAns});if(queued)send(queued)}
  function onHost(m){if(m&&m.type==='fx'){ui.fx(m.fx);return}if(!m||m.type!=='view')return;if(queued&&m.v.ask!==queued.ask)queued=null;ui.set(m.v)}
@@ -1121,7 +1257,7 @@ function renderSetup(){
  const np=Math.max(S.mode==='multi'?NET.clients.size:n,MINP);$('#autoM').textContent=`Auto: 2 for 6-9 players, 3 for 10-13, 4 for 14-17. Now: ${autoMafia(np)}`+(S.mafia&&capMafia(np,S.mafia)!==S.mafia?`. ${S.mafia} is too many for ${np}, so ${capMafia(np,S.mafia)} will play`:'');
  renderGo();
  $('#mafia').value=S.mafia;$('#mins').value=S.mins;
- ['doctor','sheriff','jester','mafiaKnow','chaos','poll','practice'].forEach(k=>$('#'+k).checked=!!S[k]);
+ ['doctor','sheriff','jester','mafiaKnow','chaos','poll','practice','tvAudio'].forEach(k=>$('#'+k).checked=!!S[k]);
  ['rate','pitch','vol'].forEach(k=>$('#'+k).value=S[k]);
  document.querySelectorAll('[name=fl]').forEach(r=>r.checked=r.value===S.flavor);
  document.querySelectorAll('[name=mode]').forEach(r=>r.checked=r.value===S.mode);
@@ -1140,7 +1276,7 @@ $('#nm').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();a
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){S.names.splice(+b.dataset.rm,1);save();renderSetup()}});
 $('#mafia').onchange=e=>{S.mafia=+e.target.value;save();renderSetup()};
 $('#mins').onchange=e=>{S.mins=+e.target.value;save()};
-['doctor','sheriff','jester','mafiaKnow','chaos','poll','practice'].forEach(k=>$('#'+k).onchange=e=>{S[k]=e.target.checked;save();renderSetup()});
+['doctor','sheriff','jester','mafiaKnow','chaos','poll','practice','tvAudio'].forEach(k=>$('#'+k).onchange=e=>{S[k]=e.target.checked;save();renderSetup()});
 ['rate','pitch'].forEach(k=>$('#'+k).oninput=e=>{S[k]=+e.target.value;save()});
 $('#vol').oninput=e=>{S.vol=+e.target.value;if(A.ctx)A.master.gain.value=S.vol;save()};
 $('#voice').onchange=e=>{S.voice=e.target.value;save()};
@@ -1155,7 +1291,7 @@ $('#hostName').oninput=e=>{S.hostName=e.target.value;save();setHostPlayer();rend
 $('#hostAns').oninput=e=>{S.hostAns=e.target.value;save();setHostPlayer()};
 $('#joined').addEventListener('click',e=>{const b=e.target.closest('[data-kick]');if(!b)return;const cid=b.dataset.kick;if(cid===HOSTCID){S.hostPlay=false;save();setHostPlayer();renderLobby();renderSetup();return}sendTo(cid,{type:'view',v:{t:'kicked'}});NET.clients.delete(cid);renderLobby();renderSetup()});
 $('#readRules').onclick=showRules;$('#bRules').onclick=showRules;$('#rulesClose').onclick=()=>{$('#rulesDlg').hidden=true};
-if(PLAYER)initPlayer();else{setHostPlayer();renderSetup();if(S.mode==='multi')openLobby()}
+if(TVMODE)initTV();else if(PLAYER)initPlayer();else{setHostPlayer();renderSetup();if(S.mode==='multi')openLobby()}
 }
 </script>
 </body>

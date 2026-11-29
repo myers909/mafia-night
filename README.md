@@ -15,6 +15,14 @@ Everyone joins on their own phone. If the narrator device is someone's own phone
 
 **Pass one phone around** is still there for when you only have one device.
 
+## TV mode
+
+On the narrator screen, under **Show it on a TV**, there's a second link ending in `?tv=CODE`. Open it on a smart TV's browser, or on a laptop or tablet plugged into the TV, and press **Press here to turn on the sound** (with the remote's OK button on a TV).
+
+- The TV shows the big picture: the town scene changing from night to day to the red vote, giant titles, subtitles of everything the narrator says, the suspects list, the discussion clock, the vote count, and the final roles and awards. In the lobby it shows the join QR code so everyone can scan it from the couch.
+- The TV never receives anyone's role or private screen, so it's safe even when the narrator device's owner is playing.
+- With **Narrator voice and sounds on the TV** turned on, the voice, music and effects play through the TV speakers. If the TV drops, sound goes back to the narrator device automatically.
+
 ## How the phones work
 
 - Roles are sent only to the phone they belong to. No phone ever receives anyone else's role.
