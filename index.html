@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mafia Night Narrator</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e0b0c">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Mafia Night">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Limelight&family=Special+Elite&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="lib/peerjs.min.js"></script>
@@ -1291,6 +1299,7 @@ $('#hostName').oninput=e=>{S.hostName=e.target.value;save();setHostPlayer();rend
 $('#hostAns').oninput=e=>{S.hostAns=e.target.value;save();setHostPlayer()};
 $('#joined').addEventListener('click',e=>{const b=e.target.closest('[data-kick]');if(!b)return;const cid=b.dataset.kick;if(cid===HOSTCID){S.hostPlay=false;save();setHostPlayer();renderLobby();renderSetup();return}sendTo(cid,{type:'view',v:{t:'kicked'}});NET.clients.delete(cid);renderLobby();renderSetup()});
 $('#readRules').onclick=showRules;$('#bRules').onclick=showRules;$('#rulesClose').onclick=()=>{$('#rulesDlg').hidden=true};
+try{if('serviceWorker' in navigator&&!BC&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 if(TVMODE)initTV();else if(PLAYER)initPlayer();else{setHostPlayer();renderSetup();if(S.mode==='multi')openLobby()}
 }
 </script>
