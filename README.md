@@ -2,7 +2,9 @@
 
 A narrated Mafia party game. One device is the narrator: it talks, plays the music and night sounds, and keeps time. Every player uses their own phone for their secret role, night actions and votes, so nobody has to get up or pass anything around.
 
-**Play:** https://myers909.github.io/mafia-night/
+**Play:** https://mafia-night.vercel.app/ (also on GitHub Pages: https://myers909.github.io/mafia-night/)
+
+**Install it as an app:** open the link, then on iPhone tap Share → Add to Home Screen; on Android tap the menu → Install app (or Add to Home screen).
 
 ## Starting a game
 
