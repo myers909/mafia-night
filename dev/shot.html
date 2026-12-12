@@ -1,0 +1,7 @@
+<!DOCTYPE html><html><body style="margin:0;background:#222;display:flex;gap:8px">
+<script>
+localStorage.clear();localStorage.setItem('mafia-night',JSON.stringify({v:3,speak:false}));
+const q=new URLSearchParams(location.search),g=q.get('g'),t=q.get('t');
+['results','town','news'].forEach((tab,k)=>{const f=document.createElement('iframe');f.style.cssText='width:390px;height:1400px;border:0;background:#000';f.src=`/?remote=${g}&tok=${t}`;document.body.appendChild(f);
+ f.onload=()=>{const go=()=>{const d=f.contentDocument;const c=d.querySelector('#news:not([hidden]) [data-n=close]');if(c){c.click()}const b=d.querySelector(`[data-tab=${tab}]`);if(b&&!b.classList.contains('on'))b.click();else if(!b)setTimeout(go,300)};setInterval(go,500)}});
+</script></body></html>

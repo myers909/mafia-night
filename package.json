@@ -1,0 +1,9 @@
+{
+  "name": "mafia-night",
+  "private": true,
+  "type": "module",
+  "description": "Mafia Night: a narrated Mafia party game. Static app plus a small API for the play-apart edition.",
+  "dependencies": {
+    "web-push": "3.6.7"
+  }
+}

@@ -1,0 +1,24 @@
+// Local test server: serves the app and the API with an in-memory database.
+// node dev/server.mjs [port]   ·   POST /dev/skew?h=12 moves the server clock forward 12 hours
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+globalThis.__mnMemory = new Map();
+globalThis.__mnSkew = 0;
+const { default: handler } = await import('../api/r.js');
+const root = new URL('..', import.meta.url).pathname, port = +process.argv[2] || 8790;
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.css': 'text/css' };
+http.createServer(async (req, res) => {
+  const u = new URL(req.url, 'http://x');
+  if (u.pathname === '/dev/skew') { globalThis.__mnSkew += (+u.searchParams.get('h') || 0) * 3600e3; res.end(JSON.stringify({ skewH: globalThis.__mnSkew / 3600e3 })); return; }
+  if (u.pathname === '/dev/dump') { const e = globalThis.__mnMemory.get('mn:g:' + u.searchParams.get('g')); res.end(e ? e.v : 'none'); return; }
+  if (u.pathname === '/api/r') {
+    let body = ''; for await (const c of req) body += c;
+    req.query = Object.fromEntries(u.searchParams); req.body = body ? JSON.parse(body) : {};
+    return handler(req, res);
+  }
+  const p = normalize(join(root, u.pathname === '/' ? 'index.html' : u.pathname));
+  if (!p.startsWith(root)) { res.statusCode = 403; return res.end(); }
+  try { const d = await readFile(p); res.setHeader('Content-Type', TYPES[extname(p)] || 'application/octet-stream'); res.end(d); }
+  catch { res.statusCode = 404; res.end('not found'); }
+}).listen(port, () => console.log('dev server on', port));

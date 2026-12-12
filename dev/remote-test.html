@@ -1,0 +1,46 @@
+<!DOCTYPE html><html><body style="margin:0;background:#222;display:flex;flex-wrap:wrap;gap:6px">
+<pre id="log" style="color:#fff;font:11px monospace;width:100%;white-space:pre-wrap;margin:0"></pre>
+<script>
+const L=t=>{document.getElementById('log').textContent+=t+'\n'};
+const names=['Justin','Beth Ann','Rick','Amy','Leo','Mia','Sam'];
+const say=['Rick has been awfully quiet...','I trust Amy.','Who skipped the gravy?','It was not me, I swear.','Leo is acting weird.','Vote Mia, trust me.','I was asleep all night!'];
+const post=(a,b)=>fetch('/api/r?a='+a,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
+localStorage.clear();
+localStorage.setItem('mafia-night',JSON.stringify({v:3,speak:false}));
+(async()=>{
+ const c=await post('create',{name:'Justin',pk:'dish',pa:'green bean casserole',tz:'America/New_York',morning:'08:00',evening:'20:00',settings:{doctor:true,sheriff:true,jester:false,poll:true,flavor:'feast'}});
+ const toks=[c.token];
+ for(const n of names.slice(1)){const j=await post('join',{gid:c.gid,name:n,pk:'snack',pa:'cold pizza'});toks.push(j.token)}
+ L('game '+c.gid);window.GID=c.gid;
+ toks.forEach((t,i)=>{const f=document.createElement('iframe');f.style.cssText='width:390px;height:760px;border:0;background:#000';f.src=`/?remote=${c.gid}&tok=${t}`;f.onload=()=>{f.contentWindow.onerror=m=>L(names[i]+' ERR '+m)};document.body.appendChild(f)});
+ let ticks=0;
+ const iv=setInterval(async()=>{
+  ticks++;const fr=[...document.querySelectorAll('iframe')];
+  fr.forEach((f,i)=>{const d=f.contentDocument;if(!d)return;const q=s=>d.querySelector(s);
+   const nc=q('#news:not([hidden]) [data-n=close]');if(nc){nc.click();return}
+   if(i===0&&q('[data-r=start]:not([disabled])')){q('[data-r=start]').click();L('host started');return}
+   const er=q('#rerr:not([hidden])');if(er&&er.textContent&&!window['e'+i+er.textContent]){window['e'+i+er.textContent]=1;L(names[i]+' sees error: '+er.textContent)}
+   const tab=q('.rtabs .on');if(!tab)return;const name=tab.dataset.tab;
+   if(name==='results')return;
+   if(name!=='act'&&name!=='results'&&Math.random()<.5){const a=q('[data-tab=act]');if(a){a.click();return}}
+   if(name==='act'){
+    const sus=[...d.querySelectorAll('[data-sus]')];if(sus.length&&!q('[data-sus].on')){sus[Math.floor(Math.random()*sus.length)].click();return}
+    const doBtn=q('[data-r=do]');const pls=[...d.querySelectorAll('.pl[data-p]:not(:disabled)')];
+    if(false&&doBtn)L(names[i]+' t'+ticks+' do='+(doBtn.disabled?'off':'on')+' pls='+pls.length+' match='+!!q('#remoteView').textContent.match(/Your (pick|vote):|Protecting:/));
+    if(doBtn&&doBtn.disabled&&pls.length&&!q('#remoteView').textContent.match(/Your (pick|vote):|Protecting:/)){(doBtn.dataset.k==='kill'?pls[0]:pls[Math.floor(Math.random()*pls.length)]).click();return}
+    if(doBtn&&!doBtn.disabled){doBtn.click();return}
+    if(Math.random()<.15){const t=q('[data-tab=town]');if(t)t.click()}
+   }
+   if(name==='town'&&Math.random()<.4){const inp=q('.chatform input');if(inp){inp.value=say[Math.floor(Math.random()*say.length)];q('.chatform button').click()}}
+   if(name==='ghost'&&Math.random()<.4){const inp=q('.chatform input');if(inp){inp.value='Boo. I know everything now.';q('.chatform button').click()}}
+  });
+  // every ~40 ticks, jump the server clock 12 hours and run the timer
+  if(ticks%30===0){await fetch('/dev/skew?h=12');const t=await fetch('/api/r?a=tick').then(r=>r.json());L('tick '+JSON.stringify(t.done.map(x=>x.fired)))}
+  const st=await post('state',{gid:c.gid,token:toks[0]});
+  if(st.status==='over'&&!window.OVER){window.OVER=ticks;L('GAME OVER: '+st.winner+' after '+st.events.length+' events')}
+  if(window.OVER&&ticks>window.OVER+12){clearInterval(iv);document.title='DONE'}
+  if(window.STOP&&ticks>=window.STOP){clearInterval(iv);document.title='STOPPED'}
+ },700);
+ window.STOP=+(new URLSearchParams(location.search).get('stop')||0);
+})();
+</script></body></html>

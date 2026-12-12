@@ -1,0 +1,151 @@
+// Mafia Night play-apart API: one endpoint, /api/r?a=<action>
+import webpush from 'web-push';
+import * as E from './_engine.js';
+import { r, pipe, K, load, save, withLock, configured } from './_store.js';
+
+// Alert keys are made by the server itself on first use and kept only in its own database.
+let VAPID = null;
+async function vapid() {
+  if (VAPID) return VAPID;
+  let k = JSON.parse(await r('GET', 'mn:vapid') || 'null');
+  if (!k) { await r('SET', 'mn:vapid', JSON.stringify(webpush.generateVAPIDKeys()), 'NX'); k = JSON.parse(await r('GET', 'mn:vapid')); }
+  webpush.setVapidDetails('mailto:mafia-night@example.com', k.publicKey, k.privateKey);
+  return (VAPID = k);
+}
+const NOW = () => Date.now() + (globalThis.__mnSkew || 0);   // tests can fast-forward the clock
+const MAXCHAT = 400;
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const q = req.query || {}, b = (typeof req.body === 'string' ? safeJSON(req.body) : req.body) || {}, a = q.a || b.a;
+  try {
+    if (!configured()) return send(res, 503, { error: 'The play-apart server is not set up yet: its database is missing.' });
+    const out = await route(a, Object.assign({}, q, b));
+    send(res, 200, out);
+  } catch (e) {
+    send(res, e.user ? 400 : 500, { error: e.user ? e.message : 'Something went wrong on the server. Try again.' });
+    if (!e.user) console.error(e);
+  }
+}
+const send = (res, code, obj) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(obj)); };
+const safeJSON = s => { try { return JSON.parse(s); } catch { return {}; } };
+const gidOf = x => String(x || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 8);
+
+async function route(a, d) {
+  const now = NOW();
+  switch (a) {
+    case 'vapid': return { key: (await vapid()).publicKey };
+    case 'create': {
+      const { st, me } = E.createGame({ name: d.name, pk: d.pk, pa: d.pa, tz: d.tz, morning: d.morning, evening: d.evening, settings: d.settings }, now);
+      await save(st);
+      return { gid: st.id, token: me.token };
+    }
+    case 'join': return withGame(d, true, async st => { const p = E.addPlayer(st, d); return { save: true, out: { gid: st.id, token: p.token } }; });
+    case 'state': return withGame(d, false, async (st, me) => ({ out: await stateFor(st, me, d) }));
+    case 'start': return withGame(d, false, async (st, me) => { host(st, me); E.startGame(st, now); return { save: true, notify: [['start']], out: await stateFor(st, me, {}) }; });
+    case 'advance': return withGame(d, false, async (st, me) => { host(st, me); const f = E.advanceNow(st, now); return { save: true, notify: f.map(x => [x]), out: await stateFor(st, me, {}) }; });
+    case 'act': return withGame(d, false, async (st, me) => { const result = E.act(st, me, d.kind, d.t, now); return { save: true, out: Object.assign(await stateFor(st, me, {}), { result }) }; });
+    case 'kick': return withGame(d, false, async (st, me) => {
+      host(st, me); if (st.status !== 'lobby') throw E.err('Players can only be removed before the game starts.');
+      const i = +d.i; if (!st.players[i] || st.players[i].id === st.host) throw E.err('Cannot remove that player.');
+      st.players.splice(i, 1); st.ver++; return { save: true, out: await stateFor(st, st.players.findIndex(p => p.id === st.host), {}) };
+    });
+    case 'chat': return withGame(d, false, async (st, me) => {
+      const p = st.players[me], room = d.room === 'ghost' ? 'ghost' : 'town', text = String(d.text || '').replace(/\s+/g, ' ').trim().slice(0, MAXCHAT);
+      if (!text) throw E.err('Say something first.');
+      if (st.status === 'live' && room === 'town' && !p.alive) throw E.err('Ghosts cannot talk in the town square.');
+      if (st.status === 'live' && room === 'ghost' && p.alive) throw E.err('Only ghosts can post here.');
+      await pipe([['RPUSH', K.chat(st.id, room), JSON.stringify({ at: now, i: me, name: p.name, text })], ['EXPIRE', K.chat(st.id, room), 60 * 24 * 3600]]);
+      return { out: await stateFor(st, me, d) };
+    });
+    case 'sub': return withGame(d, false, async (st, me) => {
+      const s = d.sub; if (!s || !s.endpoint || !/^https:\/\//.test(s.endpoint)) throw E.err('That notification setup did not work.');
+      const p = st.players[me]; p.subs = p.subs.filter(x => x.endpoint !== s.endpoint).concat([{ endpoint: s.endpoint, keys: s.keys }]).slice(-4);
+      await push(st, [me], { title: 'Alerts are on', body: `Vinnie will let you know when there's news in ${town(st)}.`, url: link(st) });
+      return { save: true, out: { ok: true } };
+    });
+    case 'unsub': return withGame(d, false, async (st, me) => { st.players[me].subs = []; return { save: true, out: { ok: true } }; });
+    case 'tick': return tick(now);
+    default: throw E.err('Unknown request.');
+  }
+}
+const host = (st, me) => { if (st.players[me].id !== st.host) throw E.err('Only the host can do that.'); };
+
+// load, resolve anything due, run the action, save, send alerts
+async function withGame(d, joining, fn) {
+  const gid = gidOf(d.gid); if (!gid) throw E.err('Missing game code.');
+  return withLock(gid, async () => {
+    const st = await load(gid); if (!st) throw E.err('That game does not exist, or it has expired.');
+    let me = -1;
+    if (!joining) { me = E.findByToken(st, String(d.token || '')); if (me < 0) throw E.err('This phone is not part of that game.'); }
+    const now = NOW(), ver0 = st.ver, fired = E.resolveDue(st, now);
+    const res = await fn(st, me) || {};
+    const notify = fired.map(x => [x]).concat(res.notify || []);
+    if (res.save || st.ver !== ver0) await save(st);
+    for (const [kind] of notify) await announce(st, kind);
+    return res.out;
+  });
+}
+async function stateFor(st, me, d) {
+  const v = E.view(st, me); v.now = NOW();
+  const tc = Math.max(0, +d.tc || 0), gc = Math.max(0, +d.gc || 0), ghostOK = st.status === 'over' || (st.players[me] && !st.players[me].alive);
+  const [town, ghost] = await pipe([['LRANGE', K.chat(st.id, 'town'), tc, -1], ['LRANGE', K.chat(st.id, 'ghost'), ghostOK ? gc : 0, ghostOK ? -1 : -2]]);
+  v.chat = { town: town.map(safeJSON), townFrom: tc, ghost: ghostOK ? ghost.map(safeJSON) : [], ghostFrom: gc };
+  return v;
+}
+
+/* ---------- alerts ---------- */
+const FLAV_TOWN = { feast: 'Gravy Falls', noir: 'Palermo Falls', silly: 'Lower Snickerdoodle' };
+const town = st => FLAV_TOWN[st.settings.flavor] || 'Palermo Falls';
+const link = st => `/?remote=${st.id}`;
+async function announce(st, kind) {
+  const all = st.players.map((p, i) => i), t = town(st);
+  const m = {
+    start: { title: 'Mafia Night has begun', body: `Night falls on ${t}. Open the app to see your secret role.` },
+    morning: { title: `Morning in ${t}`, body: 'Vinnie has news from last night. The town square is open and voting has begun.' },
+    night: { title: `Night falls on ${t}`, body: 'The town has voted. If you have something to do tonight, do it before morning.' },
+    end: { title: 'The game is over', body: `Open the app to see who was who in ${t}.` }
+  }[kind];
+  if (m) await push(st, all, Object.assign({ url: link(st) }, m));
+}
+async function push(st, idxs, msg) {
+  if (!st.players.some((p, i) => idxs.includes(i) && p.subs.length)) return;
+  await vapid();
+  let changed = false;
+  await Promise.all(idxs.map(async i => {
+    const p = st.players[i]; if (!p || !p.subs.length) return;
+    const keep = [];
+    for (const s of p.subs) {
+      try { await webpush.sendNotification(s, JSON.stringify(msg), { TTL: 6 * 3600 }); keep.push(s); }
+      catch (e) { if (e.statusCode !== 404 && e.statusCode !== 410) keep.push(s); else changed = true; }
+    }
+    p.subs = keep;
+  }));
+  if (changed) await save(st);
+}
+
+/* ---------- the timer: called every few minutes by the scheduler, and safe to call any time ---------- */
+async function tick(now) {
+  const ids = await r('SMEMBERS', K.live), done = [];
+  for (const id of ids) {
+    try {
+      await withLock(id, async () => {
+        const st = await load(id); if (!st) { await r('SREM', K.live, id); return; }
+        const fired = E.resolveDue(st, now);
+        // a reminder 90 minutes before the deadline, once per phase, to anyone who still has something to do
+        let remind = [], touched = fired.length > 0;
+        if (st.status === 'live' && st.phase.ends - now < 90 * 60e3) {
+          const key = `${st.phase.kind}${st.phase.n}`;
+          if (!st.reminded[key]) { st.reminded[key] = 1; remind = E.pending(st); touched = true; }
+        }
+        if (touched) await save(st);
+        for (const k of fired) await announce(st, k);
+        if (remind.length) await push(st, remind, st.phase.kind === 'day'
+          ? { title: 'Voting closes soon', body: `You haven't voted yet in ${town(st)}. The town decides at ${st.evening}.`, url: link(st) }
+          : { title: 'Night is almost over', body: `Morning comes at ${st.morning}. If you have something to do tonight, do it now.`, url: link(st) });
+        done.push({ id, fired, reminded: remind.length });
+      });
+    } catch (e) { console.error('tick', id, e); }
+  }
+  return { ok: true, games: ids.length, done };
+}

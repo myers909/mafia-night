@@ -1,0 +1,15 @@
+# Mafia Night's clock for the play-apart game: every 10 minutes it asks the server to
+# close any night or vote whose time is up and to send alerts and reminders.
+# The server also catches up whenever anyone opens the app, so a late run never breaks a game.
+name: Mafia Night clock
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Nudge the game server
+        run: curl -fsS -m 60 "https://mafia-night-lyart.vercel.app/api/r?a=tick" || true
