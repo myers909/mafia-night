@@ -22,6 +22,8 @@ Everyone joins on their own phone. If the narrator device is someone's own phone
 - **Clues and bluffs** (default): besides the Mafia, a random few of these roles are dealt each game, never all of them: the **Doctor**, the **Sheriff**, the **Bartender** (learns one name that is not Mafia every night), the **Gossip** (every other night, two names, one of them Mafia) and the **Mayor** (once a game, pardons someone the town voted out, which reveals them). The narrator calls every role at night whether it was dealt or not, and each Mafia member is told one or two **safe lies**: roles nobody in town has.
 - **Classic**: Mafia, Doctor and Sheriff, plus the Jester if you like.
 
+Every player picks a **look** (hat, accessory, colour) when they join. Each morning brings **the town Gazette**: a front page on the narrator screen, the TV and every phone. Roles are revealed by **flashlight**: drag a finger to light up your card in the dark. The TV shows **the living town**, one house per player whose window goes dark when they die, with a spotlight on the accused. Votes start with a synced heartbeat on every phone, banishments get a wanted poster, and the game ends with a case-closed file. Vinnie leans in, slams the desk, smirks and gasps along with the story.
+
 In every mode the dead get **one ghost vote** to spend once, and the end screen makes a **story card**: one picture with the winner, who was who, the headlines and the awards, ready to share to the group chat.
 
 ## Play apart over days

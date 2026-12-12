@@ -36,7 +36,7 @@ async function route(a, d) {
   switch (a) {
     case 'vapid': return { key: (await vapid()).publicKey };
     case 'create': {
-      const { st, me } = E.createGame({ name: d.name, pk: d.pk, pa: d.pa, tz: d.tz, morning: d.morning, evening: d.evening, settings: d.settings }, now);
+      const { st, me } = E.createGame({ name: d.name, pk: d.pk, pa: d.pa, lk: d.lk, tz: d.tz, morning: d.morning, evening: d.evening, settings: d.settings }, now);
       me.seen = now;
       await save(st);
       return { gid: st.id, token: me.token };

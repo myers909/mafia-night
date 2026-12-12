@@ -30,7 +30,7 @@ export function nextAt(tz, hhmm, after, minGap = 3 * H) {
 export const validTz = tz => { try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch { return false; } };
 
 /* ---------- create, join, start ---------- */
-export function createGame({ name, pk, pa, tz, morning, evening, settings }, now) {
+export function createGame({ name, pk, pa, lk, tz, morning, evening, settings }, now) {
   const s = settings || {};
   const st = {
     v: 1, id: newId(), created: now, status: 'lobby', ver: 1,
@@ -38,15 +38,15 @@ export function createGame({ name, pk, pa, tz, morning, evening, settings }, now
     settings: { doctor: s.doctor !== false, sheriff: s.sheriff !== false, jester: !!s.jester, mafiaKnow: !!s.mafiaKnow, poll: s.poll !== false, practice: !!s.practice, flavor: ['feast', 'noir', 'silly'].includes(s.flavor) ? s.flavor : 'noir', mafia: Math.max(0, Math.min(6, +s.mafia || 0)), edition: s.edition === 'classic' ? 'classic' : 'clues', trials: s.trials !== false },
     players: [], host: null, phase: null, acts: null, lastSave: null, log: [], events: [], winner: null, reminded: {}
   };
-  const p = addPlayer(st, { name, pk, pa }); st.host = p.id;
+  const p = addPlayer(st, { name, pk, pa, lk }); st.host = p.id;
   return { st, me: p };
 }
-export function addPlayer(st, { name, pk, pa }) {
+export function addPlayer(st, { name, pk, pa, lk }) {
   if (st.status !== 'lobby') throw err('The game has already started.');
   if (st.players.length >= 24) throw err('The game is full.');
   let nm = clean(name, 24) || 'Player', base = nm, k = 2;
   while (st.players.some(p => p.name.toLowerCase() === nm.toLowerCase())) nm = `${base} ${k++}`;
-  const p = { id: newId(8), token: token(), name: nm, pk: clean(pk, 12), pa: clean(pa, 40).replace(/[.!?]+$/, ''), role: null, num: 0, alive: true, subs: [] };
+  const p = { id: newId(8), token: token(), name: nm, pk: clean(pk, 12), pa: clean(pa, 40).replace(/[.!?]+$/, ''), lk: /^\d-\d-\d$/.test(lk || '') ? lk : '', role: null, num: 0, alive: true, subs: [] };
   st.players.push(p); st.ver++;
   return p;
 }
@@ -277,7 +277,7 @@ export function view(st, me) {
   const v = {
     id: st.id, status: st.status, ver: st.ver, tz: st.tz, morning: st.morning, evening: st.evening, winner: st.winner,
     settings: st.settings, phase: st.phase, now: Date.now(), isHost: p && p.id === st.host,
-    players: P.map((q, i) => Object.assign({ i, name: q.name, alive: q.alive, host: q.id === st.host }, q.claim ? { claim: q.claim } : {}, q.revealed ? { revealed: q.revealed } : {}, q.left ? { left: true } : {}, !q.alive && st.status === 'live' ? { gv: !q.ghostUsed } : {}, seeAll || i === me ? { role: q.role, num: q.num } : {})),
+    players: P.map((q, i) => Object.assign({ i, name: q.name, lk: q.lk || '', alive: q.alive, host: q.id === st.host }, q.claim ? { claim: q.claim } : {}, q.revealed ? { revealed: q.revealed } : {}, q.left ? { left: true } : {}, !q.alive && st.status === 'live' ? { gv: !q.ghostUsed } : {}, seeAll || i === me ? { role: q.role, num: q.num } : {})),
     pool: st.pool || null,
     events: st.events,
     need: st.settings.practice ? MINP_PRACTICE : MINP
