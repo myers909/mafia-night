@@ -43,6 +43,7 @@ body[data-ph=day] .moon{fill:#ffd9a0}
 #sky h1{position:absolute;left:max(5vw,16px);bottom:12px;margin:0;font:400 clamp(40px,11vw,60px)/1 Limelight,serif;letter-spacing:.02em;text-shadow:0 3px 0 var(--red2),0 0 24px rgba(0,0,0,.7)}
 body.inplay #sky h1{font-size:28px;bottom:10px}
 main{max-width:620px;margin:0 auto;padding:18px max(4vw,14px) 60px}
+body.inplay main,body.player main{padding:10px max(4vw,12px) 16px}
 h2{font:400 30px/1.1 Limelight,serif;margin:0 0 6px;text-wrap:balance}
 .sub{color:var(--mute);margin:0 0 14px}
 .lede{font-size:17px;margin:4px 0 22px}
@@ -76,10 +77,10 @@ input[type=range]{width:150px;accent-color:var(--red)}
 .tip{font-size:14px;color:var(--mute);margin:10px 0 0}
 details{margin-top:18px;color:var(--mute)}summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:40px}
 details li{margin:4px 0}
-.bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:14px}
-.bar .ghost{font-size:14px;padding:6px 8px}
+.bar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-bottom:10px}
+.bar .ghost{font-size:13px;padding:4px 2px;min-height:40px;line-height:1.1;border-radius:10px}
 .bar .ghost.off{opacity:.5;text-decoration:line-through}
-#cap{font:400 clamp(20px,5.4vw,25px)/1.4 "Special Elite",monospace;min-height:4.4em;margin:0 0 16px;padding:16px 18px;border-left:4px solid var(--red);background:var(--panel);border-radius:0 14px 14px 0;transition:opacity .25s}
+#cap{font:400 clamp(17px,4.6vw,24px)/1.35 "Special Elite",monospace;min-height:2.7em;margin:0 0 10px;padding:10px 16px;border-left:4px solid var(--red);background:var(--panel);border-radius:0 14px 14px 0;transition:opacity .25s}
 #cap.fade{opacity:.25}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -88,13 +89,18 @@ details li{margin:4px 0}
 .pl:disabled{opacity:.3;cursor:default}
 .pl.none{grid-column:1/-1}
 .passname{font:400 clamp(38px,11vw,56px)/1.05 Limelight,serif;margin:6px 0 4px;overflow-wrap:anywhere}
-.hold{position:relative;height:460px;border-radius:18px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;cursor:pointer;margin-top:6px}
+.hold{position:relative;height:460px;height:clamp(300px,calc(100vh - 330px),460px);height:clamp(300px,calc(100dvh - 330px),460px);border-radius:18px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;cursor:pointer;margin-top:6px}
 .hold>div{position:absolute;inset:0;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px}
 .cover{background:repeating-linear-gradient(45deg,#231a1b 0 14px,#1b1415 14px 28px);border:2px dashed var(--line);font-weight:800;font-size:18px}
-.cover b{font:400 64px/1 Limelight,serif;color:var(--red);margin-bottom:10px}
+.cover b{font:400 44px/1 Limelight,serif;color:var(--red);margin:10px 0 6px}
+.cover .cvlab{margin:0 0 8px;color:var(--mute);font-weight:600;font-size:14px}
+.cvcast{display:flex;justify-content:center;gap:6px;width:100%}.cvcast .portrait{width:min(22%,84px);height:auto;border-radius:8px;filter:saturate(.85)}
+.row2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px;margin-top:12px}.row2 .big{margin:0}
+body.inplay #panel>.card{padding:12px}
+.face{padding:12px!important}.face h3{font-size:clamp(30px,5dvh,40px)}.r-mafia h3{font-size:clamp(34px,6dvh,48px)!important}.face .mword{font-size:17px!important;margin-bottom:4px}.face p{font-size:14px}
 .face{visibility:hidden;background:var(--panel2);border:2px solid var(--red)}
 .hold.show .face{visibility:visible}.hold.show .cover{visibility:hidden}
-.face .portrait{flex:none;height:170px;width:auto;border-radius:12px;margin-bottom:2px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.face .portrait{flex:none;height:170px;height:clamp(104px,24dvh,170px);width:auto;border-radius:12px;margin-bottom:2px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 .face h3{font:400 40px/1 Limelight,serif;margin:10px 0 8px}
 .face p{margin:0;font-size:15px;color:var(--mute);max-width:34ch}
 .face .mates{color:var(--ink);margin-top:10px;font-weight:600}
@@ -249,6 +255,7 @@ body.pdark #sky{display:none}
 .mbadge{font:400 44px/1 Limelight,serif;color:var(--red);margin-bottom:6px}
 .mine{margin-top:16px}.mine summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer;color:var(--ink)}
 .mine .hold{height:360px}
+body.player .card>.hold{height:clamp(300px,calc(100vh - 220px),520px);height:clamp(300px,calc(100dvh - 220px),520px)}
 .tally{list-style:none;padding:0;margin:8px 0 0}.tally li{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) 2em;gap:10px;align-items:center;padding:6px 0}
 .tally i{display:block;height:18px;border-radius:6px;background:var(--red)}.tally b{text-align:right}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -343,7 +350,7 @@ body.pdark #sky{display:none}
   <div class="bar">
     <button class="ghost" id="bVoice">Voice</button>
     <button class="ghost" id="bMusic">Music</button>
-    <button class="ghost" id="bSkip">Skip line</button>
+    <button class="ghost" id="bSkip">Skip</button>
     <button class="ghost" id="bRules">Rules</button>
     <button class="ghost" id="bMe">My role</button>
     <button class="ghost" id="bQuit">Quit</button>
@@ -704,7 +711,7 @@ function renderLobby(){
  renderTvLobby();tvSet({});
 }
 /* views: the host sends each phone an absolute picture of its screen, so a phone that drops and rejoins gets it back */
-const meOf=p=>({name:p.name,role:p.role,num:p.num||0,alive:p.alive,partners:S.mafiaKnow&&p.role==='mafia'?G.mafia.filter(q=>q!==p).map(q=>`${q.name} (#${q.num})`):null});
+const meOf=p=>({cast:castOrder(),name:p.name,role:p.role,num:p.num||0,alive:p.alive,partners:S.mafiaKnow&&p.role==='mafia'?G.mafia.filter(q=>q!==p).map(q=>`${q.name} (#${q.num})`):null});
 function show(p,v){if(!MULTI||!p.cid)return;
  if(!p.alive&&v.t!=='end'&&!v.ask){if(v.t==='ghost'&&v.msg)p.ghostMsg=v.msg;v={t:'ghost',msg:p.ghostMsg||'',night:document.body.dataset.ph==='night',behind:behind()}}
 v.me=meOf(p);v.town=FL().town;v.players=G.players.map(q=>({name:q.name,alive:q.alive}));p.view=v;if(p.cid===HOSTCID)hostView(v);else sendTo(p.cid,{type:'view',v})}
@@ -874,7 +881,7 @@ async function revealRound(){
   const v=await waitFor();
   if(v==='setup'){stopGame();throw ABORT}
   if(v==='prev'){n--;continue}
-  panel(`<div class="card">${roleCard(p)}<button class="big" data-v="ok">Hide it and pass on</button><button class="ghost" data-v="notme" style="width:100%;margin-top:10px">Not me, go back</button></div>`);
+  panel(`<div class="card">${roleCard(p)}<div class="row2"><button class="big" data-v="ok">Hide it and pass on</button><button class="ghost" data-v="notme">Not me</button></div></div>`);
   if(await waitFor()!=='notme')n++;
  }
  }
@@ -1143,7 +1150,7 @@ function showRules(){
 }
 /* ---------- a player's own phone ---------- */
 function roleCardData(d){
- const R=ROLES[d.role],cover=`<div class="cover"><b>?</b>Press and hold to reveal<br>${esc(d.name)}'s role</div>`;
+ const R=ROLES[d.role],cover=`<div class="cover"><p class="cvlab">Tonight's cast</p><div class="cvcast">${(d.cast||castOrder()).map(r=>portrait(r)).join('')}</div><b>?</b><span>Press and hold to see which one<br>${esc(d.name)} is</span></div>`;
  if(d.role==='mafia'){
   const partners=d.partners?(d.partners.length?`<p class="mates">Your partners: ${d.partners.map(esc).join(', ')}</p>`:''):'<p class="mates">Your partners are a secret, even from you.</p>';
   return `<div class="hold" data-hold>${cover}<div class="face r-mafia">${portrait('mafia',{num:d.num})}<h3>Mafia #${d.num}</h3><p class="mword">You are Mafia number ${NUM[d.num-1]}</p><p>Remember it. At night, open your eyes only when the narrator calls your number.</p>${partners}</div></div>`;
