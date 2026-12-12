@@ -88,13 +88,13 @@ details li{margin:4px 0}
 .pl:disabled{opacity:.3;cursor:default}
 .pl.none{grid-column:1/-1}
 .passname{font:400 clamp(38px,11vw,56px)/1.05 Limelight,serif;margin:6px 0 4px;overflow-wrap:anywhere}
-.hold{position:relative;height:440px;border-radius:18px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;cursor:pointer;margin-top:6px}
+.hold{position:relative;height:460px;border-radius:18px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;cursor:pointer;margin-top:6px}
 .hold>div{position:absolute;inset:0;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px}
 .cover{background:repeating-linear-gradient(45deg,#231a1b 0 14px,#1b1415 14px 28px);border:2px dashed var(--line);font-weight:800;font-size:18px}
 .cover b{font:400 64px/1 Limelight,serif;color:var(--red);margin-bottom:10px}
 .face{visibility:hidden;background:var(--panel2);border:2px solid var(--red)}
 .hold.show .face{visibility:visible}.hold.show .cover{visibility:hidden}
-.face svg{width:84px;height:84px;fill:var(--ink);stroke:var(--ink)}
+.face .portrait{flex:none;height:170px;width:auto;border-radius:12px;margin-bottom:2px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 .face h3{font:400 40px/1 Limelight,serif;margin:10px 0 8px}
 .face p{margin:0;font-size:15px;color:var(--mute);max-width:34ch}
 .face .mates{color:var(--ink);margin-top:10px;font-weight:600}
@@ -135,6 +135,19 @@ body[data-ph=vote] #sky{background:linear-gradient(#160204,#6e0d1a)}
 body.hostplays.inplay[data-ph=night] #panel,body.hostplays.inplay[data-ph=night] #cap,body.hostplays.inplay[data-ph=night] #sky{opacity:.15;transition:opacity 1s}
 #joined small{color:var(--mute)}
 .bh{font:400 20px/1.2 Limelight,serif;color:var(--red);margin:18px 0 4px}
+.portrait{display:block;fill:#000;stroke:none}.portrait .emb{animation:ember 1.8s ease-in-out infinite}.deadp{filter:grayscale(1) brightness(.55)}
+.r-mafia h3{font-size:48px}
+.cast{display:grid;grid-template-columns:repeat(auto-fit,minmax(50px,1fr));gap:6px;margin:0 0 12px}.cast figure{margin:0;text-align:center}.cast .portrait{width:100%;height:auto;border-radius:10px}.cast figcaption{font-size:12px;color:var(--mute);margin-top:4px;line-height:1.2}
+.castbig{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:16px;align-items:center;padding:16px;background:radial-gradient(circle at 20% 40%,#2a1518,#0e0b0c 70%)}.castbig .portrait{width:100%;height:auto;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.6)}.castbig h2{font-size:clamp(28px,8vw,40px);margin:2px 0 6px}.castbig p{margin:0}
+.castlist{display:grid;gap:10px}.castlist>div{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center}.castlist .portrait{width:72px;height:auto;border-radius:8px}.castlist p{margin:0}.castlist b{display:block;font:400 18px/1.2 Limelight,serif;color:var(--red)}
+.who{display:flex;align-items:center;gap:10px}.portrait.mini{width:32px;height:38px;border-radius:6px;flex:none}
+.roster li{align-items:center}
+.pickhead{display:flex;align-items:center;gap:14px;margin-bottom:8px}.pickp{width:72px;height:auto;border-radius:10px}.pickhead .mbadge{margin:0}
+.tvcast{align-self:stretch;display:flex;flex-direction:column;justify-content:center;border-left:1px solid var(--line);padding-left:2.4vw}.tvcast>div{display:grid;grid-template-columns:repeat(2,6.4vw);gap:1vw}.tvcast .lab{margin-top:0}.tvcast figure{margin:0;text-align:center}.tvcast .portrait{width:100%;height:auto;border-radius:.8vw}.tvcast figcaption{font-size:clamp(12px,1vw,18px);color:var(--mute);margin-top:.3vw}
+.tvlobby{flex-wrap:nowrap}body.tv .tvmid:has(.tvlobby){top:22vh;bottom:6vh}.tvlobby .tvqr{width:clamp(160px,18vw,380px)}
+.tvcastbig{display:flex;gap:3vw;align-items:center;background:rgba(10,6,7,.82);border:1px solid var(--line);border-radius:24px;padding:2vw 2.6vw}.tvcastbig .portrait{width:clamp(160px,18vw,340px);height:auto;border-radius:1.2vw;box-shadow:0 1vw 3vw rgba(0,0,0,.7)}
+.tvcastbig h2{font:400 clamp(40px,5vw,96px)/1 Limelight,serif;margin:.4vw 0 1vw}.tvcastbig p{font-size:clamp(18px,1.9vw,36px);margin:0;max-width:30ch}.tvcastbig .lab{color:var(--mute);font-size:clamp(14px,1.3vw,24px)}
+.tvend .portrait.mini{width:clamp(28px,2.6vw,48px);height:auto}
 .tvbox{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}#tvStatus.ok{color:var(--good)}
 body.tv{overflow:hidden;background:#000}body.tv #sky{display:none}body.tv main{max-width:none;padding:0}
 #tv{position:fixed;inset:0;overflow:hidden}
@@ -277,6 +290,7 @@ body.pdark #sky{display:none}
   </fieldset>
   <fieldset id="rapBox" hidden><legend>The rap sheet</legend><div id="rap"></div><button class="ghost" id="rapReset" style="margin-top:10px">Clear the rap sheet</button></fieldset>
   <fieldset><legend>Roles</legend>
+    <div id="castStrip"></div>
     <div class="tg"><span>Mafia members<small id="autoM"></small></span><select id="mafia"><option value="0">Auto</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
     <div class="tg"><span>Doctor<small>Protects one person each night</small></span><input type="checkbox" id="doctor"></div>
     <div class="tg"><span>Sheriff<small>Learns if someone is Mafia</small></span><input type="checkbox" id="sheriff"></div>
@@ -387,6 +401,68 @@ const ROLES={
  jester:{name:'Jester',art:'the Jester',goal:'You win if the town votes you out. Act suspicious. But not too suspicious.',svg:'<path d="M12 84Q30 44 18 20Q40 42 50 28Q60 42 82 20Q70 44 88 84z"/><circle cx="18" cy="16" r="7"/><circle cx="50" cy="22" r="7"/><circle cx="82" cy="16" r="7"/>'},
  townsperson:{name:'Townsperson',art:'an innocent townsperson',goal:'No powers, just instincts. Find the Mafia and vote them out before it is too late.',svg:'<path d="M50 12l38 32H78v42H22V44H12z"/>'}
 };
+/* ---------- character portraits: one noir family, each with its own colour and prop ---------- */
+const CAST={
+ mafia:{tint:'#5a0f1c',glow:'#d01b34',title:'The Mafia',line:'Fedora down, eyes in shadow. Picks a victim every night.'},
+ doctor:{tint:'#0e3a3d',glow:'#5fc4c0',title:'The Doctor',line:'Steady hands, one save a night. Nobody knows who they saved.'},
+ sheriff:{tint:'#3d2a0e',glow:'#e2b04a',title:'The Sheriff',line:'Badge, hat and a hunch. Checks one suspect every night.'},
+ townsperson:{tint:'#1f3326',glow:'#8fbf8a',title:'The Townsfolk',line:'No powers. Just instincts, a pitchfork and a vote.'},
+ jester:{tint:'#33173f',glow:'#c98be0',title:'The Jester',line:'Wins only by getting voted out. Smiles too much.'}
+};
+let portraitN=0;
+function portrait(role,{num=0,dead=false,cls=''}={}){
+ const C=CAST[role]||CAST.townsperson,id='pt'+(++portraitN),ink='#0b0708',rim=C.glow;
+ const bust=`<path d="M26 240C30 192 60 168 100 164C140 168 170 192 174 240Z" fill="${ink}"/><rect x="88" y="132" width="24" height="40" fill="${ink}"/><ellipse cx="100" cy="112" rx="27" ry="32" fill="${ink}"/>`;
+ const rimLine=`<path d="M26 240C30 192 60 168 100 164C140 168 170 192 174 240" fill="none" stroke="${rim}" stroke-opacity=".35" stroke-width="1.5"/>`;
+ let art='';
+ if(role==='mafia')art=`${bust}
+  <path d="M100 166L78 240H122Z" fill="#efe6d8"/><path d="M100 168L93 186L100 240L107 186Z" fill="#d01b34"/>
+  <path d="M100 166L64 178L80 240H96L84 190Z" fill="#1d1518"/><path d="M100 166L136 178L120 240H104L116 190Z" fill="#1d1518"/>
+  <g stroke="#3a2e30" stroke-width=".8">${[40,52,64,136,148,160].map(x=>`<path d="M${x} 196L${x+(x<100?-4:4)} 240"/>`).join('')}</g>
+  <ellipse cx="100" cy="92" rx="56" ry="10" fill="${ink}"/><path d="M64 92C65 62 79 48 100 47C121 48 135 62 136 92Z" fill="${ink}"/><path d="M84 52Q100 60 116 52" stroke="#2a2022" stroke-width="2" fill="none"/>
+  <rect x="64" y="80" width="72" height="9" fill="#d01b34"/><path d="M45 92Q100 104 155 92" stroke="${rim}" stroke-opacity=".5" fill="none"/>
+  <path d="M86 112h9M105 112h9" stroke="#f1e7d0" stroke-width="2.4" stroke-linecap="round" opacity=".85"/>
+  <path d="M110 128l20-3" stroke="#e8dccb" stroke-width="3" stroke-linecap="round"/><circle cx="131" cy="125" r="3" fill="#ff5a2a" class="emb"/>
+  <path d="M133 121c4-8-3-12 2-20s-2-12 3-18" stroke="#d6cfe0" stroke-opacity=".35" stroke-width="2" fill="none"/>`;
+ else if(role==='doctor')art=`${bust}
+  <path d="M100 166L70 178L82 240H96L90 190Z" fill="#dfe4e4"/><path d="M100 166L130 178L118 240H104L110 190Z" fill="#dfe4e4"/>
+  <path d="M100 168L88 188L100 240L112 188Z" fill="#2f8f8b"/>
+  <path d="M84 150C70 176 70 200 88 208M116 150C130 176 130 200 112 208" stroke="#9aa7ad" stroke-width="3.5" fill="none"/><circle cx="100" cy="212" r="7" fill="#c9d2d6"/><path d="M88 208Q100 216 100 205M112 208Q100 216 100 205" stroke="#9aa7ad" stroke-width="3" fill="none"/>
+  <ellipse cx="100" cy="74" rx="16" ry="12" fill="${ink}"/><path d="M73 98C73 76 86 66 100 66C114 66 127 76 127 98" fill="${ink}"/>
+  <path d="M74 90Q100 80 126 90" stroke="#9aa7ad" stroke-width="3" fill="none"/><circle cx="100" cy="85" r="10" fill="#cfd6da"/><circle cx="100" cy="85" r="4.5" fill="#7d8a90"/>
+  <circle cx="90" cy="112" r="7.5" fill="none" stroke="#cfd6da" stroke-width="2"/><circle cx="110" cy="112" r="7.5" fill="none" stroke="#cfd6da" stroke-width="2"/><path d="M97.5 112h5" stroke="#cfd6da" stroke-width="2"/>
+  <path d="M86 108l3 3M106 108l3 3" stroke="#fff" stroke-width="1.6" opacity=".8"/>`;
+ else if(role==='sheriff')art=`${bust}
+  <path d="M100 166L72 178L84 240H96L88 192Z" fill="#3b2c22"/><path d="M100 166L128 178L116 240H104L112 192Z" fill="#3b2c22"/>
+  <path d="M100 166L92 186L100 240L108 186Z" fill="#6b5a4c"/>
+  <g transform="translate(68 204)"><path d="M0-14L4-5L14-5L6 2L9 12L0 6L-9 12L-6 2L-14-5L-4-5Z" fill="#e2b04a"/><circle cx="0" cy="-1" r="4" fill="#b8862c"/>${[0,72,144,216,288].map(a=>`<circle cx="${(14*Math.sin(a*Math.PI/180)).toFixed(1)}" cy="${(-14*Math.cos(a*Math.PI/180)).toFixed(1)}" r="2" fill="#e2b04a"/>`).join('')}</g>
+  <path d="M34 90Q100 112 166 90Q152 104 100 106Q48 104 34 90Z" fill="${ink}"/><path d="M68 94C68 66 80 54 92 58Q100 64 108 58C120 54 132 66 132 94Z" fill="${ink}"/>
+  <path d="M68 86Q100 92 132 86" stroke="#e2b04a" stroke-width="3" fill="none"/><path d="M34 90Q100 112 166 90" stroke="${rim}" stroke-opacity=".45" fill="none"/>
+  <path d="M84 126Q92 120 100 126Q108 120 116 126Q112 134 100 130Q88 134 84 126Z" fill="#6b5a4c"/>
+  <path d="M87 112h8M105 112h8" stroke="#f1e7d0" stroke-width="2.2" stroke-linecap="round" opacity=".75"/>`;
+ else if(role==='townsperson')art=`${bust}
+  <path d="M150 74v166" stroke="#8a6a44" stroke-width="5"/><path d="M134 76v-26M150 76v-30M166 76v-26M134 76Q150 86 166 76" stroke="#9aa3a8" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M70 160Q100 176 130 160L134 178Q100 192 66 178Z" fill="#7a4a3a"/><path d="M76 166l4 18M88 170l3 19M100 172v19M112 170l-3 19M124 166l-4 18" stroke="#b07a52" stroke-width="2"/>
+  <path d="M120 176l8 40l-12 2z" fill="#7a4a3a"/>
+  <path d="M136 190Q150 182 156 196L146 204Z" fill="${ink}"/>
+  <path d="M71 100C69 74 86 64 104 64C122 64 133 76 131 94L152 99C142 104 108 104 71 100Z" fill="#3b3a35"/><path d="M78 80Q102 72 126 82" stroke="#55534b" stroke-width="2" fill="none"/>
+  <path d="M86 114h8M106 114h8" stroke="#f1e7d0" stroke-width="2.2" stroke-linecap="round" opacity=".7"/><path d="M92 132Q100 136 108 132" stroke="#f1e7d0" stroke-opacity=".45" stroke-width="2" fill="none"/>`;
+ else if(role==='jester')art=`${bust}
+  <path d="M56 178L70 168L78 182L90 168L100 184L110 168L122 182L130 168L144 178L138 194L100 186L62 194Z" fill="#e8dccb"/>
+  <path d="M74 96C60 70 40 64 28 76C44 76 56 84 66 100Z" fill="#7b2f9b"/><path d="M84 88C86 56 98 40 100 34C102 40 114 56 116 88Z" fill="#d01b34"/><path d="M126 96C140 70 160 64 172 76C156 76 144 84 134 100Z" fill="#7b2f9b"/>
+  <path d="M72 100Q100 84 128 100L126 106Q100 94 74 106Z" fill="#e8dccb"/>
+  <circle cx="28" cy="78" r="6" fill="#e2b04a"/><circle cx="100" cy="32" r="6" fill="#e2b04a"/><circle cx="172" cy="78" r="6" fill="#e2b04a"/>
+  <ellipse cx="100" cy="120" rx="24" ry="27" fill="#f1e7d0"/>
+  <path d="M82 112L89 105L96 112L89 117Z" fill="${ink}"/><path d="M104 112L111 105L118 112L111 117Z" fill="${ink}"/>
+  <path d="M84 128Q100 144 116 128Q100 136 84 128Z" fill="${ink}"/><circle cx="80" cy="128" r="3.5" fill="#d01b34"/><circle cx="120" cy="128" r="3.5" fill="#d01b34"/>
+  <path d="M89 105v-6M111 105v-6" stroke="${ink}" stroke-width="2"/>`;
+ const badge=num?`<g><circle cx="168" cy="34" r="22" fill="#d01b34" stroke="#0b0708" stroke-width="3"/><text x="168" y="44" text-anchor="middle" font-family="Limelight,serif" font-size="28" fill="#f1e7d0">${num}</text></g>`:'';
+ return `<svg class="portrait ${cls}${dead?' deadp':''}" viewBox="0 0 200 240" role="img" aria-label="${esc(C.title)}"><defs><radialGradient id="${id}" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="${C.tint}"/><stop offset="1" stop-color="#0b0708"/></radialGradient><radialGradient id="${id}s" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="${rim}" stop-opacity=".45"/><stop offset="1" stop-color="${rim}" stop-opacity="0"/></radialGradient></defs><rect width="200" height="240" fill="url(#${id})"/><circle cx="100" cy="104" r="82" fill="url(#${id}s)"/>${art}${rimLine}${badge}<rect x="1" y="1" width="198" height="238" fill="none" stroke="${rim}" stroke-opacity=".5" stroke-width="2"/></svg>`;
+}
+const rosterRow=r=>`<li><span class="who ${r.alive?'':'dead'}">${r.role?portrait(r.role,{num:r.num,dead:!r.alive,cls:'mini'}):''}${esc(r.name)}</span><b class="${r.mafia?'m':''}">${esc(r.label)}</b></li>`;
+const castOrder=()=>['mafia',...(S.doctor?['doctor']:[]),...(S.sheriff?['sheriff']:[]),...(S.jester?['jester']:[]),'townsperson'];
+function castStrip(){return `<div class="cast">${castOrder().map(r=>`<figure>${portrait(r)}<figcaption>${esc(CAST[r].title)}</figcaption></figure>`).join('')}</div>`}
+
 
 /* ---------- skyline ---------- */
 (()=>{let b='',w='',x=-2;while(x<402){const bw=16+rnd()*30,h=28+rnd()*78;b+=`<rect x="${x.toFixed(1)}" y="${(150-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}"/>`;for(let wy=150-h+7;wy<142;wy+=11)for(let wx=x+4;wx<x+bw-5;wx+=8)if(rnd()<.17)w+=`<rect class="w" x="${wx.toFixed(1)}" y="${wy.toFixed(1)}" width="3.5" height="5"/>`;x+=bw+1}
@@ -526,7 +602,7 @@ $('#panel').addEventListener('click',e=>{
 document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-hold]');if(h){h.classList.add('show');e.preventDefault()}});
 ['pointerup','pointercancel'].forEach(ev=>window.addEventListener(ev,()=>document.querySelectorAll('.hold.show').forEach(h=>h.classList.remove('show'))));
 document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-hold]'))e.preventDefault()});
-const waitCard=(t,s,x='')=>(tvSet({title:t,sub:s,tally:null,timer:null}),panel(`<div class="card flush">${scene('',t,s)}<div class="pad">${aliveList()}${x}</div></div>`));
+const waitCard=(t,s,x='')=>(tvSet({title:t,sub:s,tally:null,timer:null,cast:null}),panel(`<div class="card flush">${scene('',t,s)}<div class="pad">${aliveList()}${x}</div></div>`));
 const aliveList=()=>G.players?`<div class="alive">${G.players.map(p=>`<span class="${p.alive?'':'x'}">${esc(p.name)}</span>`).join('')}</div>`:'';
 async function choose(title,sub,opts,{none=null,ok='Confirm'}={}){
  let sel=null;
@@ -663,7 +739,7 @@ function feed(txt){
  G.players.forEach(p=>{if(!p.alive&&!(p.view&&p.view.ask&&pend.has(p.view.ask)))show(p,{t:'ghost'})});
 }
 const roleLabel=q=>q.role==='mafia'?'Mafia #'+q.num:ROLES[q.role].name;
-const behind=()=>({roster:G.players.map(q=>({name:q.name,alive:q.alive,mafia:q.role==='mafia',label:roleLabel(q)})),feed:G.feed.slice(-30).reverse()});
+const behind=()=>({roster:G.players.map(q=>({name:q.name,alive:q.alive,mafia:q.role==='mafia',role:q.role,num:q.num||0,label:roleLabel(q)})),feed:G.feed.slice(-30).reverse()});
 
 /* ---------- personal death stories ---------- */
 const PROMPTS=[
@@ -753,20 +829,21 @@ function win(){const a=alive(),m=a.filter(p=>p.role==='mafia').length;if(m===0)r
 async function rules(){
  let skipped=false;
  tvSet({title:'How it works',sub:'Listen to the narrator.'});
- panel(`<div class="card flush">${scene('','How it works','Listen to the narrator. Already know the rules? Skip ahead.')}<div class="pad"><button class="big" data-v="skip">Skip the rules</button><div class="row" style="margin-top:10px"><button class="ghost" data-v="read">Read them instead</button><button class="ghost" data-v="setup">Back to setup</button></div></div></div>`);
+ const rulesPanel=r=>panel(`<div class="card flush">${r?`<div class="castbig">${portrait(r,{num:0})}<div><p class="sub" style="margin:0">Meet the cast</p><h2>${esc(CAST[r].title)}</h2><p>${esc(CAST[r].line)}</p></div></div>`:scene('','How it works','Listen to the narrator. Already know the rules? Skip ahead.')}<div class="pad"><button class="big" data-v="skip">Skip the rules</button><div class="row" style="margin-top:10px"><button class="ghost" data-v="read">Read them instead</button><button class="ghost" data-v="setup">Back to setup</button></div></div></div>`);
+ rulesPanel(null);
  bg(waitFor().then(v=>{if(v==='setup'){stopGame();return}if(v==='read')showRules();skipped=true;skipLine=true;if(synth)synth.cancel()}));
  const has=r=>G.players.some(p=>p.role===r);
  const L=[
   `Good evening. I am your narrator, and tonight, the town of ${FL().town} has a problem.`,
   phone('Here is how this works. In a moment, each of you gets a secret role on this phone.','Here is how this works. In a moment, a secret role appears on your phone.'),
-  `${NUM[G.k-1].replace(/^./,c=>c.toUpperCase())} of you will be Mafia. Each Mafia member gets a secret number.`,
+  {r:'mafia',t:`${NUM[G.k-1].replace(/^./,c=>c.toUpperCase())} of you will be Mafia. Each Mafia member gets a secret number.`},
   phone('At night, everyone closes their eyes. I wake each Mafia member alone, by number, to pick a victim on the phone.','At night, everyone closes their eyes. I wake each Mafia member alone, by number, to pick a victim on their phone.'),
   'Someone dies only if every Mafia member picks the same person. So, Mafia, you must agree during the day. Without getting caught.',
-  has('doctor')&&'Next, the Doctor wakes and protects one person. Not the same person two nights in a row.',
-  has('sheriff')&&'Then the Sheriff wakes, picks a suspect, and learns the truth. Mafia, or not.',
-  has('jester')&&'There is also a Jester, who wins only by getting voted out. Do not give them the satisfaction.',
-  'Everyone else is a townsperson. No powers. Just instincts, and a big mouth.',
-  'When someone dies, their role stays a secret. Ghosts may not talk.',
+  has('doctor')&&{r:'doctor',t:'Next, the Doctor wakes and protects one person. Not the same person two nights in a row.'},
+  has('sheriff')&&{r:'sheriff',t:'Then the Sheriff wakes, picks a suspect, and learns the truth. Mafia, or not.'},
+  has('jester')&&{r:'jester',t:'There is also a Jester, who wins only by getting voted out. Do not give them the satisfaction.'},
+  {r:'townsperson',t:'Everyone else is a townsperson. No powers. Just instincts, and a big mouth.'},
+  {r:null,t:'When someone dies, their role stays a secret. Ghosts may not talk.'},
   'Each morning, you find out who died. If nobody did, well. Maybe the Mafia argued. Maybe a doctor got lucky. You will never know which.',
   phone('Then you talk, accuse, and vote someone out of town.','Then you talk, accuse, point at your suspect, and lock in your vote on your phone.'),
   'The town wins when every Mafia member is gone. The Mafia wins when they equal the rest of you.',
@@ -774,17 +851,12 @@ async function rules(){
   MULTI&&'Keep your phone in your lap, screen down. When I call you, open your eyes and look at it.',
   'Now. Let us find out who you really are.'
  ].filter(Boolean);
- for(const l of L){if(skipped)break;await say(l);if(!skipped)await sleep(250)}
+ let shown;
+ for(const l of L){if(skipped)break;const r=typeof l==='string'?shown:l.r;if(r!==shown){shown=r;rulesPanel(r);tvSet({cast:r})}await say(typeof l==='string'?l:l.t);if(!skipped)await sleep(250)}
+ tvSet({cast:null});
  resolver=null;
 }
-function roleCard(p){
- const R=ROLES[p.role],cover=`<div class="cover"><b>?</b>Press and hold to reveal<br>${esc(p.name)}'s role</div>`;
- if(p.role==='mafia'){
-  const partners=S.mafiaKnow&&G.k>1?`<p class="mates">Your partners: ${G.mafia.filter(q=>q!==p).map(q=>`${esc(q.name)} (#${q.num})`).join(', ')}</p>`:'<p class="mates">Your partners are a secret, even from you.</p>';
-  return `<div class="hold" data-hold>${cover}<div class="face r-mafia"><h3>Mafia</h3><div class="mnum"><span>#</span>${p.num}</div><p class="mword">You are Mafia number ${NUM[p.num-1]}</p><p>Remember this number. At night, open your eyes only when the narrator calls it. A victim falls only if every Mafia member picks the same person.</p>${partners}</div></div>`;
- }
- return `<div class="hold" data-hold>${cover}<div class="face r-${p.role}"><svg viewBox="0 0 100 100">${R.svg}</svg><h3>${R.name}</h3><p>${R.goal}</p></div></div>`;
-}
+function roleCard(p){return roleCardData(meOf(p))}
 async function revealRound(){
  mood('lobby');
  await rules();
@@ -967,7 +1039,7 @@ async function finale(w){
  const town=FL().town,maf=G.mafia.map(p=>p.name),nm=i=>esc(G.players[i].name);
  const lead=S.practice?null:record(w),AW=awards();
  fx({k:'end',title:w==='town'?'The town wins':w==='mafia'?'The Mafia wins':'The Jester wins'});
- showAll(p=>({t:'end',title:w==='town'?'The town wins':w==='mafia'?'The Mafia wins':'The Jester wins',won:w==='town'?(p.role!=='mafia'&&p.role!=='jester'):w==='mafia'?p.role==='mafia':p.role==='jester',roster:G.players.map(q=>({name:q.name,alive:q.alive,mafia:q.role==='mafia',label:q.role==='mafia'?'Mafia #'+q.num:ROLES[q.role].name})),awards:AW}));
+ showAll(p=>({t:'end',title:w==='town'?'The town wins':w==='mafia'?'The Mafia wins':'The Jester wins',won:w==='town'?(p.role!=='mafia'&&p.role!=='jester'):w==='mafia'?p.role==='mafia':p.role==='jester',roster:G.players.map(q=>({name:q.name,alive:q.alive,mafia:q.role==='mafia',role:q.role,num:q.num||0,label:q.role==='mafia'?'Mafia #'+q.num:ROLES[q.role].name})),awards:AW}));
  const file=G.log.map(l=>{const r=[`<b>Night ${l.night}</b>`];
   r.push('Mafia picks: '+(l.picks.length?l.picks.map(x=>`#${x.num} ${esc(x.name)} chose ${nm(x.t)}`).join('; '):'none'));
   if(l.save!=null)r.push(`Doctor protected ${nm(l.save)}`);
@@ -977,8 +1049,8 @@ async function finale(w){
   if(l.votes)r.push('Votes: '+l.votes.map(x=>`${esc(x.who)} → ${x.t===-1?'no one':nm(x.t)}`).join(', '));
   if(l.vote!==undefined)r.push(l.vote===-1?'Vote: nobody':`Vote: ${nm(l.vote)} was ${ROLES[G.players[l.vote].role].art}`);
   return `<li>${r.join('<br>')}</li>`}).join('');
- const html=`${scene('',w==='town'?'The town wins':w==='mafia'?'The Mafia wins':'The Jester wins',w==='mafia'?`${town} belongs to the family now.`:`${town} sleeps a little easier.`)}<div class="card"><h2>The truth</h2><ul class="roster">${G.players.map(p=>`<li><span class="${p.alive?'':'dead'}">${esc(p.name)}</span><b class="${p.role==='mafia'?'m':''}">${p.role==='mafia'?'Mafia #'+p.num:ROLES[p.role].name}</b></li>`).join('')}</ul>${AW.length?`<h2 style="margin-top:22px">The awards</h2><ul class="awards">${AW.map(a=>`<li><b>${esc(a.t)}</b><span>${esc(a.who)}</span><small>${esc(a.why)}</small></li>`).join('')}</ul>`:''}<h2 style="margin-top:22px">The case file</h2><ul class="case">${file}</ul><button class="big" data-v="again">Play again, same suspects</button><button class="ghost" data-v="setup" style="width:100%;margin-top:10px">Change setup</button></div>`;
- tvSet({end:{w,title:w==='town'?'The town wins':w==='mafia'?'The Mafia wins':'The Jester wins',sub:w==='mafia'?`${town} belongs to the family now.`:`${town} sleeps a little easier.`,roster:G.players.map(q=>({name:q.name,alive:q.alive,mafia:q.role==='mafia',label:roleLabel(q)})),awards:AW}});
+ const html=`${scene('',w==='town'?'The town wins':w==='mafia'?'The Mafia wins':'The Jester wins',w==='mafia'?`${town} belongs to the family now.`:`${town} sleeps a little easier.`)}<div class="card"><h2>The truth</h2><ul class="roster">${G.players.map(q=>rosterRow({name:q.name,alive:q.alive,mafia:q.role==='mafia',role:q.role,num:q.num||0,label:roleLabel(q)})).join('')}</ul>${AW.length?`<h2 style="margin-top:22px">The awards</h2><ul class="awards">${AW.map(a=>`<li><b>${esc(a.t)}</b><span>${esc(a.who)}</span><small>${esc(a.why)}</small></li>`).join('')}</ul>`:''}<h2 style="margin-top:22px">The case file</h2><ul class="case">${file}</ul><button class="big" data-v="again">Play again, same suspects</button><button class="ghost" data-v="setup" style="width:100%;margin-top:10px">Change setup</button></div>`;
+ tvSet({end:{w,title:w==='town'?'The town wins':w==='mafia'?'The Mafia wins':'The Jester wins',sub:w==='mafia'?`${town} belongs to the family now.`:`${town} sleeps a little easier.`,roster:G.players.map(q=>({name:q.name,alive:q.alive,mafia:q.role==='mafia',role:q.role,num:q.num||0,label:roleLabel(q)})),awards:AW}});
  panel(html);jingle(w);await sleep(1500);
  if(w==='town')await say(`The last of the Mafia has been caught. ${town} is safe. For now.`);
  else if(w==='mafia')await say(`The Mafia now runs ${town}. Hope you like paying protection money on your pie.`);
@@ -1063,7 +1135,7 @@ function showRules(){
   ['Night',`<ol><li>Everyone closes their eyes. The phone sits in the middle.</li><li>The narrator calls <b>Mafia number one</b>. That player alone opens their eyes, picks a victim on the phone, puts it back, and closes their eyes. Then Mafia number two, and so on.</li><li>Someone dies only if <b>every living Mafia member picked the same person</b>.</li>${S.doctor?'<li>The <b>Doctor</b> wakes and protects one person (themselves allowed, not the same person two nights in a row).</li>':''}${S.sheriff?'<li>The <b>Sheriff</b> wakes, picks a suspect, and the phone answers Mafia or Not Mafia.</li>':''}<li>Roles that are already out still get called, so silence gives nothing away.</li></ol>`],
   ['Morning','<p>Everyone opens their eyes. If someone died, the narrator says who, but <b>never their role</b>. If nobody died, you will not know whether the Mafia disagreed or the Doctor saved the target. The dead become ghosts: no talking.</p>'],
   ['Day and the vote',`<p>You have ${S.mins} minutes to discuss. The Mafia should try to agree on a target without getting caught. When time is up, everyone points at their suspect on the count of three, then someone taps the town's choice (or no one). The accused gets 15 seconds of last words and leaves town. Their role stays secret.</p>`],
-  ['The roles',`<ul><li><b>Mafia:</b> pick victims at night, blend in by day.</li>${S.doctor?'<li><b>Doctor:</b> protects one person each night.</li>':''}${S.sheriff?'<li><b>Sheriff:</b> checks one person each night.</li>':''}${S.jester?'<li><b>Jester:</b> wins alone if the town votes them out.</li>':''}<li><b>Townsperson:</b> no powers. Talk, read people, vote well.</li></ul>`],
+  ['The cast',`<div class="castlist">${castOrder().map(r=>`<div>${portrait(r)}<p><b>${esc(CAST[r].title)}</b>${esc(r==='mafia'?'Pick victims at night, alone, by secret number. Blend in by day.':r==='doctor'?'Protects one person each night.':r==='sheriff'?'Checks one person each night: Mafia or not.':r==='jester'?'Wins alone if the town votes them out.':'No powers. Talk, read people, vote well.')}</p></div>`).join('')}</div>`],
   ['House rules','<ul><li>Eyes stay closed until the narrator calls your role. No peeking.</li><li>Never show your screen or say your role out loud. Lying about it is fine.</li><li>Ghosts stay silent.</li>'+(S.chaos?'<li>Narrator decrees are on: some mornings bring a silly rule everyone must follow.</li>':'')+'</ul>']
  ];
  $('#rulesBody').innerHTML=R.map(([h,b])=>`<h3>${h}</h3>${b}`).join('');
@@ -1074,9 +1146,9 @@ function roleCardData(d){
  const R=ROLES[d.role],cover=`<div class="cover"><b>?</b>Press and hold to reveal<br>${esc(d.name)}'s role</div>`;
  if(d.role==='mafia'){
   const partners=d.partners?(d.partners.length?`<p class="mates">Your partners: ${d.partners.map(esc).join(', ')}</p>`:''):'<p class="mates">Your partners are a secret, even from you.</p>';
-  return `<div class="hold" data-hold>${cover}<div class="face r-mafia"><h3>Mafia</h3><div class="mnum"><span>#</span>${d.num}</div><p class="mword">You are Mafia number ${NUM[d.num-1]}</p><p>Remember this number. At night, open your eyes only when the narrator calls it. A victim falls only if every Mafia member picks the same person.</p>${partners}</div></div>`;
+  return `<div class="hold" data-hold>${cover}<div class="face r-mafia">${portrait('mafia',{num:d.num})}<h3>Mafia #${d.num}</h3><p class="mword">You are Mafia number ${NUM[d.num-1]}</p><p>Remember it. At night, open your eyes only when the narrator calls your number.</p>${partners}</div></div>`;
  }
- return `<div class="hold" data-hold>${cover}<div class="face r-${d.role}"><svg viewBox="0 0 100 100">${R.svg}</svg><h3>${R.name}</h3><p>${R.goal}</p></div></div>`;
+ return `<div class="hold" data-hold>${cover}<div class="face r-${d.role}">${portrait(d.role)}<h3>${R.name}</h3><p>${R.goal}</p></div></div>`;
 }
 /* ---------- shared phone/TV connection to the narrator device ---------- */
 function clientLink(code,cid,{onMsg,onOpen,net,wake}){
@@ -1109,10 +1181,10 @@ function clientLink(code,cid,{onMsg,onOpen,net,wake}){
 /* ---------- TV: host side. The TV only ever gets public information. ---------- */
 const TVMODE=!!QS.get('tv');
 const tvUrl=()=>location.origin+location.pathname+'?tv='+NET.code+(BC?'&net=bc':'');
-const TVS={title:'',sub:'',cap:'',timer:null,tally:null,end:null};
+const TVS={title:'',sub:'',cap:'',timer:null,tally:null,end:null,cast:null};
 NET.tvs=new Map();
 function tvSend(m){NET.tvs.forEach(t=>t.link&&t.link.send(m))}
-function tvState(){return Object.assign({},TVS,{ph:document.body.dataset.ph||'',town:FL().town,players:RUNNING&&G.players?G.players.map(q=>({name:q.name,alive:q.alive})):null,lobby:RUNNING?null:{code:NET.code,url:joinUrl(),names:[...NET.clients.values()].map(c=>c.name),need:minP()}})}
+function tvState(){return Object.assign({},TVS,{ph:document.body.dataset.ph||'',town:FL().town,players:RUNNING&&G.players?G.players.map(q=>({name:q.name,alive:q.alive})):null,lobby:RUNNING?null:{cast:castOrder(),code:NET.code,url:joinUrl(),names:[...NET.clients.values()].map(c=>c.name),need:minP()}})}
 let tvT=null;
 function tvSet(p){Object.assign(TVS,p||{});if(!NET.tvs.size)return;clearTimeout(tvT);tvT=setTimeout(()=>tvSend({type:'tv',s:tvState()}),40)}
 const tvAudio=()=>S.mode==='multi'&&S.tvAudio&&[...NET.tvs.values()].some(t=>t.link&&t.audio);
@@ -1172,9 +1244,11 @@ function initTV(){
   const mid=$('#tvMid');
   if(s.lobby){
    let qr='';try{const q=qrcode(0,'M');q.addData(s.lobby.url);q.make();qr=q.createSvgTag({cellSize:6,margin:3,scalable:true})}catch(e){}
-   mid.innerHTML=`<div class="tvlobby"><div class="tvqr">${qr}</div><div><p class="lab">Room code</p><div class="tvcode">${esc(s.lobby.code||'····')}</div><p class="lab">or open</p><p class="tvurl">${esc(String(s.lobby.url||'').replace(/^https?:\/\//,''))}</p><div class="tvnames">${s.lobby.names.map(n=>`<span>${esc(n)}</span>`).join('')||'<em>Waiting for the first suspect…</em>'}</div><p class="lab">${s.lobby.names.length} joined${s.lobby.names.length<s.lobby.need?`, ${s.lobby.need} needed`:''}</p></div></div>`;
+   mid.innerHTML=`<div class="tvlobby"><div class="tvqr">${qr}</div><div><p class="lab">Room code</p><div class="tvcode">${esc(s.lobby.code||'····')}</div><p class="lab">or open</p><p class="tvurl">${esc(String(s.lobby.url||'').replace(/^https?:\/\//,''))}</p><div class="tvnames">${s.lobby.names.map(n=>`<span>${esc(n)}</span>`).join('')||'<em>Waiting for the first suspect…</em>'}</div><p class="lab">${s.lobby.names.length} joined${s.lobby.names.length<s.lobby.need?`, ${s.lobby.need} needed`:''}</p></div><div class="tvcast"><p class="lab">Tonight's cast</p><div>${(s.lobby.cast||[]).map(r=>`<figure>${portrait(r)}<figcaption>${esc(CAST[r].title)}</figcaption></figure>`).join('')}</div></div></div>`;
   }else if(s.end){
-   mid.innerHTML=`<div class="tvend"><div><h3>The truth</h3><ul class="roster">${s.end.roster.map(r=>`<li><span class="${r.alive?'':'dead'}">${esc(r.name)}</span><b class="${r.mafia?'m':''}">${esc(r.label)}</b></li>`).join('')}</ul></div>${s.end.awards&&s.end.awards.length?`<div><h3>The awards</h3><ul class="awards">${s.end.awards.map(a=>`<li><b>${esc(a.t)}</b><span>${esc(a.who)}</span><small>${esc(a.why)}</small></li>`).join('')}</ul></div>`:''}</div>`;
+   mid.innerHTML=`<div class="tvend"><div><h3>The truth</h3><ul class="roster">${s.end.roster.map(rosterRow).join('')}</ul></div>${s.end.awards&&s.end.awards.length?`<div><h3>The awards</h3><ul class="awards">${s.end.awards.map(a=>`<li><b>${esc(a.t)}</b><span>${esc(a.who)}</span><small>${esc(a.why)}</small></li>`).join('')}</ul></div>`:''}</div>`;
+  }else if(s.cast&&CAST[s.cast]){
+   mid.innerHTML=`<div class="tvcastbig">${portrait(s.cast)}<div><p class="lab">Meet the cast</p><h2>${esc(CAST[s.cast].title)}</h2><p>${esc(CAST[s.cast].line)}</p></div></div>`;
   }else if(s.tally){
    mid.innerHTML=`<div class="tvtally"><ul class="tally">${s.tally.map(r=>`<li><span>${esc(r.label)}</span><i style="width:${r.pct}%"></i><b>${r.n}</b></li>`).join('')}</ul></div>`;
   }else mid.innerHTML='';
@@ -1187,7 +1261,7 @@ function makeUI(root,{page,reply}){
  let V=null,sel=null;const sent=new Set();
  const draw=h=>{root.innerHTML=h};
  const ph=v=>{if(!page)return;document.body.dataset.ph=v==='sleep'?'night':v==='vote'?'vote':v==='end'||v==='lobby'||v==='join'||v==='role'?'':'day';const dk=v==='sleep'||v==='locked-night'||v==='ghost-night';document.body.classList.toggle('pdark',dk);document.documentElement.style.background=dk?'#000':''};
- const ghostHTML=v=>{const b=v.behind;return `${v.night?'':scene('short')}<div class="card pc ${v.night?'night':''}"><h2>You are a ghost</h2><p class="sub">${esc(v.msg||'No talking. Spooky eye contact only.')} You can see everything now, so keep your screen to yourself.</p>${b?`<h3 class="bh">Who is who</h3><ul class="roster">${b.roster.map(r=>`<li><span class="${r.alive?'':'dead'}">${esc(r.name)}</span><b class="${r.mafia?'m':''}">${esc(r.label)}</b></li>`).join('')}</ul><h3 class="bh">Live from behind the scenes</h3><ul class="feed">${b.feed.map(f=>`<li>${esc(f)}</li>`).join('')||'<li>Nothing yet.</li>'}</ul>`:''}</div>`};
+ const ghostHTML=v=>{const b=v.behind;return `${v.night?'':scene('short')}<div class="card pc ${v.night?'night':''}"><h2>You are a ghost</h2><p class="sub">${esc(v.msg||'No talking. Spooky eye contact only.')} You can see everything now, so keep your screen to yourself.</p>${b?`<h3 class="bh">Who is who</h3><ul class="roster">${b.roster.map(rosterRow).join('')}</ul><h3 class="bh">Live from behind the scenes</h3><ul class="feed">${b.feed.map(f=>`<li>${esc(f)}</li>`).join('')||'<li>Nothing yet.</li>'}</ul>`:''}</div>`};
  const listOf=v=>v&&v.players?`<div class="alive">${v.players.map(p=>`<span class="${p.alive?'':'x'}">${esc(p.name)}</span>`).join('')}</div>`:'';
  const mine=v=>v&&v.me?`<details class="mine"><summary>Check my role</summary>${roleCardData(v.me)}</details>`:'';
  function render(){
@@ -1201,14 +1275,14 @@ function makeUI(root,{page,reply}){
   else if(v.t==='role')draw(`<div class="card pc">${roleCardData(v.me)}<button class="big" data-r="ok">Got it</button></div>`);
   else if(v.t==='sleep')draw(`<div class="pc dim"><p>${v.me&&!v.me.alive?'You are a ghost. Stay silent.':'Eyes closed.'}</p><p>Your phone lights up only if the narrator calls you.</p></div>`);
   else if(v.t==='pick'||v.t==='vote'||v.t==='guess'){
-   const head=v.t==='pick'&&v.kind==='mafia'?`<div class="mbadge">Mafia #${v.me.num}</div>`:'';
+   const head=v.t==='pick'&&CAST[v.kind]?`<div class="pickhead">${portrait(v.kind,{num:v.kind==='mafia'?v.me.num:0,cls:'pickp'})}${v.kind==='mafia'?`<div class="mbadge">Mafia #${v.me.num}</div>`:''}</div>`:'';
    draw(`<div class="card pc ${v.t==='pick'?'night':''}">${head}<h2>${esc(v.title)}</h2><p class="sub">${esc(v.sub||'')}</p><div class="grid">${v.opts.map(o=>`<button class="pl ${sel===o.i?'on':''}" data-p="${o.i}" ${o.off?'disabled':''}>${esc(o.label)}</button>`).join('')}${v.none?`<button class="pl none ${sel===-1?'on':''}" data-p="-1">${esc(v.none)}</button>`:''}</div><button class="big" data-r="lock" ${sel===null?'disabled':''}>${esc(v.ok||'Lock it in')}</button>${v.t==='vote'?mine(v):''}</div>`);
   }
   else if(v.t==='result')draw(`<div class="card pc verdict ${v.bad?'bad':'good'} night"><p class="sub">${esc(v.name)} is</p><div class="huge">${v.bad?'MAFIA':'NOT MAFIA'}</div><p class="sub">Keep a straight face.</p><button class="big" data-r="ok">Got it</button></div>`);
   else if(v.t==='day')draw(`${scene('short')}<div class="card pc"><h2>${esc(v.title||'Daytime')}</h2><p class="sub">${esc(v.msg||'Talk, accuse, lie. The narrator is keeping time.')}</p>${listOf(v)}${mine(v)}</div>`);
   else if(v.t==='ghost'){ph(v.night?'ghost-night':'ghost');draw(ghostHTML(v))}
   else if(v.t==='accused')draw(`${scene('short')}<div class="card pc"><h2>You are accused</h2><p class="sub">Fifteen seconds. Make them count.</p></div>`);
-  else if(v.t==='end')draw(`${scene('',v.title,v.won?'You won.':'You lost.')}<div class="card pc"><h2>${v.won?'Victory':'Defeat'}</h2><ul class="roster">${v.roster.map(r=>`<li><span class="${r.alive?'':'dead'}">${esc(r.name)}</span><b class="${r.mafia?'m':''}">${esc(r.label)}</b></li>`).join('')}</ul>${v.awards&&v.awards.length?`<h3 class="bh">The awards</h3><ul class="awards">${v.awards.map(a=>`<li class="${v.me&&a.who.split(' and ').includes(v.me.name)?'mine':''}"><b>${esc(a.t)}</b><span>${esc(a.who)}</span><small>${esc(a.why)}</small></li>`).join('')}</ul>`:''}<p class="sub" style="margin-top:12px">Stay on this screen. The next game starts from the narrator.</p></div>`);
+  else if(v.t==='end')draw(`${scene('',v.title,v.won?'You won.':'You lost.')}<div class="card pc"><h2>${v.won?'Victory':'Defeat'}</h2><ul class="roster">${v.roster.map(rosterRow).join('')}</ul>${v.awards&&v.awards.length?`<h3 class="bh">The awards</h3><ul class="awards">${v.awards.map(a=>`<li class="${v.me&&a.who.split(' and ').includes(v.me.name)?'mine':''}"><b>${esc(a.t)}</b><span>${esc(a.who)}</span><small>${esc(a.why)}</small></li>`).join('')}</ul>`:''}<p class="sub" style="margin-top:12px">Stay on this screen. The next game starts from the narrator.</p></div>`);
  }
  root.addEventListener('click',e=>{
   const p=e.target.closest('[data-p]');if(p){sel=+p.dataset.p;render();return}
@@ -1271,6 +1345,7 @@ function renderSetup(){
  document.querySelectorAll('[name=mode]').forEach(r=>r.checked=r.value===S.mode);
  $('#hostPlay').checked=!!S.hostPlay;$('#hostName').value=S.hostName||'';$('#hostAns').value=S.hostAns||'';$('#hostNameRow').hidden=!S.hostPlay;
  $('#lobbyBox').hidden=S.mode!=='multi';$('#joinBox').hidden=S.mode!=='multi';$('#suspects').hidden=S.mode==='multi';$('#pollRow').hidden=S.mode!=='multi';
+ $('#castStrip').innerHTML=castStrip();
  barState();renderRap();
 }
 function renderGo(){
