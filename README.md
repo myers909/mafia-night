@@ -17,6 +17,18 @@ Everyone joins on their own phone. If the narrator device is someone's own phone
 
 **Pass one phone around** is still there for when you only have one device.
 
+## Play apart over days
+
+For friends who can't get together. On the setup screen pick **Play apart over days**, set when night ends each morning and when voting closes each evening, and tap **Create the game**. Share the invite link; everyone joins on their own phone and plays whenever suits them.
+
+- Each night the Mafia pick alone (they must all pick the same person), the Doctor protects, the Sheriff investigates, and everyone can mark a secret suspect.
+- Each morning Vinnie posts the news (tap **Hear it from Vinnie** to have it read aloud). The town argues in the **Town square** chat and votes; votes are public and can be changed until the evening deadline.
+- The dead get a **Ghosts** tab: everyone's role, the night's picks as they happen, and a ghost-only chat.
+- **Turn on alerts** to get a buzz for news and a reminder if you haven't acted. On iPhone, add the app to the home screen first.
+- The game ends with the truth, the awards and the case file.
+
+Behind it: Vercel functions in `api/` with an Upstash Redis database (connected from the Vercel dashboard), web push alerts with keys the server makes itself, and a GitHub Actions clock (`.github/workflows/clock.yml`) every 10 minutes. `dev/server.mjs` runs everything locally with an in-memory database.
+
 ## TV mode
 
 On the narrator screen, under **Show it on a TV**, there's a second link ending in `?tv=CODE`. Open it on a smart TV's browser, or on a laptop or tablet plugged into the TV, and press **Press here to turn on the sound** (with the remote's OK button on a TV).
