@@ -106,7 +106,17 @@ body.inplay #panel>.card{padding:12px}
 .face p{margin:0;font-size:15px;color:var(--mute);max-width:34ch}
 .face .mates{color:var(--ink);margin-top:10px;font-weight:600}
 .r-mafia{border-color:var(--red)}.r-mafia h3{color:var(--red)}
-.r-doctor h3,.r-sheriff h3{color:#8fc6e6}.r-jester h3{color:#d9a6f0}
+.r-doctor h3,.r-sheriff h3{color:#8fc6e6}.r-jester h3{color:#d9a6f0}.r-bartender h3{color:#e0a060}.r-gossip h3{color:#ff8fb8}.r-mayor h3{color:#9fbaff}
+.face .bluff{font-size:13px!important;color:var(--ink);background:rgba(208,27,52,.16);border:1px dashed var(--red);border-radius:10px;padding:6px 8px;margin:8px 0 0}
+.iname{font:800 clamp(22px,6.5vw,30px)/1.15 Archivo,sans-serif;margin:6px 0 2px}.verdict .huge.sm{font-size:clamp(34px,10vw,50px)}
+.claim{display:block;font-size:12px;color:var(--mute);font-weight:600}.claim b{color:var(--ink)}.claim.ok b{color:var(--good)}.pill{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border:1px solid var(--line);border-radius:99px;padding:1px 7px;margin-left:6px;color:var(--mute)}.pill.red{border-color:var(--red);color:var(--red)}.pill.gold{border-color:#e2b04a;color:#e2b04a}
+.trial{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}.trial.on{border-color:var(--red);background:rgba(208,27,52,.1)}.trial b{font-size:16px}.trial small{grid-column:1;color:var(--mute);font-size:13px}.trial .ghost{min-height:40px;padding:0 12px;grid-row:1/3;grid-column:2}
+.msg.wh{border-style:dashed;border-color:#ff8fb8;background:rgba(255,143,184,.07)}.msg.wh b{color:#ff8fb8}.msg.whn{align-self:center;max-width:none;background:transparent;border:0;color:var(--mute);font-size:13px;font-style:italic;padding:2px}
+.chatform select{grid-column:1/-1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px;font-size:15px}
+.claimform{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:8px 0 4px}.claimform select{grid-column:1/-1}.claimform select,.claimform input{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px;font-size:15px}.claimform .ghost{min-height:46px}
+.recapimg{width:100%;border-radius:12px;border:1px solid var(--line);display:block;margin:8px 0 12px}
+.notes{margin-top:14px}.notes li{font-size:14px}
+.ghostvote{border:1px dashed #c98be0;border-radius:14px;padding:10px 12px;margin-bottom:12px;background:rgba(201,139,224,.08)}
 .scene{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);aspect-ratio:400/280;margin-bottom:12px;background:#000}
 .scene.short{aspect-ratio:400/140}
 .scene svg{position:absolute;inset:0;width:100%;height:100%}
@@ -357,10 +367,15 @@ body.player .card>.hold{height:clamp(300px,calc(100vh - 220px),520px);height:cla
   </fieldset>
   <fieldset id="rapBox" hidden><legend>The rap sheet</legend><div id="rap"></div><button class="ghost" id="rapReset" style="margin-top:10px">Clear the rap sheet</button></fieldset>
   <fieldset><legend>Roles</legend>
+    <div class="seg" id="edSeg">
+      <label><input type="radio" name="ed" value="clues"><span>Clues and bluffs</span></label>
+      <label><input type="radio" name="ed" value="classic"><span>Classic</span></label>
+    </div>
+    <p class="tip" id="edTip" style="margin-top:6px"></p>
     <div id="castStrip"></div>
     <div class="tg"><span>Mafia members<small id="autoM"></small></span><select id="mafia"><option value="0">Auto</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
-    <div class="tg"><span>Doctor<small>Protects one person each night</small></span><input type="checkbox" id="doctor"></div>
-    <div class="tg"><span>Sheriff<small>Learns if someone is Mafia</small></span><input type="checkbox" id="sheriff"></div>
+    <div class="tg" id="rowDoctor"><span>Doctor<small>Protects one person each night</small></span><input type="checkbox" id="doctor"></div>
+    <div class="tg" id="rowSheriff"><span>Sheriff<small>Learns if someone is Mafia</small></span><input type="checkbox" id="sheriff"></div>
     <div class="tg"><span>Jester<small>Wins by getting voted out</small></span><input type="checkbox" id="jester"></div>
     <div class="tg"><span>Mafia know each other<small>Off: partners must find each other by day</small></span><input type="checkbox" id="mafiaKnow"></div>
   </fieldset>
@@ -439,6 +454,7 @@ const S={tvAudio:true,mode:'multi',poll:true,hostPlay:false,hostName:'',hostAns:
 try{Object.assign(S,JSON.parse(localStorage.getItem('mafia-night')||'{}'))}catch(e){}
 if((S.v||0)<2){S.v=2;S.voice='';S.rate=1;S.pitch=1;S.mafia=0;if(S.sheriff===undefined)S.sheriff=true}
 if((S.v||0)<3){S.v=3;S.chaos=false}
+if((S.v||0)<4){S.v=4;S.edition='clues'}
 S.reveal=false;
 const save=()=>{try{localStorage.setItem('mafia-night',JSON.stringify(S))}catch(e){}};
 
@@ -470,6 +486,9 @@ const ROLES={
  doctor:{name:'Doctor',art:'the Doctor',goal:'Each night, protect one person, yourself included. You cannot protect the same person two nights in a row.',svg:'<path d="M38 12h24v26h26v24H62v26H38V62H12V38h26z"/>'},
  sheriff:{name:'Sheriff',art:'the Sheriff',goal:'Each night, investigate one person. The phone tells you if they are Mafia. Share carefully, or you are next.',svg:'<circle cx="42" cy="42" r="24" fill="none" stroke-width="10"/><path d="M60 60l26 26" stroke-width="13" stroke-linecap="round"/>'},
  jester:{name:'Jester',art:'the Jester',goal:'You win if the town votes you out. Act suspicious. But not too suspicious.',svg:'<path d="M12 84Q30 44 18 20Q40 42 50 28Q60 42 82 20Q70 44 88 84z"/><circle cx="18" cy="16" r="7"/><circle cx="50" cy="22" r="7"/><circle cx="82" cy="16" r="7"/>'},
+ bartender:{name:'Bartender',art:'the Bartender',goal:'Each night you learn the name of one person who is not Mafia. Share it, trade it, or keep it in your apron.',svg:''},
+ gossip:{name:'Gossip',art:'the Gossip',goal:'Every other night, starting tonight, you hear a rumor: two names, and exactly one of them is Mafia.',svg:''},
+ mayor:{name:'Mayor',art:'the Mayor',goal:'Once a game, when the town votes someone out, step forward and pardon them. Then everyone knows who you are.',svg:''},
  townsperson:{name:'Townsperson',art:'an innocent townsperson',goal:'No powers, just instincts. Find the Mafia and vote them out before it is too late.',svg:'<path d="M50 12l38 32H78v42H22V44H12z"/>'}
 };
 /* ---------- character portraits: one noir family, each with its own colour and prop ---------- */
@@ -477,6 +496,9 @@ const CAST={
  mafia:{tint:'#5a0f1c',glow:'#d01b34',title:'The Mafia',line:'Fedora down, eyes in shadow. Picks a victim every night.'},
  doctor:{tint:'#0e3a3d',glow:'#5fc4c0',title:'The Doctor',line:'Steady hands, one save a night. Nobody knows who they saved.'},
  sheriff:{tint:'#3d2a0e',glow:'#e2b04a',title:'The Sheriff',line:'Badge, hat and a hunch. Checks one suspect every night.'},
+ bartender:{tint:'#3a2414',glow:'#e0a060',title:'The Bartender',line:'Hears everything. Each night, learns one name that is not Mafia.'},
+ gossip:{tint:'#3b1630',glow:'#ff8fb8',title:'The Gossip',line:'On the phone all night. Hears that one of two people is Mafia.'},
+ mayor:{tint:'#14243f',glow:'#7fa8ff',title:'The Mayor',line:'Once a game, pardons someone the town voted out.'},
  townsperson:{tint:'#1f3326',glow:'#8fbf8a',title:'The Townsfolk',line:'No powers. Just instincts, a pitchfork and a vote.'},
  jester:{tint:'#33173f',glow:'#c98be0',title:'The Jester',line:'Wins only by getting voted out. Smiles too much.'}
 };
@@ -518,6 +540,33 @@ function portrait(role,{num=0,dead=false,cls=''}={}){
   <path d="M136 190Q150 182 156 196L146 204Z" fill="${ink}"/>
   <path d="M71 100C69 74 86 64 104 64C122 64 133 76 131 94L152 99C142 104 108 104 71 100Z" fill="#3b3a35"/><path d="M78 80Q102 72 126 82" stroke="#55534b" stroke-width="2" fill="none"/>
   <path d="M86 114h8M106 114h8" stroke="#f1e7d0" stroke-width="2.2" stroke-linecap="round" opacity=".7"/><path d="M92 132Q100 136 108 132" stroke="#f1e7d0" stroke-opacity=".45" stroke-width="2" fill="none"/>`;
+ else if(role==='bartender')art=`${bust}
+  <path d="M100 166L74 176L84 240H116L126 176Z" fill="#efe6d8"/>
+  <path d="M100 172L78 178L88 240H98L94 196Z" fill="#2a1c14"/><path d="M100 172L122 178L112 240H102L106 196Z" fill="#2a1c14"/>
+  <circle cx="91" cy="210" r="2" fill="#c9a36a"/><circle cx="92" cy="226" r="2" fill="#c9a36a"/>
+  <path d="M100 172L85 164V181ZM100 172L115 164V181Z" fill="#d01b34"/><circle cx="100" cy="172" r="3.2" fill="#a0142a"/>
+  <path d="M46 188Q60 172 77 177L71 224Q58 228 49 221Z" fill="#e8dccb"/><path d="M50 201L73 197M49 209L72 206" stroke="#b5643c" stroke-width="2.4"/>
+  <path d="M73 106C70 82 85 75 100 77C115 75 130 82 127 106C123 93 112 88 100 92C88 88 77 93 73 106Z" fill="#1a1210"/><path d="M100 78V92" stroke="#4a3a30" stroke-width="1.6"/><path d="M83 86Q91 81 97 83M117 86Q109 81 103 83" stroke="#e0a060" stroke-opacity=".55" stroke-width="1.6" fill="none"/>
+  <path d="M86 113h8M106 113h8" stroke="#f1e7d0" stroke-width="2.2" stroke-linecap="round" opacity=".8"/>
+  <path d="M100 129C94 124 85 124 79 131C84 129 88 132 91 133C95 133 98 131 100 129C102 131 105 133 109 133C112 132 116 129 121 131C115 124 106 124 100 129Z" fill="#e0a060" opacity=".75"/>
+  <g transform="translate(152 190)"><path d="M-15-22H15L0-3Z" fill="none" stroke="#f1e7d0" stroke-width="2.2"/><path d="M-10-17H10L0-6Z" fill="#e0a060" opacity=".8"/><path d="M0-3V15M-9 15H9" stroke="#f1e7d0" stroke-width="2.2"/><path d="M-2-26L8-13" stroke="#cfd6da" stroke-width="1.4"/><circle cx="7" cy="-15" r="3" fill="#7fb04a"/></g>`;
+ else if(role==='gossip')art=`${bust}
+  <path d="M100 166L70 176L82 240H118L130 176Z" fill="#7a2a4e"/><path d="M84 166L100 184L116 166" stroke="#f3c7d8" stroke-width="3" fill="none"/>
+  ${Array.from({length:11},(_,i)=>{const t=i/10,x=76+48*t,y=168+16*4*t*(1-t);return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="#f6efe6"/>`}).join('')}
+  <path d="M64 116C52 70 78 46 100 46C122 46 148 70 136 116C132 100 127 91 119 87C108 93 92 93 81 87C73 91 68 100 64 116Z" fill="#1d1218"/><path d="M78 60Q100 48 122 62" stroke="#ff8fb8" stroke-opacity=".45" stroke-width="2" fill="none"/>
+  <path d="M100 49l-11-9v16zM100 49l11-9v16z" fill="#ff8fb8"/><circle cx="100" cy="49" r="3" fill="#d0567f"/>
+  <path d="M79 110Q87 103 97 107L95 116Q86 120 80 114ZM103 107Q113 103 121 110L120 114Q114 120 105 116Z" fill="none" stroke="#ff8fb8" stroke-width="2.2"/><path d="M97 109H103" stroke="#ff8fb8" stroke-width="2"/>
+  <circle cx="88" cy="112" r="1.9" fill="#f1e7d0"/><circle cx="112" cy="112" r="1.9" fill="#f1e7d0"/>
+  <path d="M92 131Q100 126 108 131Q100 137 92 131Z" fill="#d01b34"/>
+  <g transform="rotate(-18 60 124)"><rect x="53" y="98" width="12" height="50" rx="6" fill="#ff8fb8"/><rect x="48" y="93" width="20" height="13" rx="6" fill="#ff8fb8"/><rect x="48" y="140" width="20" height="13" rx="6" fill="#ff8fb8"/></g>
+  <path d="M66 152q-7 5 0 10q7 4 0 10q-7 4 0 10q7 4 0 10q-7 4 0 10" stroke="#ff8fb8" stroke-width="2" fill="none"/>`;
+ else if(role==='mayor')art=`${bust}
+  <path d="M100 166L64 178L80 240H96L86 190Z" fill="#1b2232"/><path d="M100 166L136 178L120 240H104L114 190Z" fill="#1b2232"/><path d="M100 166L92 184L100 240L108 184Z" fill="#efe6d8"/>
+  <path d="M70 178L82 172L136 236L121 240Z" fill="#d01b34"/><path d="M70 178L121 240M82 172L136 236" stroke="#e2b04a" stroke-width="1.6"/>
+  <path d="M111 190l4 7 4-7" fill="#7fa8ff"/><circle cx="115" cy="203" r="7" fill="#e2b04a"/><circle cx="115" cy="203" r="3.4" fill="#b8862c"/>
+  <rect x="74" y="40" width="52" height="50" rx="3" fill="${ink}"/><ellipse cx="100" cy="90" rx="42" ry="7" fill="${ink}"/><rect x="74" y="76" width="52" height="9" fill="#7fa8ff" opacity=".85"/><path d="M58 90Q100 100 142 90" stroke="${rim}" stroke-opacity=".5" fill="none"/><path d="M80 44v30" stroke="#2a3346" stroke-width="3"/>
+  <path d="M86 112h8" stroke="#f1e7d0" stroke-width="2.2" stroke-linecap="round" opacity=".8"/><circle cx="111" cy="112" r="7.5" fill="none" stroke="#e2b04a" stroke-width="2"/><circle cx="111" cy="112" r="1.8" fill="#f1e7d0"/><path d="M118 116Q124 140 117 162" stroke="#e2b04a" stroke-width="1" fill="none"/>
+  <path d="M100 126C92 119 80 121 73 131C82 128 90 135 100 130C110 135 118 128 127 131C120 121 108 119 100 126Z" fill="#cfd6da"/>`;
  else if(role==='jester')art=`${bust}
   <path d="M56 178L70 168L78 182L90 168L100 184L110 168L122 182L130 168L144 178L138 194L100 186L62 194Z" fill="#e8dccb"/>
   <path d="M74 96C60 70 40 64 28 76C44 76 56 84 66 100Z" fill="#7b2f9b"/><path d="M84 88C86 56 98 40 100 34C102 40 114 56 116 88Z" fill="#d01b34"/><path d="M126 96C140 70 160 64 172 76C156 76 144 84 134 100Z" fill="#7b2f9b"/>
@@ -615,7 +664,9 @@ function naTick(t){
 (function blinkLoop(){setTimeout(()=>{naSet('blink',true);setTimeout(()=>{naSet('blink',false);if(rnd()<.2){setTimeout(()=>{naSet('blink',true);setTimeout(()=>naSet('blink',false),120)},160)}},130);blinkLoop()},2200+rnd()*4200)})();
 (function glanceLoop(){setTimeout(()=>{const dx=(rnd()-.5)*3.2;naEls().forEach(e=>e.style.setProperty('--gx',dx.toFixed(2)+'px'));glanceLoop()},1800+rnd()*3500)})();
 
-const castOrder=()=>['mafia',...(S.doctor?['doctor']:[]),...(S.sheriff?['sheriff']:[]),...(S.jester?['jester']:[]),'townsperson'];
+const CLUE_POOL=['doctor','sheriff','bartender','gossip','mayor'];
+const castFor=S2=>S2.edition==='clues'?['mafia',...CLUE_POOL,...(S2.jester?['jester']:[]),'townsperson']:['mafia',...(S2.doctor?['doctor']:[]),...(S2.sheriff?['sheriff']:[]),...(S2.jester?['jester']:[]),'townsperson'];
+const castOrder=()=>castFor(S);
 function castStrip(){return `<div class="cast">${castOrder().map(r=>`<figure>${portrait(r)}<figcaption>${esc(CAST[r].title)}</figcaption></figure>`).join('')}</div>`}
 
 
@@ -860,9 +911,9 @@ function renderLobby(){
  renderTvLobby();tvSet({});
 }
 /* views: the host sends each phone an absolute picture of its screen, so a phone that drops and rejoins gets it back */
-const meOf=p=>({cast:castOrder(),name:p.name,role:p.role,num:p.num||0,alive:p.alive,partners:S.mafiaKnow&&p.role==='mafia'?G.mafia.filter(q=>q!==p).map(q=>`${q.name} (#${q.num})`):null});
+const meOf=p=>({cast:castOrder(),maybe:!!G.clues,name:p.name,role:p.role,num:p.num||0,alive:p.alive,bluffs:p.role==='mafia'?G.bluffs:null,partners:S.mafiaKnow&&p.role==='mafia'?G.mafia.filter(q=>q!==p).map(q=>`${q.name} (#${q.num})`):null});
 function show(p,v){if(!MULTI||!p.cid)return;
- if(!p.alive&&v.t!=='end'&&!v.ask){if(v.t==='ghost'&&v.msg)p.ghostMsg=v.msg;v={t:'ghost',msg:p.ghostMsg||'',night:document.body.dataset.ph==='night',behind:behind()}}
+ if(!p.alive&&v.t!=='end'&&!v.ask){if(v.t==='ghost'&&v.msg)p.ghostMsg=v.msg;v={t:'ghost',msg:p.ghostMsg||'',night:document.body.dataset.ph==='night',behind:behind(),gv:!p.ghostUsed}}
 v.me=meOf(p);v.town=FL().town;v.players=G.players.map(q=>({name:q.name,alive:q.alive}));p.view=v;if(p.cid===HOSTCID)hostView(v);else sendTo(p.cid,{type:'view',v})}
 function showAll(fn){if(MULTI)G.players.forEach(p=>{const v=fn(p);if(v)show(p,v)})}
 let askSeq=0;const pend=new Map();
@@ -932,6 +983,9 @@ function awards(){
  const shf=P.find(p=>p.role==='sheriff'),caught=G.log.filter(l=>l.check&&l.check.bad).length;
  if(shf&&caught)A.push({t:'Eagle Eye',who:shf.name,why:`The Sheriff caught Mafia ${caught} ${pl(caught,'time','times')}.`});
  const fk=G.log.find(l=>l.out==='kill');if(fk)A.push({t:'Shortest Career',who:P[fk.picks[0].t].name,why:'First to fall. Gone too soon.'});
+ const par=G.log.find(l=>l.pardon);if(par)A.push({t:'Executive Order',who:P[par.pardon.m].name,why:`The Mayor pardoned ${P[par.pardon.t].name}${P[par.pardon.t].role==='mafia'?'. Who was Mafia. Oops.':'.'}`});
+ const fk2=G.log.find(l=>l.fake!=null);if(fk2)A.push({t:'Caught Red-Handed',who:P[fk2.fake].name,why:'Claimed to be the Mayor. Was not the Mayor.'});
+ const gv=[];G.log.forEach(l=>(l.votes||[]).forEach(x=>{if(x.g&&x.t>=0&&P[x.t].role==='mafia'&&idx.has(x.who))gv.push(x.who)}));if(gv.length)A.push({t:'Haunting',who:gv[0],why:'Spent their ghost vote on real Mafia.'});
  const splits=G.log.filter(l=>l.out==='split').length;if(splits)A.push({t:'Worst Communication',who:G.mafia.map(m=>m.name).join(' and '),why:`The Mafia disagreed ${splits} ${pl(splits,'night','nights')} running.`});
  return A;
 }
@@ -941,7 +995,7 @@ function fx(o){tvSend({type:'fx',fx:o});if(!MULTI||!G.players)return;G.players.f
 function crackSVG(){let d='';for(let i=0;i<9;i++){let x=50+(rnd()-.5)*8,y=45+(rnd()-.5)*8;const a=i/9*Math.PI*2+rnd()*.5;d+=`M${x.toFixed(1)} ${y.toFixed(1)}`;for(let s=0;s<6;s++){x+=Math.cos(a+(rnd()-.5)*.9)*12;y+=Math.sin(a+(rnd()-.5)*.9)*12;d+=`L${x.toFixed(1)} ${y.toFixed(1)}`}}return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" vector-effect="non-scaling-stroke"/></svg>`}
 function playFx(o,me){
  if(!o||!o.k)return;
- const D={flash:900,death:4800,count:950,point:1700,exile:4000,end:3200,decree:6500}[o.k]||2500;
+ const D={flash:900,death:4800,count:950,point:1700,exile:4000,end:3200,decree:6500,pardon:4200}[o.k]||2500;
  const you=me&&o.name&&me.name===o.name;
  const H={
   flash:'',
@@ -950,6 +1004,7 @@ function playFx(o,me){
   point:'<div class="fxbig">POINT!</div>',
   exile:`<div class="fxsmall" style="font-size:24px">${you?'You':esc(o.name)}</div><div class="stamp">Banished</div>`,
   end:`<div class="fxbig">${esc(o.title)}</div>`,
+  pardon:`<div class="fxsmall" style="font-size:22px">The Mayor pardons</div><div class="fxbig">${you?'You':esc(o.name)}</div>`,
   decree:`<div class="fxbig" style="font-size:40px;color:var(--red)">Narrator's decree</div><div class="fxsmall">${esc(o.text)}</div>`
  }[o.k];
  if(H===undefined)return;
@@ -971,13 +1026,21 @@ const capMafia=(n,k)=>Math.max(2,Math.min(k,Math.ceil(n/2)-1));
 function deal(){
  const list=MULTI?[...NET.clients.values()].map(c=>({name:c.name,cid:c.cid,pk:c.pk,pa:c.pa})):S.names.map(name=>({name}));
  const n=list.length;const k=S.practice?1:capMafia(n,S.mafia||autoMafia(n));
- const sp=[];if(S.doctor)sp.push('doctor');if(S.sheriff)sp.push('sheriff');if(S.jester)sp.push('jester');
- while(sp.length>n-k-1)sp.pop();
+ const {sp,pool,bluffs}=dealSpecials(n,k);
  const roles=[...Array(k).fill('mafia'),...sp];while(roles.length<n)roles.push('townsperson');
  const r=shuffle(roles);
- G={feed:[],players:list.map((x,i)=>({name:x.name,cid:x.cid,pk:x.pk,pa:x.pa,role:r[i],alive:true})),night:0,k,lastSave:null,hasDoctor:sp.includes('doctor'),hasDet:sp.includes('sheriff')};
+ /* in the clue edition the narrator calls every role that might be in town, dealt or not, so silence gives nothing away */
+ G={feed:[],players:list.map((x,i)=>({name:x.name,cid:x.cid,pk:x.pk,pa:x.pa,role:r[i],alive:true})),night:0,k,lastSave:null,pool,bluffs,clues:S.edition==='clues',told:[],mayorUsed:false,hasDoctor:pool.includes('doctor'),hasDet:pool.includes('sheriff'),hasBar:pool.includes('bartender'),hasGos:pool.includes('gossip'),hasMayor:pool.includes('mayor')};
  /* secret wake-up numbers, shuffled so they say nothing about seating or name order */
  G.log=[];G.mafia=shuffle(G.players.filter(p=>p.role==='mafia'));G.mafia.forEach((m,i)=>m.num=i+1);
+}
+/* Classic: the roles ticked in setup. Clues: a random handful of the clue roles, always leaving at least one out,
+   so the Mafia get believable lies and nobody can be sure which roles are real. Same rules as the play-apart server. */
+function dealSpecials(n,k){
+ if(S.edition==='clues'){const pool=CLUE_POOL.concat(S.jester?['jester']:[]),m=Math.max(0,Math.min(pool.length-1,n-k-1)),sh=shuffle(pool),sp=sh.slice(0,m);let bl=shuffle(sh.slice(m).filter(r=>r!=='jester')).slice(0,2);if(!bl.length)bl=['townsperson'];return {sp,pool,bluffs:bl}}
+ const sp=[];if(S.doctor)sp.push('doctor');if(S.sheriff)sp.push('sheriff');if(S.jester)sp.push('jester');
+ while(sp.length>n-k-1)sp.pop();
+ return {sp,pool:sp.slice(),bluffs:null};
 }
 function win(){const a=alive(),m=a.filter(p=>p.role==='mafia').length;if(m===0)return 'town';if(m>=a.length-m)return 'mafia';return null}
 
@@ -988,7 +1051,7 @@ async function rules(){
  const rulesPanel=r=>panel(`<div class="card flush">${r?`<div class="castbig">${portrait(r,{num:0})}<div><p class="sub" style="margin:0">Meet the cast</p><h2>${esc(CAST[r].title)}</h2><p>${esc(CAST[r].line)}</p></div></div>`:scene('','How it works','Listen to the narrator. Already know the rules? Skip ahead.')}<div class="pad"><button class="big" data-v="skip">Skip the rules</button><div class="row" style="margin-top:10px"><button class="ghost" data-v="read">Read them instead</button><button class="ghost" data-v="setup">Back to setup</button></div></div></div>`);
  rulesPanel(null);
  bg(waitFor().then(v=>{if(v==='setup'){stopGame();return}if(v==='read')showRules();skipped=true;skipLine=true;if(synth)synth.cancel()}));
- const has=r=>G.players.some(p=>p.role===r);
+ const has=r=>G.pool.includes(r);
  const L=[
   `Good evening. The name is Vinnie. Vinnie, the Voice. I will be your narrator, and tonight, the town of ${FL().town} has a problem.`,
   phone('Here is how this works. In a moment, each of you gets a secret role on this phone.','Here is how this works. In a moment, a secret role appears on your phone.'),
@@ -997,9 +1060,13 @@ async function rules(){
   'Someone dies only if every Mafia member picks the same person. So, Mafia, you must agree during the day. Without getting caught.',
   has('doctor')&&{r:'doctor',t:'Next, the Doctor wakes and protects one person. Not the same person two nights in a row.'},
   has('sheriff')&&{r:'sheriff',t:'Then the Sheriff wakes, picks a suspect, and learns the truth. Mafia, or not.'},
+  has('bartender')&&{r:'bartender',t:'The Bartender hears everything. Each night, they learn one name that is not Mafia.'},
+  has('gossip')&&{r:'gossip',t:'The Gossip hears rumors. Every other night, two names, and one of them is Mafia.'},
+  has('mayor')&&{r:'mayor',t:'And the Mayor. Once a game, the Mayor can pardon someone the town votes out.'},
   has('jester')&&{r:'jester',t:'There is also a Jester, who wins only by getting voted out. Do not give them the satisfaction.'},
   {r:'townsperson',t:'Everyone else is a townsperson. No powers. Just instincts, and a big mouth.'},
-  {r:null,t:'When someone dies, their role stays a secret. Ghosts may not talk.'},
+  G.clues&&{r:null,t:'Here is the twist. Not every one of those roles is in town tonight. So anyone can claim to be anything. The Mafia will. Catch them in the lie.'},
+  {r:null,t:'When someone dies, their role stays a secret. Ghosts may not talk. But every ghost gets one vote, to use once, for the rest of the game.'},
   'Each morning, you find out who died. If nobody did, well. Maybe the Mafia argued. Maybe a doctor got lucky. You will never know which.',
   phone('Then you talk, accuse, and vote someone out of town.','Then you talk, accuse, point at your suspect, and lock in your vote on your phone.'),
   'The town wins when every Mafia member is gone. The Mafia wins when they equal the rest of you.',
@@ -1044,6 +1111,20 @@ async function revealRound(){
  await say(phone('Put the phone in the middle of the circle, face up, where anyone can reach it.','Phones in your laps, screens down. Do not look at anyone else\'s screen.'));
 }
 
+/* a clue role's private news: on the narrator device when sharing one phone, or on their own phone */
+async function info(p,o){
+ if(!MULTI){panel(`<div class="card verdict ${o.good?'good':'bad'}"><p class="sub">${esc(o.title)}</p><div class="iname">${esc(o.name)}</div><div class="huge sm">${esc(o.big)}</div><p class="sub">${esc(o.sub)}</p><button class="big" data-v="ok">Got it</button></div>`);await waitFor();return}
+ waitCard(`Night ${G.night}`,'Eyes closed. Listen to the narrator.');
+ await Promise.race([askPhone(p,{t:'info',title:o.title,name:o.name,big:o.big,sub:o.sub,good:!!o.good}),sleep(25000)]);show(p,{t:'sleep'});
+}
+async function clueRole(role,call,go){
+ await say(`${call}. Open your eyes.`,{rate:.85});await sleep(1200);
+ const d=G.players.find(p=>p.role===role);
+ await say(phone('Pick up the phone. Here is what you heard tonight.','Look at your phone. Here is what you heard tonight.'));
+ if(d&&d.alive&&await go(d)!==false){}else{waitCard(`Night ${G.night}`,'Eyes closed. Listen to the narrator.');await sleep(7000+rnd()*5000)}
+ waitCard('Done',phone('Put the phone back. Close your eyes.','Phone down. Close your eyes.'));
+ await say(phone('Put the phone back.','Phone down.')+` ${call}, close your eyes.`);await sleep(2500);
+}
 async function night(){
  G.night++;G.kill=null;G.save=null;G.split=false;G.cur={night:G.night,picks:[]};G.log.push(G.cur);fx({k:'flash'});feed(`Night ${G.night} falls.`);document.body.dataset.ph='night';mood('night');thunder();
  waitCard(`Night ${G.night}`,phone('Eyes closed, heads down. Only touch the phone when the narrator calls your role.','Eyes closed, heads down. Only look at your phone when the narrator calls your role.'));
@@ -1076,8 +1157,8 @@ async function night(){
   await say('Doctor. Open your eyes.',{rate:.85});await sleep(1200);
   await say(phone('Who will you protect tonight? Take the phone and choose.','Who will you protect tonight? Choose on your phone.'));
   const d=G.players.find(p=>p.role==='doctor');
-  if(d.alive){G.save=(await act(d,{kind:'doctor',title:'Doctor, protect someone',sub:'You may pick yourself. Not the same person two nights in a row.',opts:alive().map(p=>{const i=G.players.indexOf(p);return{i,label:p.name,off:i===G.lastSave}}),ok:'Protect them'})).v;G.lastSave=G.save;G.cur.save=G.save;feed(`Doctor ${d.name} protected ${G.players[G.save].name}.`)}
-  else{waitCard('The doctor is out','Nothing to do here. The narrator keeps the secret.');await sleep(7000+rnd()*5000)}
+  if(d&&d.alive){G.save=(await act(d,{kind:'doctor',title:'Doctor, protect someone',sub:'You may pick yourself. Not the same person two nights in a row.',opts:alive().map(p=>{const i=G.players.indexOf(p);return{i,label:p.name,off:i===G.lastSave}}),ok:'Protect them'})).v;G.lastSave=G.save;G.cur.save=G.save;feed(`Doctor ${d.name} protected ${G.players[G.save].name}.`)}
+  else{waitCard(`Night ${G.night}`,'Eyes closed. Listen to the narrator.');await sleep(7000+rnd()*5000)}
   waitCard('Done',phone('Put the phone back.','Phone down.'));
   await say(phone('Put the phone back.','Phone down.')+' Doctor, close your eyes.');await sleep(3000);
  }
@@ -1085,7 +1166,7 @@ async function night(){
   await say('Sheriff. Open your eyes.',{rate:.85});await sleep(1200);
   await say(phone('Whose secrets will you uncover? Take the phone and choose.','Whose secrets will you uncover? Choose on your phone.'));
   const d=G.players.find(p=>p.role==='sheriff');
-  if(d.alive){
+  if(d&&d.alive){
    const a=await act(d,{kind:'sheriff',title:'Sheriff, investigate',sub:'Tap someone to learn whether they are Mafia.',opts:alive().filter(p=>p!==d).map(p=>({i:G.players.indexOf(p),label:p.name})),ok:'Investigate'}),c=a.v;
    const t=G.players[c],bad=t.role==='mafia';G.cur.check={t:c,bad};feed(`Sheriff ${d.name} checked ${t.name}: ${bad?'MAFIA':'not Mafia'}.`);
    if(a.here){
@@ -1095,10 +1176,20 @@ async function night(){
     waitCard(`Night ${G.night}`,'Eyes closed. Listen to the narrator.');
     await Promise.race([askPhone(d,{t:'result',name:t.name,bad}),sleep(25000)]);show(d,{t:'sleep'});
    }
-  }else{waitCard('The sheriff is out','Nothing to do here. The narrator keeps the secret.');await sleep(9000+rnd()*5000)}
+  }else{waitCard(`Night ${G.night}`,'Eyes closed. Listen to the narrator.');await sleep(9000+rnd()*5000)}
   waitCard('Done',phone('Put the phone back.','Phone down.'));
   await say('Sheriff, close your eyes.');await sleep(3000);
  }
+ if(G.hasBar)await clueRole('bartender','Bartender',async d=>{
+  const c=alive().filter(p=>p!==d&&p.role!=='mafia'),fresh=c.filter(p=>!G.told.includes(p)),from=fresh.length?fresh:c;if(!from.length)return false;
+  const t=pick(from);G.told.push(t);G.cur.bar=G.players.indexOf(t);feed(`Bartender ${d.name} learned that ${t.name} is not Mafia.`);
+  await info(d,{title:'Overheard at the bar',name:t.name,big:'NOT MAFIA',good:true,sub:'True, every time. Share it, or keep it in your apron.'});
+ });
+ if(G.hasGos&&G.night%2===1)await clueRole('gossip','Gossip',async d=>{
+  const m=alive().filter(p=>p.role==='mafia'),o=alive().filter(p=>p!==d&&p.role!=='mafia');if(!m.length||!o.length)return false;
+  const [a,b]=shuffle([pick(m),pick(o)]);G.cur.gos={a:G.players.indexOf(a),b:G.players.indexOf(b)};feed(`Gossip ${d.name} heard: ${a.name} or ${b.name} is Mafia.`);
+  await info(d,{title:'A juicy rumor',name:`${a.name} or ${b.name}`,big:'ONE IS MAFIA',sub:'Exactly one of them. You do not know which.'});
+ });
 }
 
 async function morning(){
@@ -1141,15 +1232,18 @@ async function phoneVote(){
  await say('Now lock in that vote on your phone.');
  let pool=alive(),round=1;
  for(;;){
-  const voters=alive();
-  const got=await gather(voters,p=>({t:'vote',title:round>1?'Revote':'Who are you voting out?',sub:round>1?'Only the tied suspects. Point again, then lock in.':'Lock in the person you pointed at.',opts:pool.filter(q=>q!==p).map(q=>({i:G.players.indexOf(q),label:q.name})),none:'No one',ok:'Lock in my vote'}),{title:round>1?'The revote':'The vote',sub:'Waiting for every living player.',after:(p,val)=>{feed(`${p.name} voted for ${val===-1?'no one':G.players[val].name}.`)}});
-  const count=new Map();for(const val of got.values())count.set(val,(count.get(val)||0)+1);
-  G.cur.votes=[...got].map(([p,val])=>({who:p.name,t:val}));
+  /* the dead may spend their one ghost vote; saving it costs nothing */
+  const voters=alive().concat(G.players.filter(q=>!q.alive&&!q.ghostUsed));
+  const got=await gather(voters,p=>p.alive?{t:'vote',title:round>1?'Revote':'Who are you voting out?',sub:round>1?'Only the tied suspects. Point again, then lock in.':'Lock in the person you pointed at.',opts:pool.filter(q=>q!==p).map(q=>({i:G.players.indexOf(q),label:q.name})),none:'No one',ok:'Lock in my vote'}:{t:'vote',ghost:true,title:'Your one ghost vote',sub:'Spend it now, or save it for a closer call. Once it is used, it is gone.',opts:pool.map(q=>({i:G.players.indexOf(q),label:q.name})),none:'Save my ghost vote',ok:'Lock it in'},{title:round>1?'The revote':'The vote',sub:'Waiting for every living player, and any ghost with a vote left.',after:(p,val)=>{if(p.alive||val!==-1)feed(`${p.alive?'':'Ghost '}${p.name} voted for ${val===-1?'no one':G.players[val].name}.`)}});
+  const count=new Map(),cast=[...got].filter(([p,val])=>p.alive||val!==-1);
+  for(const [p,val] of cast){count.set(val,(count.get(val)||0)+1);if(!p.alive)p.ghostUsed=true}
+  G.cur.votes=cast.map(([p,val])=>({who:p.name,t:val,g:!p.alive||undefined}));
   const rows=[...count].sort((a,b)=>b[1]-a[1]),max=rows.length?rows[0][1]:0,lead=rows.filter(r=>r[1]===max).map(r=>r[0]);
   const lab=i=>i===-1?'No one':G.players[i].name;
-  tvSet({title:'The votes are in',sub:'',tally:rows.map(([i,n])=>({label:lab(i),n,pct:Math.round(n/voters.length*100)}))});
-  panel(`${scene('short')}<div class="card"><h2>The votes are in</h2><ul class="tally">${rows.map(([i,n])=>`<li><span>${esc(lab(i))}</span><i style="width:${Math.round(n/voters.length*100)}%"></i><b>${n}</b></li>`).join('')||'<li>No votes were cast.</li>'}</ul></div>`);
-  await say('The votes are in.');await sleep(900);
+  const tot=Math.max(1,cast.length),gh=cast.filter(([p])=>!p.alive).length;
+  tvSet({title:'The votes are in',sub:gh?`Including ${gh} ghost ${gh===1?'vote':'votes'}`:'',tally:rows.map(([i,n])=>({label:lab(i),n,pct:Math.round(n/tot*100)}))});
+  panel(`${scene('short')}<div class="card"><h2>The votes are in</h2><ul class="tally">${rows.map(([i,n])=>`<li><span>${esc(lab(i))}</span><i style="width:${Math.round(n/tot*100)}%"></i><b>${n}</b></li>`).join('')||'<li>No votes were cast.</li>'}</ul>${gh?`<p class="tip">Including ${gh} ghost ${gh===1?'vote':'votes'}.</p>`:''}</div>`);
+  await say('The votes are in.'+(gh?` And ${gh===1?'a ghost has':gh+' ghosts have'} spent ${gh===1?'their':'their'} one vote.`:''));await sleep(900);
   if(lead.length===1)return lead[0];
   const tied=lead.filter(i=>i!==-1);
   if(round===1&&tied.length>=2){
@@ -1165,6 +1259,7 @@ async function vote(){
  showAll(p=>p.alive?{t:'day',title:'Judgment',msg:'Point at your suspect when the narrator counts to three.'}:{t:'ghost'});
  await say('Time is up. The town must decide.');
  await say('On the count of three, everyone point at the person you suspect most.');
+ if(G.players.some(q=>!q.alive&&!q.ghostUsed))await say(phone('Ghosts, you may point too, but only to spend your one ghost vote. Once it is gone, it is gone.','Ghosts, your phones will offer your one ghost vote. Spend it, or save it.'));
  await sleep(400);for(const [i,n] of ['One.','Two.','Three.'].entries()){fx({k:'count',n:String(i+1)});await say(n);await sleep(350)}
  fx({k:'point'});boom();await say('Point!',{rate:1.2});await sleep(1800);
  let v;
@@ -1176,6 +1271,15 @@ async function vote(){
  G.cur.vote=v;
  if(v===-1){await say(pick(['The town hesitates. Nobody is voted out. Somewhere, the Mafia smiles.','Nobody leaves today. Sleep well. If you can.']));return win()}
  const p=G.players[v];
+ if(G.hasMayor&&!G.mayorUsed){
+  const m=await pardonStep(p);
+  if(m){G.mayorUsed=true;G.cur.pardon={m:G.players.indexOf(m),t:v};feed(`Mayor ${m.name} pardoned ${p.name}.`);
+   fx({k:'pardon',name:p.name});bell(784,1.5);
+   await say(`The Mayor of ${FL().town} steps forward. It is ${m.name}! ${p.name} is pardoned. Nobody leaves town today.`);
+   await say(pick(['The Mayor has spent their one favor. Choose your friends wisely, Mayor.','Was that justice, or a cover-up? Sleep on it.']));
+   return win();
+  }
+ }
  show(p,{t:'accused'});feed(`${p.name} is on trial.`);
  await say(`${p.name}. The town has pointed its finger at you. You have fifteen seconds for your last words.`);
  setHeart(112);
@@ -1190,34 +1294,63 @@ async function vote(){
  return win();
 }
 
+/* the Mayor's one pardon. With phones it is a private yes or no; with one phone the Mayor claims it and the phone checks */
+async function pardonStep(p){
+ await say(`Hold on. Before ${p.name} goes anywhere. Once a game, the Mayor of ${FL().town} may pardon the accused.`);
+ const m=G.players.find(q=>q.role==='mayor'),ok=!!(m&&m.alive&&m!==p);
+ if(MULTI){
+  showAll(q=>q.alive?{t:'day',title:'Is there a Mayor?',msg:`The Mayor may pardon ${q===p?'you':p.name}. Waiting.`}:{t:'ghost'});
+  waitCard('Is there a Mayor?',`Waiting to see if the Mayor pardons ${p.name}.`);
+  let r='no';
+  if(ok){r=await Promise.race([askPhone(m,{t:'pardon',name:p.name}),sleep(16000).then(()=>'no')]);show(m,{t:'day',title:'Judgment',msg:'Listen to the narrator.'})}else await sleep(6000+rnd()*6000);
+  return r==='yes'?m:null;
+ }
+ panel(`${scene('short')}<div class="card"><h2>Is there a Mayor?</h2><p class="sub">Anyone can claim it out loud. The phone checks the claim, so a liar gets caught.</p><button class="big" data-v="claim">The Mayor pardons ${esc(p.name)}</button><button class="ghost" data-v="no" style="width:100%;margin-top:10px">No pardon. Carry on.</button></div>`);
+ await say('Mayor, speak now, or forever hold your peace.');
+ const a=await Promise.race([waitFor(),sleep(20000).then(()=>'no')]);resolver=null;
+ if(a!=='claim')return null;
+ const c=await choose('Who claims to be the Mayor?','Mayor, tap your own name. Lie, and everyone will know.',alive().filter(q=>q!==p).map(q=>({i:G.players.indexOf(q),label:q.name})),{ok:'That is me'});
+ const cl=G.players[c];
+ if(ok&&cl===m)return m;
+ G.cur.fake=c;feed(`${cl.name} falsely claimed to be the Mayor.`);sting();
+ await say(`${cl.name} claims to be the Mayor. ${cl.name} is lying! The pardon fails. Remember that.`);
+ return null;
+}
 async function finale(w){
  mood(null);stopHeart();document.body.dataset.ph=w==='mafia'?'night':'day';
  const town=FL().town,maf=G.mafia.map(p=>p.name),nm=i=>esc(G.players[i].name);
  const lead=S.practice?null:record(w),AW=awards();
+ const hi=[];
+ G.log.forEach(l=>{
+  if(l.out==='save')hi.push(`On night ${l.night}, the Doctor saved ${G.players[l.save].name} from certain death. Nobody knew.`);
+  if(l.out==='split')hi.push(`On night ${l.night}, the Mafia could not agree. `+l.picks.map(x=>`${x.name} wanted ${G.players[x.t].name}`).join('. ')+'.');
+  if(l.check&&l.check.bad)hi.push(`On night ${l.night}, the Sheriff caught ${G.players[l.check.t].name} red-handed.`);
+  if(l.pardon)hi.push(`On day ${l.night}, Mayor ${G.players[l.pardon.m].name} pardoned ${G.players[l.pardon.t].name}${G.players[l.pardon.t].role==='mafia'?', who was Mafia all along':''}.`);
+ });
+ const WT=w==='town'?'The town wins':w==='mafia'?'The Mafia wins':'The Jester wins',WS=w==='mafia'?`${town} belongs to the family now.`:`${town} sleeps a little easier.`;
+ const rost=G.players.map(q=>({name:q.name,alive:q.alive,mafia:q.role==='mafia',role:q.role,num:q.num||0,label:roleLabel(q)}));
+ RECAP={w,title:WT,sub:WS,town,roster:rost,awards:AW,lines:hi.slice(0,2),when:new Date().toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})};
  fx({k:'end',title:w==='town'?'The town wins':w==='mafia'?'The Mafia wins':'The Jester wins'});
- showAll(p=>({t:'end',title:w==='town'?'The town wins':w==='mafia'?'The Mafia wins':'The Jester wins',won:w==='town'?(p.role!=='mafia'&&p.role!=='jester'):w==='mafia'?p.role==='mafia':p.role==='jester',roster:G.players.map(q=>({name:q.name,alive:q.alive,mafia:q.role==='mafia',role:q.role,num:q.num||0,label:q.role==='mafia'?'Mafia #'+q.num:ROLES[q.role].name})),awards:AW}));
+ showAll(p=>({t:'end',title:WT,won:w==='town'?(p.role!=='mafia'&&p.role!=='jester'):w==='mafia'?p.role==='mafia':p.role==='jester',roster:rost,awards:AW,recap:RECAP}));
  const file=G.log.map(l=>{const r=[`<b>Night ${l.night}</b>`];
   r.push('Mafia picks: '+(l.picks.length?l.picks.map(x=>`#${x.num} ${esc(x.name)} chose ${nm(x.t)}`).join('; '):'none'));
   if(l.save!=null)r.push(`Doctor protected ${nm(l.save)}`);
   if(l.check)r.push(`Sheriff checked ${nm(l.check.t)}: ${l.check.bad?'Mafia':'not Mafia'}`);
+  if(l.bar!=null)r.push(`Bartender learned ${nm(l.bar)} is not Mafia`);
+  if(l.gos)r.push(`Gossip heard ${nm(l.gos.a)} or ${nm(l.gos.b)} is Mafia`);
   r.push('Morning: '+(l.out==='kill'?`${nm(l.picks[0].t)} died`:l.out==='save'?`the Doctor saved ${nm(l.save)}`:l.out==='split'?'the Mafia disagreed, nobody died':'game over'));
   if(l.sus&&l.sus.length)r.push('Suspicions: '+l.sus.map(x=>`${esc(x.who)} → ${nm(x.t)}`).join(', '));
-  if(l.votes)r.push('Votes: '+l.votes.map(x=>`${esc(x.who)} → ${x.t===-1?'no one':nm(x.t)}`).join(', '));
-  if(l.vote!==undefined)r.push(l.vote===-1?'Vote: nobody':`Vote: ${nm(l.vote)} was ${ROLES[G.players[l.vote].role].art}`);
+  if(l.votes)r.push('Votes: '+l.votes.map(x=>`${esc(x.who)}${x.g?' (ghost)':''} → ${x.t===-1?'no one':nm(x.t)}`).join(', '));
+  if(l.fake!=null)r.push(`${nm(l.fake)} falsely claimed to be the Mayor`);
+  if(l.vote!==undefined)r.push(l.vote===-1?'Vote: nobody':l.pardon?`Vote: ${nm(l.vote)}, pardoned by Mayor ${nm(l.pardon.m)}`:`Vote: ${nm(l.vote)} was ${ROLES[G.players[l.vote].role].art}`);
   return `<li>${r.join('<br>')}</li>`}).join('');
- const html=`${scene('',w==='town'?'The town wins':w==='mafia'?'The Mafia wins':'The Jester wins',w==='mafia'?`${town} belongs to the family now.`:`${town} sleeps a little easier.`)}<div class="card"><h2>The truth</h2><ul class="roster">${G.players.map(q=>rosterRow({name:q.name,alive:q.alive,mafia:q.role==='mafia',role:q.role,num:q.num||0,label:roleLabel(q)})).join('')}</ul>${AW.length?`<h2 style="margin-top:22px">The awards</h2><ul class="awards">${AW.map(a=>`<li><b>${esc(a.t)}</b><span>${esc(a.who)}</span><small>${esc(a.why)}</small></li>`).join('')}</ul>`:''}<h2 style="margin-top:22px">The case file</h2><ul class="case">${file}</ul><button class="big" data-v="again">Play again, same suspects</button><button class="ghost" data-v="setup" style="width:100%;margin-top:10px">Change setup</button></div>`;
+ const html=`${scene('',w==='town'?'The town wins':w==='mafia'?'The Mafia wins':'The Jester wins',w==='mafia'?`${town} belongs to the family now.`:`${town} sleeps a little easier.`)}<div class="card"><h2>The truth</h2><ul class="roster">${G.players.map(q=>rosterRow({name:q.name,alive:q.alive,mafia:q.role==='mafia',role:q.role,num:q.num||0,label:roleLabel(q)})).join('')}</ul>${AW.length?`<h2 style="margin-top:22px">The awards</h2><ul class="awards">${AW.map(a=>`<li><b>${esc(a.t)}</b><span>${esc(a.who)}</span><small>${esc(a.why)}</small></li>`).join('')}</ul>`:''}<h2 style="margin-top:22px">The case file</h2><ul class="case">${file}</ul><button class="big" data-share="1">Share the story card</button><button class="big" data-v="again">Play again, same suspects</button><button class="ghost" data-v="setup" style="width:100%;margin-top:10px">Change setup</button></div>`;
  tvSet({end:{w,title:w==='town'?'The town wins':w==='mafia'?'The Mafia wins':'The Jester wins',sub:w==='mafia'?`${town} belongs to the family now.`:`${town} sleeps a little easier.`,roster:G.players.map(q=>({name:q.name,alive:q.alive,mafia:q.role==='mafia',role:q.role,num:q.num||0,label:roleLabel(q)})),awards:AW}});
  panel(html);jingle(w);await sleep(1500);
  if(w==='town')await say(`The last of the Mafia has been caught. ${town} is safe. For now.`);
  else if(w==='mafia')await say(`The Mafia now runs ${town}. Hope you like paying protection money on your pie.`);
  else await say('Chaos reigns, and the Jester takes a bow.');
  await say(`The Mafia ${maf.length>1?'were':'was'}: ${G.mafia.map(p=>`number ${NUM[p.num-1]}, ${p.name}`).join('. And ')}.`);
- const hi=[];
- G.log.forEach(l=>{
-  if(l.out==='save')hi.push(`On night ${l.night}, the Doctor saved ${G.players[l.save].name} from certain death. Nobody knew.`);
-  if(l.out==='split')hi.push(`On night ${l.night}, the Mafia could not agree. `+l.picks.map(x=>`${x.name} wanted ${G.players[x.t].name}`).join('. ')+'.');
-  if(l.check&&l.check.bad)hi.push(`On night ${l.night}, the Sheriff caught ${G.players[l.check.t].name} red-handed.`);
- });
  if(hi.length){await say('Now, the secrets of the case file.');for(const h of hi.slice(0,3))await say(h)}
  const sc=new Map();G.log.forEach(l=>(l.sus||[]).forEach(x=>sc.set(x.t,(sc.get(x.t)||0)+1)));
  if(sc.size){const [ti,tn]=[...sc].sort((a,b)=>b[1]-a[1])[0],tp=G.players[ti];await say(`Most suspected all game: ${tp.name}, with ${tn} secret ${tn===1?'mark':'marks'}. ${tp.role==='mafia'?'And they were Mafia. Good instincts.':'And they were innocent. Sorry, '+tp.name+'.'}`)}
@@ -1226,6 +1359,50 @@ async function finale(w){
  await say('Thanks for playing. Want to go again?');
  return waitFor();
 }
+/* ---------- the story card: one picture for the group chat, from any end screen ---------- */
+let RECAP=null;
+const svgImg=svg=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))});
+async function recapBlob(o){
+ const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ try{await document.fonts.ready}catch(e){}
+ const col=o.w==='mafia'?'#d01b34':o.w==='town'?'#e2b04a':o.w==='jester'?'#c98be0':'#9aa3a8';
+ const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#1d1012');bg.addColorStop(1,'#050304');x.fillStyle=bg;x.fillRect(0,0,W,H);
+ const rg=x.createRadialGradient(W-230,250,10,W-230,250,560);rg.addColorStop(0,col+'66');rg.addColorStop(1,col+'00');x.fillStyle=rg;x.fillRect(0,0,W,H);
+ const hero=o.w==='mafia'?'mafia':o.w==='jester'?'jester':o.w==='town'?'sheriff':'townsperson';
+ try{const img=await svgImg(portrait(hero,{}));x.drawImage(img,W-390,70,320,384)}catch(e){}
+ const wrap=(t,max)=>{const out=[];let line='';for(const w of String(t).split(' ')){const tt=line?line+' '+w:w;if(x.measureText(tt).width>max&&line){out.push(line);line=w}else line=tt}if(line)out.push(line);return out};
+ x.textBaseline='alphabetic';
+ x.fillStyle='#f1e7d0';x.font='800 30px Archivo, sans-serif';x.fillText('MAFIA NIGHT',70,112);
+ x.fillStyle='#9a8f86';x.font='28px Archivo, sans-serif';x.fillText(o.town+(o.when?'  ·  '+o.when:''),70,156);
+ let y=262;x.fillStyle=col;x.font='88px Limelight, serif';for(const l of wrap(o.title,580).slice(0,2)){x.fillText(l,66,y);y+=96}
+ x.fillStyle='#e8dccb';x.font='32px "Special Elite", monospace';for(const l of wrap(o.sub||'',580).slice(0,2)){x.fillText(l,70,y);y+=42}
+ y=Math.max(y+10,480);
+ x.font='italic 29px Archivo, sans-serif';x.fillStyle='#d8cdc2';
+ for(const h of (o.lines||[]).slice(0,2)){for(const l of wrap('“'+h+'”',W-140).slice(0,2)){x.fillText(l,70,y);y+=38}y+=10}
+ y+=24;x.fillStyle=col;x.fillRect(70,y,W-140,3);y+=58;
+ x.fillStyle='#f1e7d0';x.font='800 28px Archivo, sans-serif';x.fillText('WHO WAS WHO',70,y);y+=16;
+ const R=o.roster||[],rows=Math.ceil(R.length/2),rh=R.length>16?40:R.length>10?50:58,fs=R.length>16?26:R.length>10?30:34;
+ R.forEach((r,i)=>{const cx=i<rows?70:W/2+20,cy=y+((i%rows)+1)*rh;
+  x.fillStyle=r.mafia?'#d01b34':(CAST[r.role]||CAST.townsperson).glow;x.beginPath();x.arc(cx+10,cy-fs*.33,10,0,7);x.fill();
+  x.globalAlpha=r.alive?1:.5;x.fillStyle='#f1e7d0';x.font=`800 ${fs}px Archivo, sans-serif`;let nm=r.name;while(x.measureText(nm).width>210&&nm.length>3)nm=nm.slice(0,-2)+'…';x.fillText(nm,cx+32,cy);
+  const nw=x.measureText(nm).width;if(!r.alive){x.fillRect(cx+32,cy-fs*.33,nw,3)}
+  x.fillStyle=r.mafia?'#ff6b7f':'#a39789';x.font=`${fs-8}px Archivo, sans-serif`;x.fillText(r.label,cx+44+nw,cy);x.globalAlpha=1});
+ y+=rows*rh+70;
+ const AW=(o.awards||[]).slice(0,3);
+ if(AW.length&&y<H-200){x.fillStyle='#f1e7d0';x.font='800 28px Archivo, sans-serif';x.fillText('THE AWARDS',70,y);y+=58;
+  for(const a of AW){if(y>H-150)break;x.fillStyle=col;x.font='40px Limelight, serif';x.fillText(a.t,70,y);const tw=x.measureText(a.t).width;x.fillStyle='#f1e7d0';x.font='800 34px Archivo, sans-serif';x.fillText(a.who,92+tw,y);y+=42;x.fillStyle='#a39789';x.font='28px Archivo, sans-serif';x.fillText(wrap(a.why,W-140)[0]||'',70,y);y+=62}}
+ x.fillStyle='#6f6660';x.font='25px Archivo, sans-serif';x.textAlign='center';x.fillText('Narrated by Vinnie "The Voice"  ·  mafia-night-lyart.vercel.app',W/2,H-50);x.textAlign='left';
+ return new Promise(r=>c.toBlob(r,'image/png'));
+}
+async function shareRecap(o){
+ $('#roleBody').innerHTML='<h2>Your story card</h2><p class="sub">Developing the photo…</p>';$('#roleDlg').hidden=false;
+ let b=null;try{b=await recapBlob(o)}catch(e){}
+ if(!b){$('#roleBody').innerHTML='<h2>Story card</h2><p class="sub">This device could not draw the card.</p>';return}
+ const url=URL.createObjectURL(b),file=new File([b],'mafia-night.png',{type:'image/png'});let can=false;try{can=!!(navigator.canShare&&navigator.canShare({files:[file]}))}catch(e){}
+ $('#roleBody').innerHTML=`<h2>Your story card</h2><img class="recapimg" src="${url}" alt="Story card for ${esc(o.title)} in ${esc(o.town)}"><div class="row">${can?'<button class="big" id="rcShare">Share it</button>':''}<a class="ghost" style="display:grid;place-items:center;text-decoration:none;min-height:48px" href="${url}" download="mafia-night.png">Save the image</a></div><p class="tip">Or press and hold the picture to save it.</p>`;
+ const sb=$('#rcShare');if(sb)sb.onclick=async()=>{try{await navigator.share({files:[file],title:'Mafia Night',text:`${o.title} in ${o.town}.`})}catch(e){}};
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-share]');if(b&&RECAP)shareRecap(RECAP)});
 /* ---------- rap sheet: lifetime stats on this device ---------- */
 const rapGet=()=>{try{return JSON.parse(localStorage.getItem('mafia-rap')||'{}')}catch(e){return {}}};
 function record(w){
@@ -1288,10 +1465,11 @@ function showRules(){
  const R=[
   ['The goal','<p>A few players are secretly Mafia. Everyone else is the town. The <b>town</b> wins when every Mafia member is gone. The <b>Mafia</b> wins when they equal the rest of the living players.</p>'],
   ['Getting your role',`<p>${S.mode==='multi'?'Everyone joins on their own phone by scanning the code on the narrator\'s screen. Your role appears on your phone: press and hold to see it.':'The phone is passed around in a random order. When your name comes up, press and hold the card to see your role, then pass it on.'} With this group there will be <b>${k} Mafia</b>. Each Mafia member gets a secret number.${S.mafiaKnow?' Mafia members are told who their partners are.':' Mafia members are <b>not</b> told who their partners are.'}</p>`],
-  ['Night',`<ol><li>Everyone closes their eyes. The phone sits in the middle.</li><li>The narrator calls <b>Mafia number one</b>. That player alone opens their eyes, picks a victim on the phone, puts it back, and closes their eyes. Then Mafia number two, and so on.</li><li>Someone dies only if <b>every living Mafia member picked the same person</b>.</li>${S.doctor?'<li>The <b>Doctor</b> wakes and protects one person (themselves allowed, not the same person two nights in a row).</li>':''}${S.sheriff?'<li>The <b>Sheriff</b> wakes, picks a suspect, and the phone answers Mafia or Not Mafia.</li>':''}<li>Roles that are already out still get called, so silence gives nothing away.</li></ol>`],
+  ['Night',`<ol><li>Everyone closes their eyes. The phone sits in the middle.</li><li>The narrator calls <b>Mafia number one</b>. That player alone opens their eyes, picks a victim on the phone, puts it back, and closes their eyes. Then Mafia number two, and so on.</li><li>Someone dies only if <b>every living Mafia member picked the same person</b>.</li>${S.doctor?'<li>The <b>Doctor</b> wakes and protects one person (themselves allowed, not the same person two nights in a row).</li>':''}${S.sheriff||S.edition==='clues'?'<li>The <b>Sheriff</b> wakes, picks a suspect, and the phone answers Mafia or Not Mafia.</li>':''}${S.edition==='clues'?'<li>The <b>Bartender</b> wakes and is shown one name that is not Mafia.</li><li>On odd nights, the <b>Gossip</b> wakes and is shown two names. Exactly one of them is Mafia.</li>':''}<li>Roles that are already out${S.edition==='clues'?', or not in town at all,':''} still get called, so silence gives nothing away.</li></ol>`],
   ['Morning','<p>Everyone opens their eyes. If someone died, the narrator says who, but <b>never their role</b>. If nobody died, you will not know whether the Mafia disagreed or the Doctor saved the target. The dead become ghosts: no talking.</p>'],
-  ['Day and the vote',`<p>You have ${S.mins} minutes to discuss. The Mafia should try to agree on a target without getting caught. When time is up, everyone points at their suspect on the count of three, then someone taps the town's choice (or no one). The accused gets 15 seconds of last words and leaves town. Their role stays secret.</p>`],
-  ['The cast',`<div class="castlist">${castOrder().map(r=>`<div>${portrait(r)}<p><b>${esc(CAST[r].title)}</b>${esc(r==='mafia'?'Pick victims at night, alone, by secret number. Blend in by day.':r==='doctor'?'Protects one person each night.':r==='sheriff'?'Checks one person each night: Mafia or not.':r==='jester'?'Wins alone if the town votes them out.':'No powers. Talk, read people, vote well.')}</p></div>`).join('')}</div>`],
+  ['Day and the vote',`<p>You have ${S.mins} minutes to discuss. The Mafia should try to agree on a target without getting caught. When time is up, everyone points at their suspect on the count of three, then someone taps the town's choice (or no one). The accused gets 15 seconds of last words and leaves town. Their role stays secret.</p><p><b>Ghost vote:</b> every dead player gets one vote for the rest of the game. Spend it on any vote, once.</p>${S.edition==='clues'?'<p><b>The Mayor</b> may pardon the accused once a game, which reveals them. With one phone, the claimant taps their name and the phone checks it, so a fake Mayor is exposed.</p>':''}`],
+  ...(S.edition==='clues'?[['Clues and bluffs','<p>Not every role is in town. A random few are dealt each game, never all of them, and the narrator calls every role at night either way. Anyone can claim any role. Each Mafia member is told one or two <b>safe lies</b>: roles nobody in town actually has.</p>']]:[]),
+  ['The cast',`<div class="castlist">${castOrder().map(r=>`<div>${portrait(r)}<p><b>${esc(CAST[r].title)}</b>${esc(r==='mafia'?'Pick victims at night, alone, by secret number. Blend in by day.':r==='doctor'?'Protects one person each night.':r==='sheriff'?'Checks one person each night: Mafia or not.':r==='jester'?'Wins alone if the town votes them out.':r==='bartender'?'Learns one name that is not Mafia, every night.':r==='gossip'?'Every other night, hears two names. One of them is Mafia.':r==='mayor'?'Once a game, pardons someone the town voted out.':'No powers. Talk, read people, vote well.')}</p></div>`).join('')}</div>`],
   ['House rules','<ul><li>Eyes stay closed until the narrator calls your role. No peeking.</li><li>Never show your screen or say your role out loud. Lying about it is fine.</li><li>Ghosts stay silent.</li>'+(S.chaos?'<li>Narrator decrees are on: some mornings bring a silly rule everyone must follow.</li>':'')+'</ul>']
  ];
  $('#rulesBody').innerHTML=R.map(([h,b])=>`<h3>${h}</h3>${b}`).join('');
@@ -1299,10 +1477,11 @@ function showRules(){
 }
 /* ---------- a player's own phone ---------- */
 function roleCardData(d){
- const R=ROLES[d.role],cover=`<div class="cover"><p class="cvlab">Tonight's cast</p><div class="cvcast">${(d.cast||castOrder()).map(r=>portrait(r)).join('')}</div><b>?</b><span>Press and hold to see which one<br>${esc(d.name)} is</span></div>`;
+ const R=ROLES[d.role],cover=`<div class="cover"><p class="cvlab">${d.maybe?'Who might be in town':"Tonight's cast"}</p><div class="cvcast">${(d.cast||castOrder()).map(r=>portrait(r)).join('')}</div><b>?</b><span>Press and hold to see which one<br>${esc(d.name)} is</span></div>`;
  if(d.role==='mafia'){
   const partners=d.partners?(d.partners.length?`<p class="mates">Your partners: ${d.partners.map(esc).join(', ')}</p>`:''):'<p class="mates">Your partners are a secret, even from you.</p>';
-  return `<div class="hold" data-hold>${cover}<div class="face r-mafia">${portrait('mafia',{num:d.num})}<h3>Mafia #${d.num}</h3><p class="mword">You are Mafia number ${NUM[d.num-1]}</p><p>Remember it. At night, open your eyes only when the narrator calls your number.</p>${partners}</div></div>`;
+  const bl=d.bluffs&&d.bluffs.length?`<p class="bluff">${d.bluffs[0]==='townsperson'?'Safe lie: claim to be a plain <b>Townsperson</b>.':`Safe lies: nobody in town is the <b>${d.bluffs.map(b=>ROLES[b].name).join('</b> or the <b>')}</b>. Claim it.`}</p>`:'';
+  return `<div class="hold" data-hold>${cover}<div class="face r-mafia">${portrait('mafia',{num:d.num})}<h3>Mafia #${d.num}</h3><p class="mword">You are Mafia number ${NUM[d.num-1]}</p><p>${bl?'At night, open your eyes only when the narrator calls your number.':'Remember it. At night, open your eyes only when the narrator calls your number.'}</p>${partners}${bl}</div></div>`;
  }
  return `<div class="hold" data-hold>${cover}<div class="face r-${d.role}">${portrait(d.role)}<h3>${R.name}</h3><p>${R.goal}</p></div></div>`;
 }
@@ -1419,12 +1598,12 @@ function makeUI(root,{page,reply}){
  let V=null,sel=null;const sent=new Set();
  const draw=h=>{root.innerHTML=h};
  const ph=v=>{if(!page)return;document.body.dataset.ph=v==='sleep'?'night':v==='vote'?'vote':v==='end'||v==='lobby'||v==='join'||v==='role'?'':'day';const dk=v==='sleep'||v==='locked-night'||v==='ghost-night';document.body.classList.toggle('pdark',dk);document.documentElement.style.background=dk?'#000':''};
- const ghostHTML=v=>{const b=v.behind;return `${v.night?'':scene('short')}<div class="card pc ${v.night?'night':''}"><h2>You are a ghost</h2><p class="sub">${esc(v.msg||'No talking. Spooky eye contact only.')} You can see everything now, so keep your screen to yourself.</p>${b?`<h3 class="bh">Who is who</h3><ul class="roster">${b.roster.map(rosterRow).join('')}</ul><h3 class="bh">Live from behind the scenes</h3><ul class="feed">${b.feed.map(f=>`<li>${esc(f)}</li>`).join('')||'<li>Nothing yet.</li>'}</ul>`:''}</div>`};
+ const ghostHTML=v=>{const b=v.behind;return `${v.night?'':scene('short')}<div class="card pc ${v.night?'night':''}"><h2>You are a ghost</h2><p class="sub">${esc(v.msg||'No talking. Spooky eye contact only.')} You can see everything now, so keep your screen to yourself.</p>${v.gv?'<p class="ghostvote">You still have your <b>one ghost vote</b>. When the town votes, your phone will offer it. Spend it when it matters.</p>':''}${b?`<h3 class="bh">Who is who</h3><ul class="roster">${b.roster.map(rosterRow).join('')}</ul><h3 class="bh">Live from behind the scenes</h3><ul class="feed">${b.feed.map(f=>`<li>${esc(f)}</li>`).join('')||'<li>Nothing yet.</li>'}</ul>`:''}</div>`};
  const listOf=v=>v&&v.players?`<div class="alive">${v.players.map(p=>`<span class="${p.alive?'':'x'}">${esc(p.name)}</span>`).join('')}</div>`:'';
  const mine=v=>v&&v.me?`<details class="mine"><summary>Check my role</summary>${roleCardData(v.me)}</details>`:'';
  function render(){
   const v=V;if(!v)return;
-  if(v.ask&&sent.has(v.ask)){ph(v.t==='pick'||v.t==='result'?'locked-night':v.t);draw(v.t==='vote'?`<div class="card pc"><h2>Vote locked</h2><p class="sub">Waiting for everyone else.</p>${mine(v)}</div>`:v.t==='role'?`<div class="card pc"><h2>Got it</h2><p class="sub">Keep it secret. Listen to the narrator.</p>${mine(v)}</div>`:v.t==='guess'?`<div class="card pc"><h2>Noted</h2><p class="sub">Now close your eyes.</p></div>`:`<div class="pc dim"><p>Locked in. Phone down. Close your eyes.</p></div>`);return}
+  if(v.ask&&sent.has(v.ask)){ph(v.t==='pick'||v.t==='result'||v.t==='info'?'locked-night':v.t);draw(v.t==='pardon'?`<div class="card pc"><h2>Decision sent</h2><p class="sub">Listen to the narrator.</p></div>`:v.t==='vote'?`<div class="card pc"><h2>Vote locked</h2><p class="sub">Waiting for everyone else.</p>${mine(v)}</div>`:v.t==='role'?`<div class="card pc"><h2>Got it</h2><p class="sub">Keep it secret. Listen to the narrator.</p>${mine(v)}</div>`:v.t==='guess'?`<div class="card pc"><h2>Noted</h2><p class="sub">Now close your eyes.</p></div>`:`<div class="pc dim"><p>Locked in. Phone down. Close your eyes.</p></div>`);return}
   ph(v.t);
   const town=esc(v.town||'');
   if(v.t==='lobby')draw(`${scene('','You are in',`Welcome to ${town}, ${esc(v.name)}.`)}<div class="card pc"><p class="sub">Waiting for the narrator to start. Keep this screen open.</p><div class="alive">${v.names.map(n=>`<span>${esc(n)}</span>`).join('')}</div></div>`);
@@ -1433,20 +1612,22 @@ function makeUI(root,{page,reply}){
   else if(v.t==='role')draw(`<div class="card pc">${roleCardData(v.me)}<button class="big" data-r="ok">Got it</button></div>`);
   else if(v.t==='sleep')draw(`<div class="pc dim"><p>${v.me&&!v.me.alive?'You are a ghost. Stay silent.':'Eyes closed.'}</p><p>Your phone lights up only if the narrator calls you.</p></div>`);
   else if(v.t==='pick'||v.t==='vote'||v.t==='guess'){
-   const head=v.t==='pick'&&CAST[v.kind]?`<div class="pickhead">${portrait(v.kind,{num:v.kind==='mafia'?v.me.num:0,cls:'pickp'})}${v.kind==='mafia'?`<div class="mbadge">Mafia #${v.me.num}</div>`:''}</div>`:'';
+   const head=v.ghost?`<div class="pickhead">${portrait(v.me.role,{num:v.me.num,dead:true,cls:'pickp'})}</div>`:v.t==='pick'&&CAST[v.kind]?`<div class="pickhead">${portrait(v.kind,{num:v.kind==='mafia'?v.me.num:0,cls:'pickp'})}${v.kind==='mafia'?`<div class="mbadge">Mafia #${v.me.num}</div>`:''}</div>`:'';
    draw(`<div class="card pc ${v.t==='pick'?'night':''}">${head}<h2>${esc(v.title)}</h2><p class="sub">${esc(v.sub||'')}</p><div class="grid">${v.opts.map(o=>`<button class="pl ${sel===o.i?'on':''}" data-p="${o.i}" ${o.off?'disabled':''}>${esc(o.label)}</button>`).join('')}${v.none?`<button class="pl none ${sel===-1?'on':''}" data-p="-1">${esc(v.none)}</button>`:''}</div><button class="big" data-r="lock" ${sel===null?'disabled':''}>${esc(v.ok||'Lock it in')}</button>${v.t==='vote'?mine(v):''}</div>`);
   }
+  else if(v.t==='info')draw(`<div class="card pc verdict ${v.good?'good':'bad'} night"><p class="sub">${esc(v.title)}</p><div class="iname">${esc(v.name)}</div><div class="huge sm">${esc(v.big)}</div><p class="sub">${esc(v.sub)}</p><button class="big" data-r="ok">Got it</button></div>`);
+  else if(v.t==='pardon')draw(`<div class="card pc"><div class="pickhead">${portrait('mayor',{cls:'pickp'})}</div><h2>Pardon ${esc(v.name)}?</h2><p class="sub">Once a game. The moment you do, everyone knows you are the Mayor.</p><button class="big" data-r="yes">Pardon them</button><button class="ghost" data-r="no" style="width:100%;margin-top:10px">No. Let the town decide.</button></div>`);
   else if(v.t==='result')draw(`<div class="card pc verdict ${v.bad?'bad':'good'} night"><p class="sub">${esc(v.name)} is</p><div class="huge">${v.bad?'MAFIA':'NOT MAFIA'}</div><p class="sub">Keep a straight face.</p><button class="big" data-r="ok">Got it</button></div>`);
   else if(v.t==='day')draw(`${scene('short')}<div class="card pc"><h2>${esc(v.title||'Daytime')}</h2><p class="sub">${esc(v.msg||'Talk, accuse, lie. The narrator is keeping time.')}</p>${listOf(v)}${mine(v)}</div>`);
   else if(v.t==='ghost'){ph(v.night?'ghost-night':'ghost');draw(ghostHTML(v))}
   else if(v.t==='accused')draw(`${scene('short')}<div class="card pc"><h2>You are accused</h2><p class="sub">Fifteen seconds. Make them count.</p></div>`);
-  else if(v.t==='end')draw(`${scene('',v.title,v.won?'You won.':'You lost.')}<div class="card pc"><h2>${v.won?'Victory':'Defeat'}</h2><ul class="roster">${v.roster.map(rosterRow).join('')}</ul>${v.awards&&v.awards.length?`<h3 class="bh">The awards</h3><ul class="awards">${v.awards.map(a=>`<li class="${v.me&&a.who.split(' and ').includes(v.me.name)?'mine':''}"><b>${esc(a.t)}</b><span>${esc(a.who)}</span><small>${esc(a.why)}</small></li>`).join('')}</ul>`:''}<p class="sub" style="margin-top:12px">Stay on this screen. The next game starts from the narrator.</p></div>`);
+  else if(v.t==='end'){RECAP=v.recap||null;draw(`${scene('',v.title,v.won?'You won.':'You lost.')}<div class="card pc"><h2>${v.won?'Victory':'Defeat'}</h2>${v.recap?'<button class="big" data-share="1">Share the story card</button>':''}<ul class="roster">${v.roster.map(rosterRow).join('')}</ul>${v.awards&&v.awards.length?`<h3 class="bh">The awards</h3><ul class="awards">${v.awards.map(a=>`<li class="${v.me&&a.who.split(' and ').includes(v.me.name)?'mine':''}"><b>${esc(a.t)}</b><span>${esc(a.who)}</span><small>${esc(a.why)}</small></li>`).join('')}</ul>`:''}<p class="sub" style="margin-top:12px">Stay on this screen. The next game starts from the narrator.</p></div>`)}
  }
  root.addEventListener('click',e=>{
   const p=e.target.closest('[data-p]');if(p){sel=+p.dataset.p;render();return}
   const r=e.target.closest('[data-r]');if(!r||r.disabled||!V||!V.ask)return;
   if(r.dataset.r==='lock'&&sel!==null){sent.add(V.ask);reply(V.ask,sel);render()}
-  else if(r.dataset.r==='ok'){sent.add(V.ask);reply(V.ask,'ok');render()}
+  else if(r.dataset.r==='ok'||r.dataset.r==='yes'||r.dataset.r==='no'){sent.add(V.ask);reply(V.ask,r.dataset.r);render()}
  });
  return {fx:o=>playFx(o,V&&V.me),set(v){V=v;sel=null;render()},get view(){return V},answered:a=>sent.has(a),draw,ph};
 }
@@ -1479,7 +1660,7 @@ function hostView(v){
  /* only screens that need the owner's private input open the cover; everything else stays on the narrator screen */
  const need=!!(v.ask&&!hostUI.answered(v.ask));$('#hpHide').hidden=need;
  $('#hpDlg').hidden=!(need||hpManual);
- $('#hpDlg').classList.toggle('dark',v.t==='pick'||v.t==='result');
+ $('#hpDlg').classList.toggle('dark',v.t==='pick'||v.t==='result'||v.t==='info');
 }
 function setHostPlayer(){
  const on=S.mode==='multi'&&S.hostPlay&&S.hostName.trim();
@@ -1517,10 +1698,16 @@ function evLines(e,V){
  if(e.type==='start'){
   const L=[`Good evening. The name is Vinnie. Vinnie, the Voice. Welcome to ${town}.`,
    `${cap1(NUM[e.k-1]||String(e.k))} of you ${e.k===1?'is':'are'} Mafia. Each night they choose a victim on their own phones. Someone dies only if every one of them picks the same person.`];
-  if(e.roles.includes('doctor'))L.push('A doctor protects one person each night.');
-  if(e.roles.includes('sheriff'))L.push('A sheriff investigates one suspect each night.');
-  if(e.roles.includes('jester'))L.push('And a jester wants nothing more than to be voted out. Do not give them the satisfaction.');
+  if(e.clues){
+   const nmr=e.roles.map(r=>'the '+ROLES[r].name);L.push(`These roles might be in town: ${nmr.slice(0,-1).join(', ')} and ${nmr[nmr.length-1]}. Not all of them are. So anyone can claim anything, and the Mafia will.`);
+   L.push('The Bartender learns an innocent name each night. The Gossip hears that one of two people is Mafia. The Mayor can pardon someone, once.');
+  }else{
+   if(e.roles.includes('doctor'))L.push('A doctor protects one person each night.');
+   if(e.roles.includes('sheriff'))L.push('A sheriff investigates one suspect each night.');
+   if(e.roles.includes('jester'))L.push('And a jester wants nothing more than to be voted out. Do not give them the satisfaction.');
+  }
   L.push('Everyone else is a townsperson. Talk in the town square, read people, and vote well.');
+  if(V.settings.trials!==false)L.push('By day, nobody can be voted out unless someone accuses them and someone else seconds it. And the dead each get one ghost vote, to spend once.');
   L.push(`Check your phone for your secret role. ${sp(F.night,e.seed).replace(/\{t\}/g,town)} Morning comes ${whenLocal(e.next)}.`);
   return L;
  }
@@ -1528,13 +1715,16 @@ function evLines(e,V){
   const L=[];
   if(e.victim!=null){L.push(sp(['Not everyone woke up this morning.','I have some bad news.',`Last night, in ${town}, someone did not make it.`],e.seed));L.push(personal('death',e.victim,1));L.push('Their secret role goes with them to the grave.')}
   else L.push(sp(F.quiet,e.seed).replace(/\{t\}/g,town));
+  L.push(...dropLines(e,P));
   if(e.next)L.push(`Day ${e.n} begins. Argue it out in the town square. Voting closes ${whenLocal(e.next)}.`);
   return L;
  }
  if(e.type==='verdict'){
   const L=['The votes are in.'];
-  if(e.v>=0){L.push(personal('exile',e.v,2));if(!(V.winner==='jester'&&V.status==='over'&&e.id===V.events.length-1))L.push(sp(['Were they Mafia? Only the night knows.','Their secret leaves town with them.','Guilty or innocent? You will have to figure that out yourselves.'],e.seed,3))}
-  else L.push(e.tie?'It is a tie. Nobody leaves town today.':'The town could not decide. Nobody leaves today.');
+  if(e.pardon){L.push(`The town voted out ${nm(e.v)}. But wait. The Mayor, ${nm(e.pardon.m)}, steps forward with a pardon! ${nm(e.v)} stays in town.`)}
+  else if(e.v>=0){L.push(personal('exile',e.v,2));if(!(V.winner==='jester'&&V.status==='over'&&e.id===V.events.length-1))L.push(sp(['Were they Mafia? Only the night knows.','Their secret leaves town with them.','Guilty or innocent? You will have to figure that out yourselves.'],e.seed,3))}
+  else L.push(e.tie?'It is a tie. Nobody leaves town today.':e.trials===0?'Nobody was put on trial today, so nobody could be voted out. The Mafia thanks you.':'The town could not decide. Nobody leaves today.');
+  L.push(...dropLines(e,P));
   if(e.next)L.push(`${sp(F.night,e.seed,4).replace(/\{t\}/g,town)} If you have something to do tonight, do it before morning, ${whenLocal(e.next)}.`);
   return L;
  }
@@ -1547,12 +1737,18 @@ function evLines(e,V){
  }
  return [];
 }
+function dropLines(e,P){const L=[],nm=i=>P[i]?P[i].name:'someone';
+ if(e.left&&e.left.length)L.push(`${e.left.map(nm).join(' and ')} ${e.left.length>1?'have':'has'} left town on business. Nobody has seen ${e.left.length>1?'them':'them'} for two days. ${e.left.length>1?'Their roles stay':'Their role stays'} a secret.`);
+ if(e.host!=null)L.push(`${nm(e.host)} now holds the keys to the town hall, and can hurry things along if they need to.`);
+ return L}
 const evTitle=e=>e.type==='start'?'The game begins':e.type==='morning'?`Morning ${e.n}`:e.type==='verdict'?`The vote, day ${e.n}`:'The end';
 
 function initRemote(){
  document.body.classList.add('player','remote');$('#setup').hidden=true;$('#play').hidden=true;$('#remote').hidden=false;
  const gid=REMOTE,store=RG.get(),mine=QS.get('tok')?{}:store[gid];
- let V=null,skew=0,tab='',chat={town:[],ghost:[]},seen=+(localStorage.getItem('mafia-seen-'+gid)||0),poll=null,talking=false,sel=null,lastVer=-1,err='';
+ let V=null,skew=0,tab='',chat={town:[],ghost:[],whisper:[]},seen=+(localStorage.getItem('mafia-seen-'+gid)||0),poll=null,talking=false,SEL={},lastVer=-1,err='',whTo='';
+ const so=g=>SEL[g||'main']===undefined?null:SEL[g||'main'];
+ const cc=()=>({tc:chat.town.length,gc:chat.ghost.length,wc:chat.whisper.length});
  const root=$('#remoteView');
  const tokenOf=()=>QS.get('tok')||(RG.get()[gid]||{}).token;   /* ?tok= lets one test browser play several seats */
  if(!mine)return joinForm();
@@ -1566,12 +1762,12 @@ function initRemote(){
  }
  async function refresh(first){
   try{
-   const j=await api('state',{gid,token:tokenOf(),tc:chat.town.length,gc:chat.ghost.length});
-   const changed=!V||j.ver!==V.ver||j.chat.town.length||j.chat.ghost.length||first;
+   const j=await api('state',Object.assign({gid,token:tokenOf()},cc()));
+   const changed=!V||j.ver!==V.ver||j.chat.town.length||j.chat.ghost.length||(j.chat.whisper||[]).length||first;
    const verChanged=!V||j.ver!==V.ver;
    absorb(j);err='';
    if(!tab)tab=V.status==='lobby'?'lobby':V.status==='over'?'results':'act';
-   if(verChanged)sel=null;
+   if(verChanged)SEL={};
    if(changed)render(verChanged);
    const unseen=V.events.filter(e=>e.id>seen);
    if(unseen.length&&$('#news').hidden)openNews(unseen,true);
@@ -1592,7 +1788,7 @@ function initRemote(){
  function render(full){
   document.body.dataset.ph=V.status!=='live'?'':V.phase.kind==='night'?'night':'day';
   const ghost=V.status==='live'&&me()&&!me().alive;
-  const tabs=V.status==='lobby'?[['lobby','Lobby'],['town','Town square']]:V.status==='over'?[['results','Results'],['town','Town square'],['news','News']]:[['act',V.phase.kind==='night'?'Tonight':'Today'],['town','Town square'],['people','Suspects'],...(ghost?[['ghost','Ghosts']]:[]),['news','News']];
+  const tabs=V.status==='lobby'?[['lobby','Lobby'],['town','Town square']]:V.status==='over'?[['results','Results'],['town','Town square'],['news','News']]:[['act',V.phase.kind==='night'?'Tonight':'Today'],['town','Town square'],['people','Claims'],...(ghost?[['ghost','Ghosts']]:[]),['news','News']];
   if(ghost&&tab==='act')tab='ghost';
   if(!tabs.some(t=>t[0]===tab))tab=tabs[0][0];
   const lastEv=V.events[V.events.length-1],unseen=V.events.filter(e=>e.id>seen).length;
@@ -1608,8 +1804,9 @@ function initRemote(){
   if(tab==='town'||tab==='ghost'){const l=$('#chatList');if(l){l.scrollTop=keepScroll==null||keepScroll>l.scrollHeight-l.clientHeight-80?l.scrollHeight:keepScroll}markChat(tab)}
  }
  const chatSeen={town:+(localStorage.getItem('mafia-cs-'+gid+'-town')||0),ghost:+(localStorage.getItem('mafia-cs-'+gid+'-ghost')||0)};
- const newChat=room=>Math.max(0,chat[room].length-chatSeen[room]);
- function markChat(room){chatSeen[room]=chat[room].length;try{localStorage.setItem('mafia-cs-'+gid+'-'+room,chatSeen[room])}catch(e){}}
+ const chatLen=room=>room==='town'?chat.town.length+chat.whisper.length:chat[room].length;
+ const newChat=room=>Math.max(0,chatLen(room)-chatSeen[room]);
+ function markChat(room){chatSeen[room]=chatLen(room);try{localStorage.setItem('mafia-cs-'+gid+'-'+room,chatSeen[room])}catch(e){}}
  function body(){
   if(tab==='lobby')return lobbyHTML();
   if(tab==='town')return chatHTML('town');
@@ -1624,74 +1821,125 @@ function initRemote(){
   const S2=V.settings;
   return `<div class="card pc"><h2>Invite your suspects</h2><div class="lobby"><div class="qr">${qr}</div><div><p class="sub" style="margin:0">Game code</p><div class="code">${esc(gid)}</div><p class="url">${esc(url.replace(/^https?:\/\//,''))}</p></div></div><div class="row" style="margin-top:12px"><button class="big" data-r="share">Share the invite</button></div>
    <h3 class="bh">Who's in (${P().length})</h3><ul class="roster">${P().map(p=>`<li><span>${esc(p.name)}${p.host?' <small>(host)</small>':''}</span>${V.isHost&&!p.host?`<button class="ghost" data-kick="${p.i}">Remove</button>`:''}</li>`).join('')}</ul>
-   <h3 class="bh">How it runs</h3><ul class="rules"><li>Night ends every morning at <b>${esc(fmt12(V.morning))}</b> and voting closes every evening at <b>${esc(fmt12(V.evening))}</b> (${esc(V.tz.replace(/_/g,' '))} time).</li><li>Make your night pick or cast your vote any time before then. Votes are public and you can change yours.</li><li>The Mafia each pick alone. Someone dies only if they all pick the same person.</li><li>Vinnie posts the news and your phone buzzes when something happens.</li></ul>
+   <h3 class="bh">How it runs</h3><ul class="rules"><li>Night ends every morning at <b>${esc(fmt12(V.morning))}</b> and voting closes every evening at <b>${esc(fmt12(V.evening))}</b> (${esc(V.tz.replace(/_/g,' '))} time).</li><li>Make your night pick or cast your vote any time before then. Votes are public and you can change yours.</li>${S2.trials!==false?'<li>By day, someone has to accuse a suspect and someone else has to second it before anyone can vote for them.</li><li>Whisper to anyone in private. Everyone sees that you whispered, but only they can read it.</li><li>The dead get one ghost vote each, to spend once.</li>':''}<li>If someone doesn't open the game for two days in a row, they leave town on business and the game goes on. If the host disappears, the keys pass to someone else.</li><li>The Mafia each pick alone. Someone dies only if they all pick the same person.</li><li>Vinnie posts the news and your phone buzzes when something happens.</li></ul>
    <div class="cast">${castFor(S2).map(r=>`<figure>${portrait(r)}<figcaption>${esc(CAST[r].title)}</figcaption></figure>`).join('')}</div>
    ${V.isHost?`<button class="big" data-r="start" ${P().length<V.need?'disabled':''}>Start the game</button><p class="tip">${P().length<V.need?`You need at least ${V.need} players.`:'Roles are dealt the moment you start, and the first night begins.'}</p>`:'<p class="tip">The host will start the game when everyone is in.</p>'}</div>`;
  }
- const castFor=S2=>['mafia',...(S2.doctor?['doctor']:[]),...(S2.sheriff?['sheriff']:[]),...(S2.jester?['jester']:[]),'townsperson'];
  const fmt12=h=>{const [a,b]=h.split(':').map(Number);return `${(a%12)||12}:${String(b).padStart(2,'0')} ${a<12?'AM':'PM'}`};
- function grid(opts,cur,{none=null,dis=()=>false}={}){
-  return `<div class="grid">${opts.map(i=>`<button class="pl ${(sel??cur)===i?'on':''}" data-p="${i}" ${dis(i)?'disabled':''}>${esc(P()[i].name)}</button>`).join('')}${none?`<button class="pl none ${(sel??cur)===-1?'on':''}" data-p="-1">${esc(none)}</button>`:''}</div>`;
+ function grid(opts,cur,{none=null,dis=()=>false,g='main'}={}){
+  const s0=so(g)??cur;
+  return `<div class="grid">${opts.map(i=>`<button class="pl ${s0===i?'on':''}" data-p="${i}" data-g="${g}" ${dis(i)?'disabled':''}>${esc(P()[i].name)}</button>`).join('')}${none?`<button class="pl none ${s0===-1?'on':''}" data-p="-1" data-g="${g}">${esc(none)}</button>`:''}</div>`;
+ }
+ const pname=i=>P()[i]?P()[i].name:'?';
+ const roleName=r=>r==='mafia'?'Mafia':ROLES[r]?ROLES[r].name:r;
+ /* what this player has learned so far, kept handy by day and by night */
+ function notesHTML(){
+  const m=me(),M=V.mine||{},L=[];
+  if(m.role==='mafia'&&m.bluffs&&m.bluffs.length)L.push(m.bluffs[0]==='townsperson'?'Safe lie: claim to be a plain <b>Townsperson</b>.':`Safe lies: nobody in town is the <b>${m.bluffs.map(roleName).join('</b> or the <b>')}</b>. Claim it in the Claims tab.`);
+  if(m.role==='bartender')(V.infoLog||[]).forEach(x=>L.push(`Night ${x.n}: <b>${esc(pname(x.t))}</b> is not Mafia.`));
+  if(m.role==='gossip')(V.infoLog||[]).forEach(x=>L.push(`Night ${x.n}: <b>${esc(pname(x.a))}</b> or <b>${esc(pname(x.b))}</b> is Mafia.`));
+  if(m.role==='sheriff')(V.sheriffLog||[]).forEach(x=>L.push(`Night ${x.n}: <b>${esc(pname(x.t))}</b> is ${x.bad?'<b style="color:var(--red)">MAFIA</b>':'clean'}.`));
+  if(m.role==='mayor')L.push(m.mayorUsed?'You have used your pardon.':'You have one pardon. Use it by day on someone on trial.');
+  return L.length?`<div class="notes"><h3 class="bh">Your notebook</h3><ul class="feed">${L.map(l=>`<li>${l}</li>`).join('')}</ul></div>`:'';
+ }
+ const onTrialList=()=>(V.acc||[]).filter(a=>a.sec!=null).map(a=>a.t).filter(i=>P()[i]&&P()[i].alive);
+ const trialsOn=()=>V.settings.trials!==false;
+ function trialsHTML(canAct){
+  const m=me(),acc=V.acc||[],mineAcc=acc.find(a=>a.by===m.i);
+  const rows=acc.map(a=>{const on=a.sec!=null,can=canAct&&!on&&a.by!==m.i&&a.t!==m.i;
+   return `<div class="trial ${on?'on':''}"><b>${esc(pname(a.t))}${on?'<span class="pill red">On trial</span>':''}</b><small>Accused by ${esc(pname(a.by))}${on?`, seconded by ${esc(pname(a.sec))}`:'. Needs a second.'}</small>${can?`<button class="ghost" data-sec="${a.t}">Second it</button>`:''}</div>`}).join('');
+  const alive=P().filter(p=>p.alive).map(p=>p.i),free=alive.filter(i=>i!==m.i&&!acc.some(a=>a.t===i));
+  return `<h3 class="bh">Accusations</h3><p class="sub">Nobody can be voted out unless someone accuses them and someone else seconds it. One accusation each per day.</p>${rows||'<p class="tip">Nobody has been accused yet today.</p>'}
+   ${canAct&&!mineAcc&&free.length?`<details class="mine"><summary>Accuse someone</summary>${grid(free,undefined,{g:'acc'})}<button class="big" data-r="do" data-k="accuse" data-g="acc" ${so('acc')===null?'disabled':''}>Accuse them</button></details>`:''}`;
  }
  function actHTML(){
   const m=me(),M=V.mine||{},ph=V.phase,alive=P().filter(p=>p.alive).map(p=>p.i),others=alive.filter(i=>i!==m.i);
-  if(!m.alive)return `<div class="card pc"><h2>You are a ghost</h2><p class="sub">You can read the town square but not talk in it. Open the Ghosts tab to see everything that happens behind the scenes, and chat with the other dead.</p></div>`;
+  if(!m.alive)return `<div class="card pc"><h2>You are a ghost</h2>${m.ghostVote?'<p class="ghostvote">You still have your <b>one ghost vote</b>. Spend it by day, from the Ghosts tab.</p>':''}<p class="sub">You can read the town square but not talk in it. Open the Ghosts tab to see everything that happens behind the scenes, and chat with the other dead.</p></div>`;
   const head=`<div class="rrole">${portrait(m.role,{num:m.num})}<div><p class="sub" style="margin:0">You are</p><h2>${m.role==='mafia'?'Mafia #'+m.num:esc(ROLES[m.role].name)}</h2></div></div>`;
   if(ph.kind==='day'){
-   const cur=M.vote;
-   return `<div class="card pc"><h2>Vote someone out</h2><p class="sub">Votes are public. The most votes at ${esc(fmt12(V.evening))} leaves town; a tie means nobody does. You can change your vote until then.</p>${voteTally()}
-    ${grid(others,cur,{none:'No one'})}<button class="big" data-r="do" data-k="vote" ${sel===null||sel===cur?'disabled':''}>${cur===undefined?'Cast my vote':'Change my vote'}</button>${cur!==undefined?`<p class="tip">Your vote: <b>${esc(cur===-1?'No one':P()[cur].name)}</b></p>`:''}</div>`;
+   const cur=M.vote,tr=trialsOn(),opts=tr?onTrialList().filter(i=>i!==m.i):others,pd=V.pardon;
+   const pardon=pd?`<p class="ghostvote" style="border-color:#7fa8ff;background:rgba(127,168,255,.08)">The Mayor, <b>${esc(pname(pd.m))}</b>, has pardoned <b>${esc(pname(pd.t))}</b>. If the town votes them out today, they stay.</p>`:'';
+   const mayor=m.role==='mayor'&&!m.mayorUsed&&!pd?`<details class="mine"><summary>Use your pardon</summary><p class="sub">Once a game. Everyone will know you are the Mayor. If the person you pardon gets the most votes today, they stay in town.</p>${grid((tr?onTrialList():others).filter(i=>i!==m.i),undefined,{g:'par'})}<button class="big" data-r="do" data-k="pardon" data-g="par" ${so('par')===null?'disabled':''}>Pardon them</button></details>`:'';
+   return `<div class="card pc">${pardon}${tr?trialsHTML(true):''}<h3 class="bh">The vote</h3><p class="sub">Votes are public. The most votes at ${esc(fmt12(V.evening))} leaves town; a tie means nobody does. You can change your vote until then.</p>${voteTally()}
+    ${tr&&!opts.length?'<p class="tip">Nobody is on trial yet, so there is nobody to vote for. Accuse someone, or second an accusation.</p>':''}
+    ${opts.length||!tr?`${grid(opts,cur,{none:'No one',g:'vote'})}<button class="big" data-r="do" data-k="vote" data-g="vote" ${so('vote')===null||so('vote')===cur?'disabled':''}>${cur===undefined?'Cast my vote':'Change my vote'}</button>`:''}${cur!==undefined?`<p class="tip">Your vote: <b>${esc(cur===-1?'No one':pname(cur))}</b></p>`:''}${mayor}${notesHTML()}</div>`;
   }
   let main='';
-  if(m.role==='mafia'){const ok=others.filter(i=>!(m.partners&&P()[i].role==='mafia'));main=`<h3 class="bh">Choose tonight's victim</h3><p class="sub">Only you see your pick. Someone dies only if every Mafia member picks the same person, so agree in the town square without getting caught. You can change it until morning.</p>${grid(ok,M.kill)}<button class="big" data-r="do" data-k="kill" ${sel===null||sel===M.kill?'disabled':''}>${M.kill===undefined?'Lock in my pick':'Change my pick'}</button>${M.kill!==undefined?`<p class="tip">Your pick: <b>${esc(P()[M.kill].name)}</b></p>`:''}${m.partners?`<p class="tip">Your partners: ${esc(m.partners.join(', '))}</p>`:''}`}
-  else if(m.role==='doctor'){main=`<h3 class="bh">Protect someone tonight</h3><p class="sub">You may pick yourself. Not the same person two nights in a row. You can change it until morning.</p>${grid(alive,M.save,{dis:i=>i===M.lastSave})}<button class="big" data-r="do" data-k="save" ${sel===null||sel===M.save?'disabled':''}>${M.save==null?'Protect them':'Change who I protect'}</button>${M.save!=null?`<p class="tip">Protecting: <b>${esc(P()[M.save].name)}</b></p>`:''}`}
-  else if(m.role==='sheriff'){main=M.check?`<div class="verdict ${M.check.bad?'bad':'good'}"><p class="sub">${esc(P()[M.check.t].name)} is</p><div class="huge">${M.check.bad?'MAFIA':'NOT MAFIA'}</div><p class="sub">Keep a straight face in the town square.</p></div>`:`<h3 class="bh">Investigate one suspect</h3><p class="sub">One check a night, and it can't be undone.</p>${grid(others,undefined)}<button class="big" data-r="do" data-k="check" ${sel===null?'disabled':''}>Investigate</button>`;
-   if(V.sheriffLog&&V.sheriffLog.length)main+=`<h3 class="bh">Your notebook</h3><ul class="roster">${V.sheriffLog.map(x=>`<li><span>Night ${x.n}: ${esc(P()[x.t].name)}</span><b class="${x.bad?'m':''}">${x.bad?'Mafia':'Clean'}</b></li>`).join('')}</ul>`}
+  if(m.role==='mafia'){const ok=others.filter(i=>!(m.partners&&P()[i].role==='mafia'));main=`<h3 class="bh">Choose tonight's victim</h3><p class="sub">Only you see your pick. Someone dies only if every Mafia member picks the same person, so agree in the town square without getting caught. You can change it until morning.</p>${grid(ok,M.kill)}<button class="big" data-r="do" data-k="kill" ${so()===null||so()===M.kill?'disabled':''}>${M.kill===undefined?'Lock in my pick':'Change my pick'}</button>${M.kill!==undefined?`<p class="tip">Your pick: <b>${esc(P()[M.kill].name)}</b></p>`:''}${m.partners?`<p class="tip">Your partners: ${esc(m.partners.join(', '))}</p>`:''}`}
+  else if(m.role==='doctor'){main=`<h3 class="bh">Protect someone tonight</h3><p class="sub">You may pick yourself. Not the same person two nights in a row. You can change it until morning.</p>${grid(alive,M.save,{dis:i=>i===M.lastSave})}<button class="big" data-r="do" data-k="save" ${so()===null||so()===M.save?'disabled':''}>${M.save==null?'Protect them':'Change who I protect'}</button>${M.save!=null?`<p class="tip">Protecting: <b>${esc(P()[M.save].name)}</b></p>`:''}`}
+  else if(m.role==='sheriff'){main=M.check?`<div class="verdict ${M.check.bad?'bad':'good'}"><p class="sub">${esc(P()[M.check.t].name)} is</p><div class="huge">${M.check.bad?'MAFIA':'NOT MAFIA'}</div><p class="sub">Keep a straight face in the town square.</p></div>`:`<h3 class="bh">Investigate one suspect</h3><p class="sub">One check a night, and it can't be undone.</p>${grid(others,undefined)}<button class="big" data-r="do" data-k="check" ${so()===null?'disabled':''}>Investigate</button>`}
+  else if(m.role==='bartender')main=M.info?`<div class="verdict good"><p class="sub">Overheard at the bar tonight</p><div class="iname">${esc(pname(M.info.t))}</div><div class="huge sm">NOT MAFIA</div><p class="sub">True, every time. Share it, or keep it in your apron.</p></div>`:'<p class="sub">The bar was quiet tonight. Nothing new to learn.</p>';
+  else if(m.role==='gossip')main=M.info?`<div class="verdict bad"><p class="sub">A juicy rumor</p><div class="iname">${esc(pname(M.info.a))} or ${esc(pname(M.info.b))}</div><div class="huge sm">ONE IS MAFIA</div><p class="sub">Exactly one of them. You do not know which.</p></div>`:`<p class="sub">The phone lines are quiet tonight. Your next rumor comes on night ${ph.n+1}.</p>`;
+  else if(m.role==='mayor')main=`<p class="sub">No night work for the Mayor. ${m.mayorUsed?'You have used your pardon.':'Tomorrow, you can pardon someone on trial. Once a game.'}</p>`;
   else if(m.role==='jester')main=`<p class="sub">You win if the town votes you out. Look a little too guilty in the town square tomorrow.</p>`;
   else main=`<p class="sub">No powers, just instincts. Sleep tight, and watch the town square in the morning.</p>`;
   const poll=V.settings.poll?`<h3 class="bh">Secret suspicion</h3><p class="sub">Who do you suspect most? Nobody sees this until the game ends.</p><div class="grid">${others.map(i=>`<button class="pl sm ${M.sus===i?'on':''}" data-sus="${i}">${esc(P()[i].name)}</button>`).join('')}</div>`:'';
-  return `<div class="card pc night">${head}${main}${poll}</div>`;
+  return `<div class="card pc night">${head}${main}${poll}${notesHTML()}</div>`;
  }
  function voteTally(){
   const vs=V.votes||[],count=new Map();vs.forEach(x=>count.set(x.t,(count.get(x.t)||0)+1));
   const rows=[...count].sort((a,b)=>b[1]-a[1]);if(!rows.length)return '<p class="tip">No votes yet.</p>';
   const alive=P().filter(p=>p.alive).length;
-  return `<ul class="tally rt">${rows.map(([t,n])=>`<li><span>${esc(t===-1?'No one':P()[t].name)}</span><i style="width:${Math.round(n/alive*100)}%"></i><b>${n}</b><small>${vs.filter(x=>x.t===t).map(x=>esc(P()[x.w].name)).join(', ')}</small></li>`).join('')}</ul><p class="tip">${vs.length} of ${alive} have voted.</p>`;
+  const live=vs.filter(x=>!x.g).length,gh=vs.length-live;
+  return `<ul class="tally rt">${rows.map(([t,n])=>`<li><span>${esc(t===-1?'No one':P()[t].name)}</span><i style="width:${Math.round(n/Math.max(1,vs.length)*100)}%"></i><b>${n}</b><small>${vs.filter(x=>x.t===t).map(x=>esc(P()[x.w].name)+(x.g?' (ghost)':'')).join(', ')}</small></li>`).join('')}</ul><p class="tip">${live} of ${alive} living players have voted${gh?`, plus ${gh} ghost ${gh===1?'vote':'votes'}`:''}.</p>`;
  }
  function chatHTML(room){
   const list=chat[room],m=me(),canPost=V.status!=='live'||(room==='town'?m.alive:!m.alive);
   const sys=room==='town'?V.events.map(e=>({at:e.at,sys:evTitle(e),text:evLines(e,V)[e.type==='morning'&&e.victim!=null?1:0]})):[];
-  const all=list.map(x=>Object.assign({},x)).concat(sys).sort((a,b)=>a.at-b.at);
-  return `<div class="card pc chat"><div class="chatlist" id="chatList">${all.length?all.map(x=>x.sys?`<div class="msg sys"><b>Vinnie · ${esc(x.sys)}</b><p>${esc(x.text)}</p></div>`:`<div class="msg ${x.i===m.i?'me':''}"><b>${esc(x.name)} <small>${new Date(x.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small></b><p>${esc(x.text)}</p></div>`).join(''):'<p class="tip">Nothing said yet. Start the gossip.</p>'}</div>
-   ${canPost?`<form class="chatform" data-room="${room}"><input type="text" maxlength="400" placeholder="${room==='ghost'?'Whisper to the other ghosts':'Say something to the town'}" autocomplete="off" enterkeyhint="send"><button class="big">Send</button></form>`:`<p class="tip">${room==='town'?'Ghosts cannot talk in the town square. Use the Ghosts tab.':'Only ghosts post here.'}</p>`}</div>`;
+  /* accusations, seconds and the Mayor's pardon show up in the square as they happen; whispers show to everyone, but only their two people can read them */
+  const town=room==='town'?[...(V.acc||[]).flatMap(a=>[{at:a.at,note:`${pname(a.by)} accused ${pname(a.t)}.`},...(a.sec!=null?[{at:a.sat||a.at,note:`${pname(a.sec)} seconded it. ${pname(a.t)} is on trial.`,hot:true}]:[])]),...(V.pardon?[{at:V.pardon.at||0,note:`${pname(V.pardon.m)} is the Mayor, and pardons ${pname(V.pardon.t)}.`,hot:true}]:[]),...chat.whisper.map(w=>Object.assign({wh:true},w))]:[];
+  const all=list.map(x=>Object.assign({},x)).concat(sys,town).sort((a,b)=>a.at-b.at);
+  const tm=x=>new Date(x.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  const row=x=>x.sys?`<div class="msg sys"><b>Vinnie · ${esc(x.sys)}</b><p>${esc(x.text)}</p></div>`:x.note?`<div class="msg whn" ${x.hot?'style="color:var(--red);font-style:normal;font-weight:700"':''}>${esc(x.note)}</div>`:x.wh?(x.text!=null?`<div class="msg wh ${x.i===m.i?'me':''}"><b>${esc(pname(x.i))} whispered to ${x.to===m.i?'you':esc(pname(x.to))} <small>${tm(x)}</small></b><p>${esc(x.text)}</p></div>`:`<div class="msg whn">${esc(pname(x.i))} whispered something to ${esc(pname(x.to))}.</div>`):`<div class="msg ${x.i===m.i?'me':''}"><b>${esc(x.name)} <small>${tm(x)}</small></b><p>${esc(x.text)}</p></div>`;
+  const canWh=room==='town'&&V.status==='live'&&m.alive,whOpts=canWh?P().filter(p=>p.alive&&p.i!==m.i):[];
+  if(whTo!==''&&!whOpts.some(p=>p.i===+whTo))whTo='';
+  return `<div class="card pc chat"><div class="chatlist" id="chatList">${all.length?all.map(row).join(''):'<p class="tip">Nothing said yet. Start the gossip.</p>'}</div>
+   ${canPost?`<form class="chatform ${canWh?'to':''}" data-room="${room}">${canWh?`<select aria-label="Send to"><option value="">Everyone</option>${whOpts.map(p=>`<option value="${p.i}" ${String(p.i)===String(whTo)?'selected':''}>Whisper to ${esc(p.name)}</option>`).join('')}</select>`:''}<input type="text" maxlength="400" placeholder="${room==='ghost'?'Whisper to the other ghosts':whTo!==''?'Only they can read it. Everyone sees you whispered.':'Say something to the town'}" autocomplete="off" enterkeyhint="send"><button class="big">Send</button></form>`:`<p class="tip">${room==='town'?'Ghosts cannot talk in the town square. Use the Ghosts tab.':'Only ghosts post here.'}</p>`}</div>`;
  }
  function peopleHTML(){
-  const vs=V.votes||[];
-  return `<div class="card pc"><h2>Suspects</h2><ul class="roster">${P().map(p=>`<li><span class="who ${p.alive?'':'dead'}">${p.role?portrait(p.role,{num:p.num,dead:!p.alive,cls:'mini'}):portrait('townsperson',{dead:!p.alive,cls:'mini anon'})}${esc(p.name)}${p.i===me().i?' <small>(you)</small>':''}</span><b>${p.alive?(V.phase.kind==='day'?`${vs.filter(x=>x.t===p.i).length} votes`:'Alive'):'Gone'}</b></li>`).join('')}</ul><p class="tip">Faces stay hidden until the end. Dead players' roles stay secret too.</p></div>`;
+  const vs=V.votes||[],m=me(),onT=onTrialList(),pool=(V.pool&&V.pool.length?V.pool:castFor(V.settings).filter(r=>r!=='mafia'&&r!=='townsperson')).filter(r=>r!=='jester').concat(['townsperson']);
+  const cur=P()[m.i].claim||{};
+  const form=m.alive&&V.status==='live'?`<form class="claimform" id="claimF"><select aria-label="Role you claim"><option value="">No claim</option>${pool.map(r=>`<option value="${r}" ${cur.role===r?'selected':''}>${esc(roleName(r))}</option>`).join('')}</select><input type="text" maxlength="80" placeholder="What you learned (optional)" value="${esc(cur.note||'')}"><button class="ghost">Post</button></form>`:'';
+  const status=p=>p.left?'Left town':!p.alive?(p.gv?'Ghost vote left':'Gone'):onT.includes(p.i)?'On trial':'';
+  return `<div class="card pc"><h2>The claims board</h2><p class="sub">Say what you are, publicly. Anyone can lie, and the Mafia will. Claims stay up so lies can be caught later.</p>${form}
+   <ul class="roster">${P().map(p=>`<li><span class="who ${p.alive?'':'dead'}">${p.role?portrait(p.role,{num:p.num,dead:!p.alive,cls:'mini'}):portrait('townsperson',{dead:!p.alive,cls:'mini anon'})}<span>${esc(p.name)}${p.i===m.i?' <small>(you)</small>':''}${p.revealed?`<span class="claim ok">Proven: <b>${esc(roleName(p.revealed))}</b></span>`:p.claim?`<span class="claim">Claims <b>${esc(roleName(p.claim.role))}</b>${p.claim.note?': '+esc(p.claim.note):''}</span>`:''}</span></span>${status(p)?`<b class="${onT.includes(p.i)?'m':''}" style="font-size:13px">${esc(status(p))}</b>`:''}${m.alive&&p.alive&&p.i!==m.i&&V.status==='live'?`<button class="ghost" data-wh="${p.i}" style="min-height:36px;padding:0 10px;margin-left:6px;font-size:13px">Whisper</button>`:''}</li>`).join('')}</ul><p class="tip">Faces stay hidden until the end. Dead players' roles stay secret too.</p></div>`;
  }
  function behindHTML(){
-  const b=V.behind||{},nm=i=>P()[i]?P()[i].name:'?';
-  return `<div class="card pc night"><h2>Behind the scenes</h2><p class="sub">You can see everything now, so keep it to yourself.</p><ul class="roster">${P().map(p=>rosterRow({name:p.name,alive:p.alive,role:p.role,num:p.num,mafia:p.role==='mafia',label:p.role==='mafia'?'Mafia #'+p.num:ROLES[p.role].name})).join('')}</ul>
-   ${V.phase.kind==='night'?`<h3 class="bh">Tonight so far</h3><ul class="feed">${(b.picks||[]).map(x=>`<li>Mafia #${x.num} ${esc(x.name)} wants ${esc(nm(x.t))}</li>`).join('')}${b.save!=null?`<li>The Doctor is protecting ${esc(nm(b.save))}</li>`:''}${b.check?`<li>The Sheriff checked ${esc(nm(b.check.t))}: ${b.check.bad?'MAFIA':'not Mafia'}</li>`:''}${!(b.picks||[]).length&&b.save==null&&!b.check?'<li>Nothing yet.</li>':''}</ul>`:''}</div>`;
+  const b=V.behind||{},nm=i=>P()[i]?P()[i].name:'?',m=me(),M=V.mine||{};
+  let gv='';
+  if(m.ghostVote&&V.phase.kind==='day'){const opts=trialsOn()?onTrialList():P().filter(p=>p.alive).map(p=>p.i),cur=M.vote;
+   gv=`<div class="card pc"><div class="ghostvote" style="margin:0"><h3 class="bh" style="margin-top:0">Your one ghost vote</h3><p class="sub">Spend it on today's vote, or save it for a closer call. It is only used up if it is still cast when voting closes.</p>${voteTally()}${opts.length?grid(opts,cur,{none:cur!==undefined?'Take it back':null,g:'gv'})+`<button class="big" data-r="do" data-k="vote" data-g="gv" ${so('gv')===null||so('gv')===cur?'disabled':''}>${cur===undefined?'Spend my ghost vote':'Change it'}</button>`:'<p class="tip">Nobody is on trial yet.</p>'}${cur!==undefined?`<p class="tip">Your ghost vote: <b>${esc(nm(cur))}</b></p>`:''}</div></div>`}
+  else if(!m.ghostVote&&V.status==='live')gv='<p class="tip" style="margin:0 0 10px">You have used your ghost vote.</p>';
+  const inf=b.info||{};
+  return `${gv}<div class="card pc night"><h2>Behind the scenes</h2>${b.bluffs?`<p class="tip">The Mafia's safe lies: ${b.bluffs.map(r=>esc(roleName(r))).join(', ')}.</p>`:''}<p class="sub">You can see everything now, so keep it to yourself.</p><ul class="roster">${P().map(p=>rosterRow({name:p.name,alive:p.alive,role:p.role,num:p.num,mafia:p.role==='mafia',label:p.role==='mafia'?'Mafia #'+p.num:ROLES[p.role].name})).join('')}</ul>
+   ${V.phase.kind==='night'?`<h3 class="bh">Tonight so far</h3><ul class="feed">${(b.picks||[]).map(x=>`<li>Mafia #${x.num} ${esc(x.name)} wants ${esc(nm(x.t))}</li>`).join('')}${b.save!=null?`<li>The Doctor is protecting ${esc(nm(b.save))}</li>`:''}${b.check?`<li>The Sheriff checked ${esc(nm(b.check.t))}: ${b.check.bad?'MAFIA':'not Mafia'}</li>`:''}${inf.bar?`<li>The Bartender learned ${esc(nm(inf.bar.t))} is not Mafia</li>`:''}${inf.gos?`<li>The Gossip heard ${esc(nm(inf.gos.a))} or ${esc(nm(inf.gos.b))} is Mafia</li>`:''}${!(b.picks||[]).length&&b.save==null&&!b.check?'<li>No picks yet.</li>':''}</ul>`:''}</div>`;
  }
  function newsHTML(){
   return `<div class="card pc"><h2>The news</h2>${V.events.slice().reverse().map(e=>`<div class="newsitem"><b>${esc(evTitle(e))} <small>${new Date(e.at).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})}</small></b>${evLines(e,V).map(l=>`<p>${esc(l)}</p>`).join('')}<button class="ghost" data-play="${e.id}">Hear it</button></div>`).join('')||'<p class="tip">No news yet.</p>'}</div>`;
  }
  function resultsHTML(){
-  const keep=G;G={players:P().map(p=>({name:p.name,role:p.role,num:p.num,alive:p.alive})),log:V.log||[],mafia:P().filter(p=>p.role==='mafia').sort((a,b)=>a.num-b.num)};
+  const keep=G;G={players:P().map(p=>({name:p.name,role:p.role,num:p.num,alive:p.alive})),log:(V.log||[]).map(l=>Object.assign({},l,{bar:l.info&&l.info.bar?l.info.bar.t:undefined,gos:l.info&&l.info.gos})),mafia:P().filter(p=>p.role==='mafia').sort((a,b)=>a.num-b.num)};
   let AW=[];try{AW=awards()}catch(e){}
+  const lp=P().filter(p=>p.left);if(lp.length)AW.push({t:'Gone Fishing',who:lp.map(p=>p.name).join(' and '),why:'Left town on business. Nobody saw them go.'});
   const nm=i=>esc(P()[i]?P()[i].name:'?');
   const file=(V.log||[]).map(l=>{const r=[`<b>Night ${l.night}</b>`];
    r.push('Mafia picks: '+(l.picks.length?l.picks.map(x=>`#${x.num} ${esc(x.name)} chose ${nm(x.t)}`).join('; '):'none'));
-   if(l.save!=null)r.push(`Doctor protected ${nm(l.save)}`);if(l.check)r.push(`Sheriff checked ${nm(l.check.t)}: ${l.check.bad?'Mafia':'not Mafia'}`);
+   if(l.save!=null)r.push(`Doctor protected ${nm(l.save)}${l.auto?' (chosen for them)':''}`);if(l.check)r.push(`Sheriff checked ${nm(l.check.t)}: ${l.check.bad?'Mafia':'not Mafia'}`);
+   if(l.info&&l.info.bar)r.push(`Bartender learned ${nm(l.info.bar.t)} is not Mafia`);if(l.info&&l.info.gos)r.push(`Gossip heard ${nm(l.info.gos.a)} or ${nm(l.info.gos.b)} is Mafia`);
    if(l.sus&&l.sus.length)r.push('Suspicions: '+l.sus.map(x=>`${esc(x.who)} → ${nm(x.t)}`).join(', '));
    r.push('Morning: '+(l.out==='kill'?`${nm(l.picks[0].t)} died`:l.out==='save'?`the Doctor saved ${nm(l.save)}`:l.out==='split'?'the Mafia disagreed':l.out?'quiet night':'the game ended'));
-   if(l.votes)r.push('Votes: '+(l.votes.map(x=>`${esc(x.who)} → ${x.t===-1?'no one':nm(x.t)}`).join(', ')||'none'));
+   if(l.acc&&l.acc.length)r.push('Accused: '+l.acc.map(a=>`${nm(a.by)} → ${nm(a.t)}${a.sec!=null?` (seconded by ${nm(a.sec)})`:''}`).join(', '));
+   if(l.votes)r.push('Votes: '+(l.votes.map(x=>`${esc(x.who)}${x.g?' (ghost)':''} → ${x.t===-1?'no one':nm(x.t)}`).join(', ')||'none'));
+   if(l.pardon)r.push(`Mayor ${nm(l.pardon.m)} pardoned ${nm(l.pardon.t)}`);
    return `<li>${r.join('<br>')}</li>`}).join('');
   G=keep;
   if(V.winner==='none')G=keep;
   const won=V.winner==='none'?false:me().role==='mafia'?V.winner==='mafia':me().role==='jester'?V.winner==='jester':V.winner==='town';
-  return `<div class="card pc"><h2>${V.winner==='none'?'Called off':won?'Victory':'Defeat'}</h2><p class="sub">${V.winner==='none'?'The host ended the game early.':V.winner==='town'?'The town caught every Mafia member.':V.winner==='mafia'?'The Mafia took over the town.':'The Jester fooled you all.'}</p><h3 class="bh">The truth</h3><ul class="roster">${P().map(p=>rosterRow({name:p.name,alive:p.alive,role:p.role,num:p.num,mafia:p.role==='mafia',label:p.role==='mafia'?'Mafia #'+p.num:ROLES[p.role].name})).join('')}</ul>
+  const F=FLAV[V.settings.flavor]||FLAV.noir,WT=V.winner==='none'?'Called off':V.winner==='town'?'The town wins':V.winner==='mafia'?'The Mafia wins':'The Jester wins';
+  const hi=[];(V.log||[]).forEach(l=>{const n2=i=>P()[i]?P()[i].name:'?';if(l.out==='save'&&!l.auto)hi.push(`On night ${l.night}, the Doctor saved ${n2(l.save)} from certain death.`);if(l.out==='split')hi.push(`On night ${l.night}, the Mafia could not agree on a victim.`);if(l.check&&l.check.bad)hi.push(`On night ${l.night}, the Sheriff caught ${n2(l.check.t)} red-handed.`);if(l.pardon)hi.push(`On day ${l.night}, Mayor ${n2(l.pardon.m)} pardoned ${n2(l.pardon.t)}.`)});
+  const days=(V.log||[]).length;if(V.winner==='mafia'&&days)hi.unshift(`The Mafia fooled ${F.town} for ${days} ${days===1?'day':'days'}.`);
+  RECAP={w:V.winner,title:WT,sub:V.winner==='mafia'?`${F.town} belongs to the family now.`:V.winner==='none'?'Called off by the host.':`${F.town} sleeps a little easier.`,town:F.town,roster:P().map(p=>({name:p.name,alive:p.alive,role:p.role,num:p.num,mafia:p.role==='mafia',label:p.role==='mafia'?'Mafia #'+p.num:ROLES[p.role].name})),awards:AW,lines:hi.slice(0,2),when:new Date(V.phase.started||Date.now()).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})};
+  return `<div class="card pc"><h2>${V.winner==='none'?'Called off':won?'Victory':'Defeat'}</h2><p class="sub">${V.winner==='none'?'The host ended the game early.':V.winner==='town'?'The town caught every Mafia member.':V.winner==='mafia'?'The Mafia took over the town.':'The Jester fooled you all.'}</p><button class="big" data-share="1">Share the story card</button><h3 class="bh">The truth</h3><ul class="roster">${P().map(p=>rosterRow({name:p.name,alive:p.alive,role:p.role,num:p.num,mafia:p.role==='mafia',label:p.role==='mafia'?'Mafia #'+p.num:ROLES[p.role].name})).join('')}</ul>
    ${AW.length?`<h3 class="bh">The awards</h3><ul class="awards">${AW.map(a=>`<li class="${a.who.split(' and ').includes(me().name)?'mine':''}"><b>${esc(a.t)}</b><span>${esc(a.who)}</span><small>${esc(a.why)}</small></li>`).join('')}</ul>`:''}
    <h3 class="bh">The case file</h3><ul class="case">${file}</ul><a class="big" style="display:grid;place-items:center;text-decoration:none" href="${location.pathname}">Start a new game</a></div>`;
  }
@@ -1700,7 +1948,7 @@ function initRemote(){
   const sheet=$('#news');sheet.hidden=false;
   const lines=list.flatMap(e=>[{t:evTitle(e),h:true},...evLines(e,V).map(l=>({t:l}))]);
   sheet.innerHTML=`<div class="dlg-in newsin"><div class="newsfig">${narrSVG()}</div><div class="newslines">${lines.map((l,i)=>l.h?`<h3 class="bh" data-li="${i}">${esc(l.t)}</h3>`:`<p data-li="${i}">${esc(l.t)}</p>`).join('')}</div><div class="row"><button class="big" data-n="play">Hear it from Vinnie</button><button class="ghost" data-n="close">${auto?'Read it later':'Close'}</button></div></div>`;
-  const fx=list.map(e=>e.type==='morning'&&e.victim!=null?{k:'death',name:P()[e.victim].name}:e.type==='verdict'&&e.v>=0?{k:'exile',name:P()[e.v].name}:e.type==='end'?{k:'end',title:V.winner==='town'?'The town wins':V.winner==='mafia'?'The Mafia wins':'The Jester wins'}:null).filter(Boolean);
+  const fx=list.map(e=>e.type==='morning'&&e.victim!=null?{k:'death',name:P()[e.victim].name}:e.type==='verdict'&&e.pardon?{k:'pardon',name:P()[e.v].name}:e.type==='verdict'&&e.v>=0?{k:'exile',name:P()[e.v].name}:e.type==='end'?{k:'end',title:V.winner==='town'?'The town wins':V.winner==='mafia'?'The Mafia wins':'The Jester wins'}:null).filter(Boolean);
   sheet.onclick=async e=>{
    const b=e.target.closest('[data-n]');if(!b)return;
    if(b.dataset.n==='close'){stopTalk();sheet.hidden=true;markSeen();render(false);return}
@@ -1717,8 +1965,8 @@ function initRemote(){
  }
  function stopTalk(){talking=false;if(synth)synth.cancel();naStop()}
  function markSeen(){if(!V)return;seen=V.events.length?V.events[V.events.length-1].id:0;try{localStorage.setItem('mafia-seen-'+gid,seen)}catch(e){}}
- function absorb(j){skew=SKEW=j.now-Date.now();if(j.chat){if(j.chat.townFrom===chat.town.length)chat.town=chat.town.concat(j.chat.town);if(j.chat.ghostFrom===chat.ghost.length)chat.ghost=chat.ghost.concat(j.chat.ghost)}V=j}
- async function doAct(kind,t){try{const j=await api('act',{gid,token:tokenOf(),kind,t,tc:chat.town.length,gc:chat.ghost.length});absorb(j);sel=null;err='';render(true)}catch(x){err=x.message;render(false)}}
+ function absorb(j){skew=SKEW=j.now-Date.now();if(j.chat){if(j.chat.townFrom===chat.town.length)chat.town=chat.town.concat(j.chat.town);if(j.chat.ghostFrom===chat.ghost.length)chat.ghost=chat.ghost.concat(j.chat.ghost);if(j.chat.whisper&&j.chat.whisperFrom===chat.whisper.length)chat.whisper=chat.whisper.concat(j.chat.whisper)}V=j}
+ async function doAct(kind,t,extra){try{const j=await api('act',Object.assign({gid,token:tokenOf(),kind,t},extra||{},cc()));absorb(j);SEL={};err='';render(true)}catch(x){err=x.message;render(false)}}
  async function enableAlerts(){
   const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
@@ -1735,18 +1983,20 @@ function initRemote(){
  function showMsg(t){$('#roleBody').innerHTML=`<h2>Alerts</h2><p class="sub">${esc(t)}</p>`;$('#roleDlg').hidden=false}
  root.addEventListener('click',async e=>{
   const t=e.target;
-  const tb=t.closest('[data-tab]');if(tb){tab=tb.dataset.tab;sel=null;render(false);if(tab==='town'||tab==='ghost'){const l=$('#chatList');if(l)l.scrollTop=l.scrollHeight}return}
-  const p=t.closest('[data-p]');if(p){sel=+p.dataset.p;render(false);return}
+  const tb=t.closest('[data-tab]');if(tb){tab=tb.dataset.tab;SEL={};render(false);if(tab==='town'||tab==='ghost'){const l=$('#chatList');if(l)l.scrollTop=l.scrollHeight}return}
+  const p=t.closest('[data-p]');if(p){SEL[p.dataset.g||'main']=+p.dataset.p;const keepOpen=[...root.querySelectorAll('details[open]')].map(d=>d.querySelector('summary').textContent);render(false);root.querySelectorAll('details').forEach(d=>{if(keepOpen.includes(d.querySelector('summary').textContent))d.open=true});return}
+  const sc=t.closest('[data-sec]');if(sc){doAct('second',+sc.dataset.sec);return}
+  const wh=t.closest('[data-wh]');if(wh){whTo=wh.dataset.wh;tab='town';render(false);const l=$('#chatList');if(l)l.scrollTop=l.scrollHeight;const i=$('#remoteView .chatform input');if(i)i.focus();return}
   const su=t.closest('[data-sus]');if(su){doAct('sus',+su.dataset.sus);return}
   const pl=t.closest('[data-play]');if(pl){const ev=V.events.find(x=>x.id===+pl.dataset.play);if(ev){openNews([ev],false);$('#news [data-n=play]').click()}return}
   const k=t.closest('[data-kick]');if(k){try{absorb(await api('kick',{gid,token:tokenOf(),i:+k.dataset.kick}));render(true)}catch(x){err=x.message;render(false)}return}
   const r=t.closest('[data-r]');if(!r||r.disabled)return;
   const a=r.dataset.r;
-  if(a==='do'){doAct(r.dataset.k,sel)}
+  if(a==='do'){doAct(r.dataset.k,so(r.dataset.g))}
   else if(a==='news'){const un=V.events.filter(x=>x.id>seen);openNews(un.length?un:V.events.slice(-1),false)}
   else if(a==='start'){try{absorb(await api('start',{gid,token:tokenOf()}));tab='act';render(true);refresh(false)}catch(x){err=x.message;render(false)}}
   else if(a==='share'){const url=location.origin+location.pathname+'?remote='+gid,text=`Join my game of Mafia Night. Vinnie is waiting.`;try{if(navigator.share)await navigator.share({title:'Mafia Night',text,url});else{await navigator.clipboard.writeText(url);r.textContent='Link copied'}}catch(x){}}
-  else if(a==='role'){if(V.status==='lobby'){showMsg('Roles are dealt when the host starts the game.');$('#roleBody h2').textContent='Your role';return}$('#roleBody').innerHTML=`<h2>Your role</h2><p class="sub">Make sure nobody is looking.</p>${roleCardData({name:me().name,role:me().role,num:me().num,partners:me().partners,cast:castFor(V.settings)})}`;$('#roleDlg').hidden=false}
+  else if(a==='role'){if(V.status==='lobby'){showMsg('Roles are dealt when the host starts the game.');$('#roleBody h2').textContent='Your role';return}$('#roleBody').innerHTML=`<h2>Your role</h2><p class="sub">Make sure nobody is looking.</p>${roleCardData({name:me().name,role:me().role,num:me().num,partners:me().partners,bluffs:me().bluffs,cast:castFor(V.settings),maybe:V.settings.edition==='clues'})}`;$('#roleDlg').hidden=false}
   else if(a==='advance'||a==='cancel'){
    if(r.dataset.armed!=='1'){r.dataset.armed='1';const t0=r.textContent;r.textContent=a==='cancel'?'Tap again to call it off':'Tap again to confirm';setTimeout(()=>{if(r.isConnected){r.dataset.armed='';r.textContent=t0}},3500);return}
    try{absorb(await api(a,{gid,token:tokenOf()}));render(true);refresh(false)}catch(x){err=x.message;render(false)}}
@@ -1754,11 +2004,14 @@ function initRemote(){
   else if(a==='games'){S.mode='remote';save();location.href=location.pathname+'#games'}
  });
  root.addEventListener('submit',async e=>{
+  const cf=e.target.closest('#claimF');if(cf){e.preventDefault();doAct('claim',0,{role:cf.querySelector('select').value,note:cf.querySelector('input').value});return}
   const f=e.target.closest('.chatform');if(!f)return;e.preventDefault();
-  const inp=f.querySelector('input'),text=inp.value.trim();if(!text)return;inp.value='';
-  try{const j=await api('chat',{gid,token:tokenOf(),room:f.dataset.room,text,tc:chat.town.length,gc:chat.ghost.length});absorb(j);err='';render(false);const i=$('#remoteView .chatform input');if(i)i.focus()}
+  const inp=f.querySelector('input'),text=inp.value.trim(),sl=f.querySelector('select');if(!text)return;inp.value='';
+  whTo=sl?sl.value:'';
+  try{const j=await api(whTo!==''?'whisper':'chat',Object.assign({gid,token:tokenOf(),room:f.dataset.room,text,to:whTo===''?undefined:+whTo},cc()));absorb(j);err='';render(false);const i=$('#remoteView .chatform input');if(i)i.focus()}
   catch(x){err=x.message;render(false)}
  });
+ root.addEventListener('change',e=>{const sl=e.target.closest('.chatform select');if(sl){whTo=sl.value;const i=sl.parentNode.querySelector('input');if(i){i.placeholder=whTo!==''?'Only they can read it. Everyone sees you whispered.':'Say something to the town';i.focus()}}});
  setInterval(()=>{const el=$('#remoteView .rphase');if(el&&V&&V.status==='live')el.innerHTML=phaseLine()},30000);
 }
 /* the host's side of the setup screen */
@@ -1772,7 +2025,7 @@ async function createRemote(){
  const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
  $('#rCreate').disabled=true;$('#rErr').textContent='Setting up the town…';
  try{
-  const j=await api('create',{name,pk:'talent',pa:$('#rAns').value,tz,morning:$('#rMorning').value||'08:00',evening:$('#rEvening').value||'20:00',settings:{doctor:S.doctor,sheriff:S.sheriff,jester:S.jester,mafiaKnow:S.mafiaKnow,poll:S.poll,practice:S.practice,flavor:S.flavor,mafia:S.mafia}});
+  const j=await api('create',{name,pk:'talent',pa:$('#rAns').value,tz,morning:$('#rMorning').value||'08:00',evening:$('#rEvening').value||'20:00',settings:{doctor:S.doctor,sheriff:S.sheriff,jester:S.jester,mafiaKnow:S.mafiaKnow,poll:S.poll,practice:S.practice,flavor:S.flavor,mafia:S.mafia,edition:S.edition||'classic',trials:true}});
   const s=RG.get();s[j.gid]={token:j.token,name,at:Date.now()};RG.set(s);
   location.href=location.pathname+'?remote='+j.gid;
  }catch(x){$('#rErr').textContent=x.message;$('#rCreate').disabled=false}
@@ -1793,6 +2046,9 @@ function renderSetup(){
  $('#hostPlay').checked=!!S.hostPlay;$('#hostName').value=S.hostName||'';$('#hostAns').value=S.hostAns||'';$('#hostNameRow').hidden=!S.hostPlay;
  $('#remoteBox').hidden=S.mode!=='remote';$('#go').hidden=S.mode==='remote';$('#why').hidden=S.mode==='remote';if(S.mode==='remote'){renderRemoteSetup();if(!$('#rName').value)$('#rName').value=(()=>{try{return localStorage.getItem('mafia-me')||''}catch(e){return ''}})()}
  $('#lobbyBox').hidden=S.mode!=='multi';$('#joinBox').hidden=S.mode!=='multi';$('#suspects').hidden=S.mode!=='single';$('#pollRow').hidden=S.mode!=='multi';
+ document.querySelectorAll('[name=ed]').forEach(r=>r.checked=r.value===(S.edition||'classic'));
+ const cl=S.edition==='clues';$('#rowDoctor').hidden=cl;$('#rowSheriff').hidden=cl;
+ $('#edTip').textContent=cl?'Most players get a power or a secret clue. A random few of these roles are dealt each game, never all of them, so anyone can claim anything and the Mafia get believable lies.':'The original: Mafia, Doctor and Sheriff (and the Jester if you like). Everyone else is a plain townsperson.';
  $('#castStrip').innerHTML=castStrip();
  barState();renderRap();
 }
@@ -1812,6 +2068,7 @@ $('#mins').onchange=e=>{S.mins=+e.target.value;save()};
 $('#vol').oninput=e=>{S.vol=+e.target.value;if(A.ctx)A.master.gain.value=S.vol;save()};
 $('#voice').onchange=e=>{S.voice=e.target.value;save()};
 document.querySelectorAll('[name=fl]').forEach(r=>r.onchange=()=>{S.flavor=r.value;save()});
+document.querySelectorAll('[name=ed]').forEach(r=>r.onchange=()=>{S.edition=r.value;save();renderSetup();renderLobby()});
 $('#test').onclick=()=>{initAudio();if(synth)synth.cancel();thunder();bg(say(`Good evening. The name is Vinnie. Vinnie, the Voice. I will be your narrator tonight in ${FL().town}. Try not to die.`))};
 $('#go').onclick=start;
 $('#rCreate').onclick=createRemote;

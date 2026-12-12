@@ -1,0 +1,8 @@
+<!DOCTYPE html><html><body style="margin:0;background:#222;display:flex;gap:8px;align-items:flex-start">
+<script>
+// /dev/shots.html?g=GID&f=TOKEN:tab:selector-to-open,TOKEN:tab ... one phone per frame
+localStorage.clear();localStorage.setItem('mafia-night',JSON.stringify({v:4,speak:false}));
+const q=new URLSearchParams(location.search),g=q.get('g'),H=+(q.get('h')||1100);
+q.get('f').split(',').forEach(spec=>{const [t,tab,open]=spec.split(':');const f=document.createElement('iframe');f.style.cssText=`width:390px;height:${H}px;border:0;background:#000`;f.src=`/?remote=${g}&tok=${t}`;document.body.appendChild(f);
+ f.onload=()=>{let done=0;const go=()=>{const d=f.contentDocument;const c=d.querySelector('#news:not([hidden]) [data-n=close]');if(c){c.click()}const b=d.querySelector(`[data-tab=${tab}]`);if(b&&!b.classList.contains('on'))b.click();if(open&&!done){const o=d.querySelector(decodeURIComponent(open));if(o){o.click();done=1}}};setInterval(go,400)}});
+</script></body></html>

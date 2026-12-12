@@ -37,15 +37,32 @@ async function route(a, d) {
     case 'vapid': return { key: (await vapid()).publicKey };
     case 'create': {
       const { st, me } = E.createGame({ name: d.name, pk: d.pk, pa: d.pa, tz: d.tz, morning: d.morning, evening: d.evening, settings: d.settings }, now);
+      me.seen = now;
       await save(st);
       return { gid: st.id, token: me.token };
     }
-    case 'join': return withGame(d, true, async st => { const p = E.addPlayer(st, d); return { save: true, out: { gid: st.id, token: p.token } }; });
+    case 'join': return withGame(d, true, async st => { const p = E.addPlayer(st, d); p.seen = now; return { save: true, out: { gid: st.id, token: p.token } }; });
     case 'state': return withGame(d, false, async (st, me) => ({ out: await stateFor(st, me, d) }));
     case 'start': return withGame(d, false, async (st, me) => { host(st, me); E.startGame(st, now); return { save: true, notify: [['start']], out: await stateFor(st, me, {}) }; });
     case 'advance': return withGame(d, false, async (st, me) => { host(st, me); const f = E.advanceNow(st, now); return { save: true, notify: f.map(x => [x]), out: await stateFor(st, me, {}) }; });
     case 'cancel': return withGame(d, false, async (st, me) => { host(st, me); const f = E.callOff(st, now); return { save: true, notify: f.map(x => [x]), out: await stateFor(st, me, {}) }; });
-    case 'act': return withGame(d, false, async (st, me) => { const result = E.act(st, me, d.kind, d.t, now); return { save: true, out: Object.assign(await stateFor(st, me, {}), { result }) }; });
+    case 'act': return withGame(d, false, async (st, me) => {
+      const result = E.act(st, me, d.kind, d.t, now, d);
+      const notify = [];
+      if (result && result.trial !== undefined) notify.push(['trial', result.trial]);
+      if (d.kind === 'pardon') notify.push(['pardon', me]);
+      return { save: true, notify, out: Object.assign(await stateFor(st, me, d), { result }) };
+    });
+    case 'whisper': return withGame(d, false, async (st, me) => {
+      if (st.status !== 'live') throw E.err('Whispers are only for a game in progress.');
+      const p = st.players[me], to = +d.to, q = st.players[to], text = String(d.text || '').replace(/\s+/g, ' ').trim().slice(0, MAXCHAT);
+      if (!p.alive) throw E.err('Ghosts cannot whisper.');
+      if (!q || to === me || !q.alive) throw E.err('Whisper to someone who is still alive.');
+      if (!text) throw E.err('Say something first.');
+      await pipe([['RPUSH', K.chat(st.id, 'whisper'), JSON.stringify({ at: now, i: me, to, text })], ['EXPIRE', K.chat(st.id, 'whisper'), 60 * 24 * 3600]]);
+      await push(st, [to], { title: `${p.name} whispered to you`, body: `Everyone saw it happen. Only you can read it. Open ${town(st)} to see what they said.`, url: link(st) });
+      return { out: await stateFor(st, me, d) };
+    });
     case 'kick': return withGame(d, false, async (st, me) => {
       host(st, me); if (st.status !== 'lobby') throw E.err('Players can only be removed before the game starts.');
       const i = +d.i; if (!st.players[i] || st.players[i].id === st.host) throw E.err('Cannot remove that player.');
@@ -79,19 +96,22 @@ async function withGame(d, joining, fn) {
     const st = await load(gid); if (!st) throw E.err('That game does not exist, or it has expired.');
     let me = -1;
     if (!joining) { me = E.findByToken(st, String(d.token || '')); if (me < 0) throw E.err('This phone is not part of that game.'); }
-    const now = NOW(), ver0 = st.ver, fired = E.resolveDue(st, now);
+    const now = NOW(), ver0 = st.ver, seen = me >= 0 && E.touch(st, me, now), fired = E.resolveDue(st, now);
     const res = await fn(st, me) || {};
     const notify = fired.map(x => [x]).concat(res.notify || []);
-    if (res.save || st.ver !== ver0) await save(st);
-    for (const [kind] of notify) await announce(st, kind);
+    if (res.save || seen || st.ver !== ver0) await save(st);
+    for (const [kind, x] of notify) await announce(st, kind, x);
     return res.out;
   });
 }
 async function stateFor(st, me, d) {
   const v = E.view(st, me); v.now = NOW();
   const tc = Math.max(0, +d.tc || 0), gc = Math.max(0, +d.gc || 0), ghostOK = st.status === 'over' || (st.players[me] && !st.players[me].alive);
-  const [town, ghost] = await pipe([['LRANGE', K.chat(st.id, 'town'), tc, -1], ['LRANGE', K.chat(st.id, 'ghost'), ghostOK ? gc : 0, ghostOK ? -1 : -2]]);
-  v.chat = { town: town.map(safeJSON), townFrom: tc, ghost: ghostOK ? ghost.map(safeJSON) : [], ghostFrom: gc };
+  const wc = Math.max(0, +d.wc || 0);
+  const [town, ghost, wh] = await pipe([['LRANGE', K.chat(st.id, 'town'), tc, -1], ['LRANGE', K.chat(st.id, 'ghost'), ghostOK ? gc : 0, ghostOK ? -1 : -2], ['LRANGE', K.chat(st.id, 'whisper'), wc, -1]]);
+  // everyone sees that a whisper happened; only the two people in it (and the dead) can read it
+  const whisper = (wh || []).map(safeJSON).map(x => ghostOK || x.i === me || x.to === me ? x : { at: x.at, i: x.i, to: x.to });
+  v.chat = { town: town.map(safeJSON), townFrom: tc, ghost: ghostOK ? ghost.map(safeJSON) : [], ghostFrom: gc, whisper, whisperFrom: wc };
   return v;
 }
 
@@ -99,13 +119,15 @@ async function stateFor(st, me, d) {
 const FLAV_TOWN = { feast: 'Gravy Falls', noir: 'Palermo Falls', silly: 'Lower Snickerdoodle' };
 const town = st => FLAV_TOWN[st.settings.flavor] || 'Palermo Falls';
 const link = st => `/?remote=${st.id}`;
-async function announce(st, kind) {
-  const all = st.players.map((p, i) => i), t = town(st);
+async function announce(st, kind, x) {
+  const all = st.players.map((p, i) => i), t = town(st), nm = i => (st.players[i] || {}).name || 'Someone';
   const m = {
     start: { title: 'Mafia Night has begun', body: `Night falls on ${t}. Open the app to see your secret role.` },
     morning: { title: `Morning in ${t}`, body: 'Vinnie has news from last night. The town square is open and voting has begun.' },
     night: { title: `Night falls on ${t}`, body: 'The town has voted. If you have something to do tonight, do it before morning.' },
-    end: { title: 'The game is over', body: `Open the app to see who was who in ${t}.` }
+    end: { title: 'The game is over', body: `Open the app to see who was who in ${t}. Your story card is waiting.` },
+    trial: { title: `${nm(x)} is on trial`, body: `The accusation was seconded in ${t}. Votes can only go to people on trial.` },
+    pardon: { title: 'The Mayor steps forward', body: `${nm(x)} is the Mayor of ${t}, and has used their one pardon.` }
   }[kind];
   if (m) await push(st, all, Object.assign({ url: link(st) }, m));
 }

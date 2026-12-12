@@ -17,12 +17,23 @@ Everyone joins on their own phone. If the narrator device is someone's own phone
 
 **Pass one phone around** is still there for when you only have one device.
 
+## Editions
+
+- **Clues and bluffs** (default): besides the Mafia, a random few of these roles are dealt each game, never all of them: the **Doctor**, the **Sheriff**, the **Bartender** (learns one name that is not Mafia every night), the **Gossip** (every other night, two names, one of them Mafia) and the **Mayor** (once a game, pardons someone the town voted out, which reveals them). The narrator calls every role at night whether it was dealt or not, and each Mafia member is told one or two **safe lies**: roles nobody in town has.
+- **Classic**: Mafia, Doctor and Sheriff, plus the Jester if you like.
+
+In every mode the dead get **one ghost vote** to spend once, and the end screen makes a **story card**: one picture with the winner, who was who, the headlines and the awards, ready to share to the group chat.
+
 ## Play apart over days
 
 For friends who can't get together. On the setup screen pick **Play apart over days**, set when night ends each morning and when voting closes each evening, and tap **Create the game**. Share the invite link; everyone joins on their own phone and plays whenever suits them.
 
 - Each night the Mafia pick alone (they must all pick the same person), the Doctor protects, the Sheriff investigates, and everyone can mark a secret suspect.
-- Each morning Vinnie posts the news (tap **Hear it from Vinnie** to have it read aloud). The town argues in the **Town square** chat and votes; votes are public and can be changed until the evening deadline.
+- Each morning Vinnie posts the news (tap **Hear it from Vinnie** to have it read aloud). The town argues in the **Town square** chat.
+- **Trials:** nobody can be voted out unless someone accuses them and someone else seconds it. Votes go only to people on trial, are public, and can be changed until the evening deadline.
+- **Whispers:** send a private message to anyone. Everyone sees that you whispered; only the two of you (and the dead) can read it.
+- **Claims board:** post the role you claim and what you learned. Claims stay up, so lies can be caught. A Mayor who pardons is shown as proven.
+- **Drop-offs:** anyone who doesn't open the game for two full days or nights in a row leaves town on business, and the game goes on. A Doctor who never chose protects someone at random. If the host disappears, the keys pass to the most active player.
 - The dead get a **Ghosts** tab: everyone's role, the night's picks as they happen, and a ghost-only chat.
 - **Turn on alerts** to get a buzz for news and a reminder if you haven't acted. On iPhone, add the app to the home screen first.
 - The game ends with the truth, the awards and the case file.
