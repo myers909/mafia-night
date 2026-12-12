@@ -151,6 +151,7 @@ body.hostplays.inplay[data-ph=night] #panel,body.hostplays.inplay[data-ph=night]
 .rfoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}.rfoot .ghost{font-size:13px;min-height:42px}
 .rrole{display:flex;gap:12px;align-items:center;margin-bottom:6px}.rrole .portrait{width:64px;height:auto;border-radius:10px}.rrole h2{margin:0}
 .pl.sm{min-height:42px;font-size:14px}
+.hostbar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:-4px 0 10px}.hostbar .ghost{font-size:13px;min-height:40px}
 .rules{padding-left:20px;margin:6px 0 12px}.rules li{margin:4px 0}
 .chat{display:flex;flex-direction:column}.chatlist{max-height:58vh;max-height:58dvh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px}
 .msg{background:var(--panel2);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:8px 12px;max-width:88%}.msg b{display:block;font-size:13px}.msg b small{color:var(--mute);font-weight:400}.msg p{margin:2px 0 0;overflow-wrap:anywhere}
@@ -1539,7 +1540,7 @@ function evLines(e,V){
  }
  if(e.type==='end'){
   const maf=P.filter(p=>p.role==='mafia').sort((a,b)=>a.num-b.num);
-  const L=[e.winner==='town'?`The last of the Mafia has been caught. ${town} is safe. For now.`:e.winner==='mafia'?`The Mafia now runs ${town}. Hope you like paying protection money.`:'You fools. That was the Jester. The Jester wins.'];
+  const L=[e.winner==='none'?`The host has called off the game. ${town} goes back to sleep, and nobody wins tonight.`:e.winner==='town'?`The last of the Mafia has been caught. ${town} is safe. For now.`:e.winner==='mafia'?`The Mafia now runs ${town}. Hope you like paying protection money.`:'You fools. That was the Jester. The Jester wins.'];
   if(maf.length)L.push(`The Mafia ${maf.length>1?'were':'was'}: ${maf.map(p=>`number ${NUM[p.num-1]}, ${p.name}`).join('. And ')}.`);
   L.push('Thanks for playing. See you next time.');
   return L;
@@ -1585,7 +1586,7 @@ function initRemote(){
  const me=()=>V&&V.me,P=()=>V.players;
  function phaseLine(){
   if(V.status==='lobby')return `<b>Waiting for players</b><span>${P().length} joined · ${V.need} needed to start</span>`;
-  if(V.status==='over')return `<b>${V.winner==='town'?'The town wins':V.winner==='mafia'?'The Mafia wins':'The Jester wins'}</b><span>Game over</span>`;
+  if(V.status==='over')return `<b>${V.winner==='none'?'Game called off':V.winner==='town'?'The town wins':V.winner==='mafia'?'The Mafia wins':'The Jester wins'}</b><span>Game over</span>`;
   const ph=V.phase;return ph.kind==='night'?`<b>Night ${ph.n}</b><span>Morning comes ${whenLocal(ph.ends)} · ${untilText(ph.ends,skew)}</span>`:`<b>Day ${ph.n}</b><span>Voting closes ${whenLocal(ph.ends)} · ${untilText(ph.ends,skew)}</span>`;
  }
  function render(full){
@@ -1599,6 +1600,7 @@ function initRemote(){
   root.innerHTML=`
    <div class="rtop"><div class="rnarr">${narrSVG()}</div><div class="rnews">${lastEv?`<p class="rnt">${esc(evTitle(lastEv))}${unseen?' <i>new</i>':''}</p><p>${esc(evLines(lastEv,V)[V.status==='over'?0:Math.min(1,evLines(lastEv,V).length-1)]||'')}</p><button class="ghost" data-r="news">Hear it from Vinnie</button>`:`<p class="rnt">Vinnie is waiting</p><p>${V.isHost?'Share the invite. Start when everyone is in.':'The host starts the game when everyone is in.'}</p>`}</div></div>
    <div class="rphase">${phaseLine()}</div>
+   ${V.isHost&&V.status==='live'?`<div class="hostbar"><button class="ghost" data-r="advance">${V.phase.kind==='night'?'Bring on morning now':'Close the vote now'}</button><button class="ghost" data-r="cancel">Call off the game</button></div>`:''}
    <p class="pnet" id="rerr" ${err?'':'hidden'}>${esc(err)}</p>
    <div class="rtabs">${tabs.map(([k,l])=>`<button class="${k===tab?'on':''}" data-tab="${k}">${l}${k==='town'&&newChat('town')?` <i>${newChat('town')}</i>`:''}${k==='ghost'&&newChat('ghost')?` <i>${newChat('ghost')}</i>`:''}</button>`).join('')}</div>
    <div class="rbody">${body()}</div>
@@ -1687,8 +1689,9 @@ function initRemote(){
    if(l.votes)r.push('Votes: '+(l.votes.map(x=>`${esc(x.who)} → ${x.t===-1?'no one':nm(x.t)}`).join(', ')||'none'));
    return `<li>${r.join('<br>')}</li>`}).join('');
   G=keep;
-  const won=me().role==='mafia'?V.winner==='mafia':me().role==='jester'?V.winner==='jester':V.winner==='town';
-  return `<div class="card pc"><h2>${won?'Victory':'Defeat'}</h2><p class="sub">${V.winner==='town'?'The town caught every Mafia member.':V.winner==='mafia'?'The Mafia took over the town.':'The Jester fooled you all.'}</p><h3 class="bh">The truth</h3><ul class="roster">${P().map(p=>rosterRow({name:p.name,alive:p.alive,role:p.role,num:p.num,mafia:p.role==='mafia',label:p.role==='mafia'?'Mafia #'+p.num:ROLES[p.role].name})).join('')}</ul>
+  if(V.winner==='none')G=keep;
+  const won=V.winner==='none'?false:me().role==='mafia'?V.winner==='mafia':me().role==='jester'?V.winner==='jester':V.winner==='town';
+  return `<div class="card pc"><h2>${V.winner==='none'?'Called off':won?'Victory':'Defeat'}</h2><p class="sub">${V.winner==='none'?'The host ended the game early.':V.winner==='town'?'The town caught every Mafia member.':V.winner==='mafia'?'The Mafia took over the town.':'The Jester fooled you all.'}</p><h3 class="bh">The truth</h3><ul class="roster">${P().map(p=>rosterRow({name:p.name,alive:p.alive,role:p.role,num:p.num,mafia:p.role==='mafia',label:p.role==='mafia'?'Mafia #'+p.num:ROLES[p.role].name})).join('')}</ul>
    ${AW.length?`<h3 class="bh">The awards</h3><ul class="awards">${AW.map(a=>`<li class="${a.who.split(' and ').includes(me().name)?'mine':''}"><b>${esc(a.t)}</b><span>${esc(a.who)}</span><small>${esc(a.why)}</small></li>`).join('')}</ul>`:''}
    <h3 class="bh">The case file</h3><ul class="case">${file}</ul><a class="big" style="display:grid;place-items:center;text-decoration:none" href="${location.pathname}">Start a new game</a></div>`;
  }
@@ -1744,6 +1747,9 @@ function initRemote(){
   else if(a==='start'){try{absorb(await api('start',{gid,token:tokenOf()}));tab='act';render(true);refresh(false)}catch(x){err=x.message;render(false)}}
   else if(a==='share'){const url=location.origin+location.pathname+'?remote='+gid,text=`Join my game of Mafia Night. Vinnie is waiting.`;try{if(navigator.share)await navigator.share({title:'Mafia Night',text,url});else{await navigator.clipboard.writeText(url);r.textContent='Link copied'}}catch(x){}}
   else if(a==='role'){if(V.status==='lobby'){showMsg('Roles are dealt when the host starts the game.');$('#roleBody h2').textContent='Your role';return}$('#roleBody').innerHTML=`<h2>Your role</h2><p class="sub">Make sure nobody is looking.</p>${roleCardData({name:me().name,role:me().role,num:me().num,partners:me().partners,cast:castFor(V.settings)})}`;$('#roleDlg').hidden=false}
+  else if(a==='advance'||a==='cancel'){
+   if(r.dataset.armed!=='1'){r.dataset.armed='1';const t0=r.textContent;r.textContent=a==='cancel'?'Tap again to call it off':'Tap again to confirm';setTimeout(()=>{if(r.isConnected){r.dataset.armed='';r.textContent=t0}},3500);return}
+   try{absorb(await api(a,{gid,token:tokenOf()}));render(true);refresh(false)}catch(x){err=x.message;render(false)}}
   else if(a==='alerts'){enableAlerts()}
   else if(a==='games'){S.mode='remote';save();location.href=location.pathname+'#games'}
  });

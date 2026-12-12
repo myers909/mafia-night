@@ -161,6 +161,7 @@ function winner(st) {
   const a = st.players.filter(p => p.alive), m = a.filter(p => p.role === 'mafia').length;
   return m === 0 ? 'town' : m >= a.length - m ? 'mafia' : null;
 }
+export function callOff(st, now) { if (st.status !== 'live') throw err('The game is not running.'); finish(st, now, 'none'); return ['end']; }
 function finish(st, at, w) { st.status = 'over'; st.winner = w; st.phase = { kind: 'over', n: st.phase.n, started: at, ends: null }; st.events.push(ev(st, 'end', at, { winner: w })); st.ver++; return 'end'; }
 
 /* ---------- who still has something to do (for reminders) ---------- */

@@ -44,6 +44,7 @@ async function route(a, d) {
     case 'state': return withGame(d, false, async (st, me) => ({ out: await stateFor(st, me, d) }));
     case 'start': return withGame(d, false, async (st, me) => { host(st, me); E.startGame(st, now); return { save: true, notify: [['start']], out: await stateFor(st, me, {}) }; });
     case 'advance': return withGame(d, false, async (st, me) => { host(st, me); const f = E.advanceNow(st, now); return { save: true, notify: f.map(x => [x]), out: await stateFor(st, me, {}) }; });
+    case 'cancel': return withGame(d, false, async (st, me) => { host(st, me); const f = E.callOff(st, now); return { save: true, notify: f.map(x => [x]), out: await stateFor(st, me, {}) }; });
     case 'act': return withGame(d, false, async (st, me) => { const result = E.act(st, me, d.kind, d.t, now); return { save: true, out: Object.assign(await stateFor(st, me, {}), { result }) }; });
     case 'kick': return withGame(d, false, async (st, me) => {
       host(st, me); if (st.status !== 'lobby') throw E.err('Players can only be removed before the game starts.');
