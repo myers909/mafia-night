@@ -89,7 +89,7 @@ details li{margin:4px 0}
 .pl:disabled{opacity:.3;cursor:default}
 .pl.none{grid-column:1/-1}
 .passname{font:400 clamp(38px,11vw,56px)/1.05 Limelight,serif;margin:6px 0 4px;overflow-wrap:anywhere}
-.hold{position:relative;height:460px;height:clamp(300px,calc(100vh - 330px),460px);height:clamp(300px,calc(100dvh - 330px),460px);border-radius:18px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;cursor:pointer;margin-top:6px}
+.hold{position:relative;height:460px;height:clamp(300px,calc(100vh - 345px),460px);height:clamp(300px,calc(100dvh - 345px),460px);border-radius:18px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;cursor:pointer;margin-top:6px}
 .hold>div{position:absolute;inset:0;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px}
 .cover{background:repeating-linear-gradient(45deg,#231a1b 0 14px,#1b1415 14px 28px);border:2px dashed var(--line);font-weight:800;font-size:18px}
 .cover b{font:400 44px/1 Limelight,serif;color:var(--red);margin:10px 0 6px}
@@ -141,6 +141,32 @@ body[data-ph=vote] #sky{background:linear-gradient(#160204,#6e0d1a)}
 body.hostplays.inplay[data-ph=night] #panel,body.hostplays.inplay[data-ph=night] #cap,body.hostplays.inplay[data-ph=night] #sky{opacity:.15;transition:opacity 1s}
 #joined small{color:var(--mute)}
 .bh{font:400 20px/1.2 Limelight,serif;color:var(--red);margin:18px 0 4px}
+.narr{display:block}
+.narr .mo{display:none}.narr.m0 .mo0,.narr.m1 .mo1,.narr.m2 .mo2,.narr.m3 .mo3{display:inline}
+.narr .lids{transform:scaleY(.32);transform-box:fill-box;transform-origin:50% 0;transition:transform .07s}
+.narr.sly .lids{transform:scaleY(.5)}.narr.blink .lids{transform:scaleY(1)}
+.narr .brows{transform-box:fill-box;transition:transform .25s}.narr.brow-up .brows{transform:translateY(-4px)}.narr.sly .brows{transform:translateY(2px)}
+.narr .pupil{transform:translateX(var(--gx,0px));transition:transform .35s}
+.narr .nhead{transform-box:view-box;transform-origin:120px 180px;transition:transform .4s}
+.narr.talking .nhead{animation:nbob 1.15s ease-in-out infinite}
+@keyframes nbob{0%,100%{transform:rotate(0)}30%{transform:rotate(-1.8deg) translateY(-1px)}70%{transform:rotate(1.3deg)}}
+.narr .nbody{transform-box:view-box;transform-origin:120px 260px;animation:nbreath 4.5s ease-in-out infinite}
+@keyframes nbreath{50%{transform:scaleY(1.012)}}
+.narr .onair rect{fill:#3a2a2c;transition:fill .2s}.narr.talking .onair rect{fill:#d01b34}
+.narr .smoke{stroke-dasharray:14 10;opacity:.35;animation:nsmoke 3.2s linear infinite}
+@keyframes nsmoke{to{stroke-dashoffset:-48}}
+.narr .emb{animation:ember 1.8s ease-in-out infinite}
+.narr .ntint{fill:transparent;transition:fill 1.5s}
+body[data-ph=night] .narr .ntint{fill:rgba(30,40,110,.28)}body[data-ph=day] .narr .ntint{fill:rgba(255,150,80,.08)}body[data-ph=vote] .narr .ntint{fill:rgba(208,27,52,.22)}
+@media (prefers-reduced-motion:reduce){.narr.talking .nhead,.narr .nbody,.narr .smoke{animation:none}}
+
+.narrow{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;align-items:stretch;margin:0 0 10px}.narrow #cap{margin:0;display:flex;align-items:center}
+@media(max-width:559px){.narrow #cap{font-size:16px;line-height:1.3;padding:8px 12px}}
+.nfig svg,.nintro svg{width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
+@media(min-width:560px){.narrow{grid-template-columns:120px minmax(0,1fr)}}
+.nintro{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:center;margin:4px 0 18px}.nintro .lede{margin:0}.nintro b{display:block;font:400 22px/1.1 Limelight,serif;color:var(--red);margin-bottom:4px}
+.tvnarr{position:absolute;z-index:4;left:2vw;bottom:2vh;width:15vw}.tvnarr svg{width:100%;height:auto;border-radius:1.2vw;border:1px solid var(--line);box-shadow:0 1vw 3vw rgba(0,0,0,.7)}
+.tvnarr p{margin:.4vw 0 0;text-align:center;font:400 clamp(12px,1.1vw,20px)/1.2 Limelight,serif;color:#e6dccd;text-shadow:0 0 8px #000}
 .portrait{display:block;fill:#000;stroke:none}.portrait .emb{animation:ember 1.8s ease-in-out infinite}.deadp{filter:grayscale(1) brightness(.55)}
 .r-mafia h3{font-size:48px}
 .cast{display:grid;grid-template-columns:repeat(auto-fit,minmax(50px,1fr));gap:6px;margin:0 0 12px}.cast figure{margin:0;text-align:center}.cast .portrait{width:100%;height:auto;border-radius:10px}.cast figcaption{font-size:12px;color:var(--mute);margin-top:4px;line-height:1.2}
@@ -168,9 +194,9 @@ body.tv{overflow:hidden;background:#000}body.tv #sky{display:none}body.tv main{m
 .tvside h3{font:400 clamp(20px,2vw,34px)/1 Limelight,serif;color:var(--red);margin:0 0 .5vw}
 .tvside ul{list-style:none;margin:0;padding:0}.tvside li{font-size:clamp(16px,1.5vw,28px);padding:.3vw 0;border-top:1px solid var(--line)}.tvside li.dead{color:var(--mute);text-decoration:line-through}
 .tvside p{color:var(--mute);margin:.5vw 0 0;font-size:clamp(14px,1.1vw,20px)}
-.tvcap{position:absolute;left:50%;bottom:5vh;transform:translateX(-50%);z-index:3;width:min(78vw,1500px);text-align:center;font:400 clamp(20px,2.3vw,44px)/1.35 "Special Elite",monospace;background:rgba(24,19,20,.9);padding:1.1vw 2vw;border-radius:16px;border:1px solid var(--line);border-left:6px solid var(--red);box-shadow:0 10px 40px rgba(0,0,0,.6);transition:opacity .25s}
+.tvcap{position:absolute;left:19vw;right:4vw;bottom:5vh;z-index:3;text-align:center;font:400 clamp(20px,2.3vw,44px)/1.35 "Special Elite",monospace;background:rgba(24,19,20,.9);padding:1.1vw 2vw;border-radius:16px;border:1px solid var(--line);border-left:6px solid var(--red);box-shadow:0 10px 40px rgba(0,0,0,.6);transition:opacity .25s}
 .tvcap.fade{opacity:.2}
-.tvmid{position:absolute;z-index:2;left:4vw;right:26vw;top:25vh;bottom:22vh;display:flex;align-items:center}
+.tvmid{position:absolute;z-index:2;left:19vw;right:26vw;top:25vh;bottom:22vh;display:flex;align-items:center}
 .tvlobby{display:flex;gap:3.5vw;align-items:center;background:rgba(10,6,7,.78);border:1px solid var(--line);border-radius:24px;padding:2.2vw}
 .tvqr{flex:none;width:clamp(170px,20vw,400px);background:#fff;border-radius:16px;padding:.7vw}.tvqr svg{display:block;width:100%;height:auto}
 .tvcode{font:400 clamp(50px,7vw,140px)/1 Limelight,serif;color:var(--red);letter-spacing:.1em}
@@ -269,7 +295,7 @@ body.player .card>.hold{height:clamp(300px,calc(100vh - 220px),520px);height:cla
 <header id="sky"><svg id="skysvg" viewBox="0 0 400 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><h1>Mafia</h1></header>
 <main>
 <section id="setup">
-  <p class="lede">A narrated night of lies. This device is the narrator: it does all the talking, so turn the volume up and set it in the middle of the circle.</p>
+  <div class="nintro"><div id="nfigSetup"></div><div><b>Vinnie "The Voice"</b><p class="lede">Your narrator for a night of lies. This device is where Vinnie lives: he does all the talking, so turn the volume up.</p></div></div>
   <p class="netmsg" id="netMsg" hidden></p>
   <fieldset><legend>How you will play</legend>
     <div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))">
@@ -341,6 +367,7 @@ body.player .card>.hold{height:clamp(300px,calc(100vh - 220px),520px);height:cla
   <div class="tvclock" id="tvClock" hidden></div>
   <aside class="tvside" id="tvSide" hidden></aside>
   <div class="tvmid" id="tvMid"></div>
+  <div class="tvnarr"><div id="tvNarr"></div><p>Vinnie "The Voice"</p></div>
   <div class="tvcap" id="tvCap" hidden></div>
   <button id="tvStart" class="tvstart">Press here to turn on the sound</button>
   <p class="tvnet" id="tvNet" hidden></p>
@@ -355,7 +382,7 @@ body.player .card>.hold{height:clamp(300px,calc(100vh - 220px),520px);height:cla
     <button class="ghost" id="bMe">My role</button>
     <button class="ghost" id="bQuit">Quit</button>
   </div>
-  <p id="cap" aria-live="polite"></p>
+  <div class="narrow"><div class="nfig" id="nfig"></div><p id="cap" aria-live="polite"></p></div>
   <div id="panel"></div>
 </section>
 </main>
@@ -467,6 +494,90 @@ function portrait(role,{num=0,dead=false,cls=''}={}){
  return `<svg class="portrait ${cls}${dead?' deadp':''}" viewBox="0 0 200 240" role="img" aria-label="${esc(C.title)}"><defs><radialGradient id="${id}" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="${C.tint}"/><stop offset="1" stop-color="#0b0708"/></radialGradient><radialGradient id="${id}s" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="${rim}" stop-opacity=".45"/><stop offset="1" stop-color="${rim}" stop-opacity="0"/></radialGradient></defs><rect width="200" height="240" fill="url(#${id})"/><circle cx="100" cy="104" r="82" fill="url(#${id}s)"/>${art}${rimLine}${badge}<rect x="1" y="1" width="198" height="238" fill="none" stroke="${rim}" stroke-opacity=".5" stroke-width="2"/></svg>`;
 }
 const rosterRow=r=>`<li><span class="who ${r.alive?'':'dead'}">${r.role?portrait(r.role,{num:r.num,dead:!r.alive,cls:'mini'}):''}${esc(r.name)}</span><b class="${r.mafia?'m':''}">${esc(r.label)}</b></li>`;
+/* ---------- the narrator: Vinnie "The Voice", a 1940s radio storyteller at his microphone ---------- */
+let narrN=0;
+function narrSVG(cls=''){
+ const id='nv'+(++narrN);
+ return `<svg class="narr m0 ${cls}" viewBox="0 0 240 260" role="img" aria-label="Vinnie the Voice, your narrator">
+<defs>
+ <radialGradient id="${id}bg" cx="38%" cy="58%" r="75%"><stop offset="0" stop-color="#4a2a1c"/><stop offset=".55" stop-color="#1c1210"/><stop offset="1" stop-color="#0b0708"/></radialGradient>
+ <radialGradient id="${id}lamp" cx="20%" cy="95%" r="80%"><stop offset="0" stop-color="#ffd08a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd08a" stop-opacity="0"/></radialGradient>
+ <linearGradient id="${id}skin" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9a77c"/><stop offset=".55" stop-color="#b98260"/><stop offset="1" stop-color="#6e4632"/></linearGradient>
+ <linearGradient id="${id}coat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a3d33"/><stop offset="1" stop-color="#1e1814"/></linearGradient>
+ <linearGradient id="${id}chrome" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6b6e72"/><stop offset=".3" stop-color="#f1f3f4"/><stop offset=".55" stop-color="#a9aeb2"/><stop offset="1" stop-color="#3c3f42"/></linearGradient>
+ <linearGradient id="${id}hat" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3b322c"/><stop offset=".5" stop-color="#26201c"/><stop offset="1" stop-color="#120e0c"/></linearGradient>
+</defs>
+<rect width="240" height="260" fill="url(#${id}bg)"/>
+<g class="onair"><rect x="166" y="14" width="62" height="22" rx="5"/><text x="197" y="30" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="800" font-size="12" letter-spacing="1.5" fill="#f1e7d0">ON AIR</text></g>
+<g class="nbody">
+ <path d="M24 262C30 214 66 194 120 190C174 194 210 214 216 262Z" fill="url(#${id}coat)"/>
+ <path d="M120 196L102 196L112 262L128 262L138 196Z" fill="#e8dccb"/>
+ <path d="M118 200L124 200L128 214L121 248L114 214Z" fill="#7c0c1c"/><path d="M116 199h10l-2 6h-6z" fill="#5a0812"/>
+ <path d="M120 194L80 182L68 218L104 248L112 208Z" fill="#5a4a3e"/><path d="M120 194L160 182L172 218L136 248L128 208Z" fill="#3a2f27"/>
+ <path d="M80 182L68 218" stroke="#7a6656" stroke-width="1.5"/><circle cx="150" cy="226" r="2.5" fill="#1c1612"/><circle cx="150" cy="242" r="2.5" fill="#1c1612"/>
+ <path d="M150 214l6-2l2 5l-6 2z" fill="#e2b04a"/>
+</g>
+<g class="nhead">
+ <rect x="104" y="156" width="32" height="40" fill="#8a5a40"/><path d="M104 176Q120 186 136 176v12H104z" fill="#5e3c2c"/>
+ <ellipse cx="85" cy="128" rx="7" ry="11" fill="#b98260"/><ellipse cx="155" cy="128" rx="7" ry="11" fill="#7a4e38"/>
+ <path d="M86 118C86 94 100 82 120 82C140 82 154 94 154 118C154 146 142 170 120 174C98 170 86 146 86 118Z" fill="url(#${id}skin)"/>
+ <path d="M92 150C98 164 108 172 120 174C132 172 142 164 148 150C140 160 130 166 120 166C110 166 100 160 92 150Z" fill="#3a2a20" opacity=".28"/>
+ <path d="M88 104C86 96 88 90 92 86L94 112Z" fill="#2a2522"/><path d="M152 104C154 96 152 90 148 86L146 112Z" fill="#2a2522"/>
+ <path d="M86 104C92 98 96 92 100 84L88 90Z" fill="#6b6b6b" opacity=".5"/>
+ <path d="M99 134l6 9" stroke="#e8c4a2" stroke-width="1.6" opacity=".7" stroke-linecap="round"/>
+ <path d="M120 116L115 137Q120 142 126 138" fill="none" stroke="#7a4e38" stroke-width="2.2" stroke-linecap="round"/><path d="M121 118L118 134" stroke="#f0c9a2" stroke-width="1.5" opacity=".6"/>
+ <g class="eyes"><ellipse cx="105" cy="117" rx="7" ry="4.6" fill="#f3ead8"/><ellipse cx="135" cy="117" rx="7" ry="4.6" fill="#e0d4bf"/><circle class="pupil" cx="106" cy="117.5" r="2.9" fill="#1a1310"/><circle class="pupil" cx="136" cy="117.5" r="2.9" fill="#1a1310"/><circle cx="107" cy="116.4" r=".9" fill="#fff"/><circle cx="137" cy="116.4" r=".9" fill="#fff"/></g>
+ <g class="lids"><path d="M97 112.4Q105 108 113 112.4V122H97Z" fill="#c08a64"/><path d="M127 112.4Q135 108 143 112.4V122H127Z" fill="#9a6a4c"/></g>
+ <path d="M96 112.6Q105 109 114 113" stroke="#5e3c2c" stroke-width="1.3" fill="none"/><path d="M126 113Q135 109 144 112.6" stroke="#5e3c2c" stroke-width="1.3" fill="none"/>
+ <g class="brows"><path d="M94 106Q104 99 115 104L114 107Q104 103 95 109Z" fill="#241e1a"/><path d="M146 106Q136 99 125 104L126 107Q136 103 145 109Z" fill="#241e1a"/></g>
+ <path d="M104 146Q112 141 120 144Q128 141 136 146Q128 144.5 120 146.4Q112 144.5 104 146Z" fill="#241e1a"/>
+ <g class="mouth">
+  <path class="mo mo0" d="M109 154Q120 157 131 154" stroke="#5a2a22" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  <g class="mo mo1"><ellipse cx="120" cy="154.5" rx="8.5" ry="3.4" fill="#3a1210"/><path d="M112 153h16" stroke="#e8dccb" stroke-width="1.4" opacity=".8"/></g>
+  <g class="mo mo2"><path d="M107 151Q120 148 133 151Q131 166 120 167Q109 166 107 151Z" fill="#3a1210"/><path d="M109 151.4Q120 149.5 131 151.4L130 154.6Q120 153 110 154.6Z" fill="#efe6d8"/><ellipse cx="120" cy="163" rx="6.5" ry="3" fill="#a0423a"/></g>
+  <g class="mo mo3"><ellipse cx="120" cy="156" rx="6.4" ry="7.6" fill="#3a1210"/><ellipse cx="120" cy="160.5" rx="4" ry="2.4" fill="#a0423a"/></g>
+ </g>
+ <path d="M80 98Q120 116 168 92Q160 104 120 108Q86 108 80 98Z" fill="#000" opacity=".28"/>
+ <g transform="rotate(-7 120 92)">
+  <ellipse cx="120" cy="94" rx="62" ry="11" fill="url(#${id}hat)"/>
+  <path d="M84 94C84 64 98 50 120 50C142 50 156 64 156 94Z" fill="url(#${id}hat)"/>
+  <path d="M104 54Q120 64 136 54" stroke="#120e0c" stroke-width="3" fill="none"/>
+  <path d="M84 82Q120 88 156 82L156 93Q120 99 84 93Z" fill="#7c0c1c"/>
+  <path d="M60 96Q120 112 180 94" stroke="#6b5a4c" stroke-width="1.2" fill="none" opacity=".7"/>
+  <path d="M90 66Q96 56 106 54" stroke="#5a4c42" stroke-width="2" fill="none" opacity=".7"/>
+ </g>
+</g>
+<g class="mic">
+ <rect x="56" y="230" width="12" height="34" fill="#1c1a18"/><rect x="40" y="226" width="44" height="8" rx="3" fill="#2a2724"/>
+ <rect x="38" y="160" width="48" height="74" rx="24" fill="url(#${id}chrome)"/>
+ <g stroke="#3c3f42" stroke-width="1.6" opacity=".75">${[172,180,188,206,214,222].map(y=>`<path d="M44 ${y}h36"/>`).join('')}</g>
+ <rect x="38" y="194" width="48" height="8" fill="#2a2724"/><rect x="38" y="195" width="48" height="2" fill="#e2b04a" opacity=".8"/>
+ <path d="M46 166Q50 162 56 164" stroke="#fff" stroke-width="3" opacity=".8" fill="none" stroke-linecap="round"/>
+</g>
+<g class="ashtray"><ellipse cx="200" cy="250" rx="22" ry="6" fill="#2a2724"/><ellipse cx="200" cy="248" rx="18" ry="4" fill="#120e0c"/><path d="M186 246l24-6" stroke="#e8dccb" stroke-width="3" stroke-linecap="round"/><circle cx="210" cy="240" r="2.2" fill="#ff5a2a" class="emb"/>
+ <path class="smoke" d="M211 236c-5-8 4-12-1-20s5-12 0-22s4-14 2-24" stroke="#d6cfe0" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>
+<rect class="nlight" width="240" height="260" fill="url(#${id}lamp)"/>
+<rect class="ntint" width="240" height="260"/>
+</svg>`;
+}
+/* lip-sync: an estimated reading of the text, re-synced by word boundary events when the voice provides them */
+const NA={text:'',pos:0,cps:14,last:0,on:false,shape:'m0',hold:0,raf:0};
+const naEls=()=>document.querySelectorAll('svg.narr');
+const naSet=(c,on)=>naEls().forEach(e=>e.classList.toggle(c,on));
+function naShape(sh){if(NA.shape===sh)return;NA.shape=sh;naEls().forEach(e=>{e.classList.remove('m0','m1','m2','m3');e.classList.add(sh)})}
+function naStart(text,rate){NA.text=String(text||' ');NA.pos=0;NA.cps=14.5*(rate||1);NA.last=performance.now();NA.hold=0;NA.on=true;naSet('talking',true);naSet('brow-up',/[?!]["']?\s*$/.test(NA.text));naSet('sly',/mafia|secret|kill|victim|lie/i.test(NA.text));cancelAnimationFrame(NA.raf);NA.raf=requestAnimationFrame(naTick)}
+function naSync(i){if(NA.on&&i>=0)NA.pos=i}
+function naStop(){NA.on=false;cancelAnimationFrame(NA.raf);naShape('m0');naSet('talking',false);naSet('brow-up',false);naSet('sly',false)}
+function naTick(t){
+ if(!NA.on)return;const dt=Math.min(.1,(t-NA.last)/1000);NA.last=t;NA.pos+=dt*NA.cps;NA.hold-=dt*1000;
+ if(NA.hold<=0){const L=NA.text.length,ch=(NA.text[Math.floor(NA.pos)%L]||' ').toLowerCase();
+  const sh=/[aeiy]/.test(ch)?(rnd()<.25?'m1':'m2'):/[ouw]/.test(ch)?'m3':/[mbp]/.test(ch)?'m0':/[.,;:!?]/.test(ch)?'m0':/\s/.test(ch)?(rnd()<.5?'m0':'m1'):'m1';
+  naShape(sh);NA.hold=65+rnd()*45}
+ NA.raf=requestAnimationFrame(naTick);
+}
+(function blinkLoop(){setTimeout(()=>{naSet('blink',true);setTimeout(()=>{naSet('blink',false);if(rnd()<.2){setTimeout(()=>{naSet('blink',true);setTimeout(()=>naSet('blink',false),120)},160)}},130);blinkLoop()},2200+rnd()*4200)})();
+(function glanceLoop(){setTimeout(()=>{const dx=(rnd()-.5)*3.2;naEls().forEach(e=>e.style.setProperty('--gx',dx.toFixed(2)+'px'));glanceLoop()},1800+rnd()*3500)})();
+
 const castOrder=()=>['mafia',...(S.doctor?['doctor']:[]),...(S.sheriff?['sheriff']:[]),...(S.jester?['jester']:[]),'townsperson'];
 function castStrip(){return `<div class="cast">${castOrder().map(r=>`<figure>${portrait(r)}<figcaption>${esc(CAST[r].title)}</figcaption></figure>`).join('')}</div>`}
 
@@ -544,15 +655,16 @@ function speakOne(text,o){
   const u=new SpeechSynthesisUtterance(text),v=voices.find(v=>v.voiceURI===S.voice);
   if(v){u.voice=v;u.lang=v.lang}
   u.rate=Math.min(1.4,(o.rate||1)*S.rate);u.pitch=S.pitch;u.volume=1;
-  let done=false;const fin=()=>{if(done)return;done=true;clearTimeout(to);res()};
+  let done=false;const fin=()=>{if(done)return;done=true;clearTimeout(to);naStop();res()};
   const to=setTimeout(fin,3000+text.length*90/u.rate);
-  u.onend=fin;u.onerror=fin;synth.speak(u);
+  u.onstart=()=>{NA.pos=0;NA.last=performance.now()};u.onboundary=e=>naSync(e.charIndex);
+  u.onend=fin;u.onerror=fin;naStart(text,u.rate);synth.speak(u);
  });
 }
 async function say(text,o={}){
  const id=RID;cap(text);
  if(S.speak&&tvAudio())return tvSay(text,o).then(()=>guard(id));
- if(!S.speak||!synth)return sleep(Math.max(1600,text.split(' ').length*360));
+ if(!S.speak||!synth){naStart(text,1);return sleep(Math.max(1600,text.split(' ').length*360)).finally(naStop)}
  skipLine=false;duck(true);
  /* one sentence per utterance: engines phrase short lines more naturally, and a breath between sentences sounds human */
  const parts=(text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[text]).map(p=>p.trim()).filter(Boolean);
@@ -841,7 +953,7 @@ async function rules(){
  bg(waitFor().then(v=>{if(v==='setup'){stopGame();return}if(v==='read')showRules();skipped=true;skipLine=true;if(synth)synth.cancel()}));
  const has=r=>G.players.some(p=>p.role===r);
  const L=[
-  `Good evening. I am your narrator, and tonight, the town of ${FL().town} has a problem.`,
+  `Good evening. The name is Vinnie. Vinnie, the Voice. I will be your narrator, and tonight, the town of ${FL().town} has a problem.`,
   phone('Here is how this works. In a moment, each of you gets a secret role on this phone.','Here is how this works. In a moment, a secret role appears on your phone.'),
   {r:'mafia',t:`${NUM[G.k-1].replace(/^./,c=>c.toUpperCase())} of you will be Mafia. Each Mafia member gets a secret number.`},
   phone('At night, everyone closes their eyes. I wake each Mafia member alone, by number, to pick a victim on the phone.','At night, everyone closes their eyes. I wake each Mafia member alone, by number, to pick a victim on their phone.'),
@@ -1198,7 +1310,7 @@ const tvAudio=()=>S.mode==='multi'&&S.tvAudio&&[...NET.tvs.values()].some(t=>t.l
 /* sound effects go to the TV when it carries the audio */
 function R(f,a){if(!TVMODE&&tvAudio()){tvSend({type:'sfx',f,a});return true}return false}
 let tvSayN=0;const tvSaid=new Map();
-function tvSay(text,o){const id=++tvSayN;tvSend({type:'say',id,text,rate:o.rate||1});return Promise.race([new Promise(r=>tvSaid.set(id,r)),new Promise(r=>setTimeout(r,4000+text.length*110))]).then(()=>tvSaid.delete(id))}
+function tvSay(text,o){const id=++tvSayN;tvSend({type:'say',id,text,rate:o.rate||1});naStart(text,o.rate||1);return Promise.race([new Promise(r=>tvSaid.set(id,r)),new Promise(r=>setTimeout(r,4000+text.length*110))]).then(()=>{tvSaid.delete(id);naStop()})}
 function onTvMsg(cid,d){
  const t=NET.tvs.get(cid);if(!t)return;
  if(d.type==='tvready'){t.audio=!!d.audio;renderLobby()}
@@ -1217,9 +1329,9 @@ function initTV(){
  document.body.classList.add('tv');$('#setup').hidden=true;$('#play').hidden=true;$('#tv').hidden=false;
  const code=String(QS.get('tv')).toUpperCase().replace(/[^A-Z]/g,'').slice(0,6);
  let CID=QS.get('cid');if(!CID){try{CID=localStorage.getItem('mafia-tv')}catch(e){}if(!CID){CID='tv'+Math.floor(rnd()*1e12).toString(36);try{localStorage.setItem('mafia-tv',CID)}catch(e){}}}
- let audioOn=false,wl=null,last=null;
+ let audioOn=false,wl=null,last=null,lastSay=0,mouthT=null;
  S.speak=true;
- $('#tvScene').innerHTML=SCENE;
+ $('#tvScene').innerHTML=SCENE;$('#tvNarr').innerHTML=narrSVG();
  const net=t=>{$('#tvNet').textContent=t;$('#tvNet').hidden=!t};net('Connecting to the game…');
  const wake=()=>{try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>wl=l).catch(()=>{})}catch(e){}};
  const L=clientLink(code,CID,{onMsg,onOpen:()=>L.send({type:'hello',cid:CID,tv:true,audio:audioOn}),net,wake});
@@ -1227,7 +1339,7 @@ function initTV(){
  setTimeout(()=>{try{$('#tvStart').focus()}catch(e){}},300);
  const SFX={thunder,sting,boom,bell,gong,tick,howl,drumroll,jingle,setHeart,stopHeart,mood};
  async function speak(d){
-  if(!audioOn||!synth){await new Promise(r=>setTimeout(r,Math.max(1200,d.text.split(' ').length*330)));return}
+  if(!audioOn||!synth){naStart(d.text,1);await new Promise(r=>setTimeout(r,Math.max(1200,d.text.split(' ').length*330)));naStop();return}
   skipLine=false;duck(true);
   const parts=(d.text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[d.text]).map(p=>p.trim()).filter(Boolean);
   try{for(let i=0;i<parts.length;i++){if(skipLine)break;await speakOne(parts[i],{rate:d.rate});if(i<parts.length-1&&!skipLine)await new Promise(r=>setTimeout(r,180+rnd()*160))}}finally{duck(false)}
@@ -1237,14 +1349,16 @@ function initTV(){
   if(m.type==='tv'){last=m.s;render(m.s)}
   else if(m.type==='fx')playFx(m.fx,null);
   else if(m.type==='sfx'&&audioOn&&SFX[m.f]){try{SFX[m.f](...(m.a||[]))}catch(e){}}
-  else if(m.type==='say')speak(m).then(()=>L.send({type:'said',cid:CID,id:m.id}));
+  else if(m.type==='say'){lastSay=Date.now();speak(m).then(()=>L.send({type:'said',cid:CID,id:m.id}))}
   else if(m.type==='hush'){skipLine=true;if(synth)synth.cancel()}
  }
  function render(s){
   document.body.dataset.ph=s.end?(s.end.w==='mafia'?'night':'day'):s.ph||'';document.body.classList.toggle('ended',!!s.end);
   $('#tvTitle').textContent=s.end?s.end.title:s.lobby?s.town:s.title||s.town;
   $('#tvSub').textContent=s.end?s.end.sub:s.lobby?'Grab your phone and join the game.':s.sub||'';
-  const capEl=$('#tvCap');if(capEl.textContent!==s.cap){capEl.classList.add('fade');setTimeout(()=>{capEl.textContent=s.cap||'';capEl.classList.remove('fade');capEl.hidden=!s.cap},150)}
+  const capEl=$('#tvCap');if(capEl.textContent!==s.cap){
+   /* the voice is on the narrator device: move Vinnie's mouth along with the subtitles */
+   if(s.cap&&Date.now()-lastSay>600){clearTimeout(mouthT);naStart(s.cap,1);mouthT=setTimeout(()=>{if(Date.now()-lastSay>600)naStop()},Math.max(1200,s.cap.length*68))}capEl.classList.add('fade');setTimeout(()=>{capEl.textContent=s.cap||'';capEl.classList.remove('fade');capEl.hidden=!s.cap},150)}
   const ck=$('#tvClock');ck.hidden=!s.timer;if(s.timer){ck.textContent=Math.floor(s.timer.left/60)+':'+String(s.timer.left%60).padStart(2,'0');ck.classList.toggle('hot',s.timer.left<=10)}
   $('#tvSide').hidden=!s.players||!!s.end;
   if(s.players)$('#tvSide').innerHTML=`<h3>Suspects</h3><ul>${s.players.map(p=>`<li class="${p.alive?'':'dead'}">${esc(p.name)}</li>`).join('')}</ul><p>${s.players.filter(p=>p.alive).length} still standing</p>`;
@@ -1371,7 +1485,7 @@ $('#mins').onchange=e=>{S.mins=+e.target.value;save()};
 $('#vol').oninput=e=>{S.vol=+e.target.value;if(A.ctx)A.master.gain.value=S.vol;save()};
 $('#voice').onchange=e=>{S.voice=e.target.value;save()};
 document.querySelectorAll('[name=fl]').forEach(r=>r.onchange=()=>{S.flavor=r.value;save()});
-$('#test').onclick=()=>{initAudio();if(synth)synth.cancel();thunder();bg(say(`Good evening. I will be your narrator tonight in ${FL().town}. Try not to die.`))};
+$('#test').onclick=()=>{initAudio();if(synth)synth.cancel();thunder();bg(say(`Good evening. The name is Vinnie. Vinnie, the Voice. I will be your narrator tonight in ${FL().town}. Try not to die.`))};
 $('#go').onclick=start;
 $('#hpHide').onclick=()=>{hpManual=false;$('#hpDlg').hidden=true};
 $('#jcf').addEventListener('submit',e=>{e.preventDefault();const c=$('#jcode').value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length>=4)location.href=location.pathname+'?g='+c+(BC?'&net=bc':'')});
@@ -1382,7 +1496,7 @@ $('#hostAns').oninput=e=>{S.hostAns=e.target.value;save();setHostPlayer()};
 $('#joined').addEventListener('click',e=>{const b=e.target.closest('[data-kick]');if(!b)return;const cid=b.dataset.kick;if(cid===HOSTCID){S.hostPlay=false;save();setHostPlayer();renderLobby();renderSetup();return}sendTo(cid,{type:'view',v:{t:'kicked'}});NET.clients.delete(cid);renderLobby();renderSetup()});
 $('#readRules').onclick=showRules;$('#bRules').onclick=showRules;$('#rulesClose').onclick=()=>{$('#rulesDlg').hidden=true};
 try{if('serviceWorker' in navigator&&!BC&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
-if(TVMODE)initTV();else if(PLAYER)initPlayer();else{setHostPlayer();renderSetup();if(S.mode==='multi')openLobby()}
+if(TVMODE)initTV();else if(PLAYER)initPlayer();else{$('#nfig').innerHTML=narrSVG();$('#nfigSetup').innerHTML=narrSVG();setHostPlayer();renderSetup();if(S.mode==='multi')openLobby()}
 }
 </script>
 </body>
