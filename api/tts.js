@@ -1,11 +1,11 @@
-// Vinnie's studio voice: GET /api/tts?t=<one sentence>  ->  mp3
+// Vinnie's studio voice: GET /api/tts?t=<one whole line>&s=<style>  ->  mp3
 // Every sentence is made once, then served from Vercel's edge cache and our own database forever after,
 // so repeated lines (rules, night calls) cost nothing. New lines are capped per device and per day.
 import { createHash } from 'node:crypto';
 import { r, configured } from './_store.js';
 import SCRIPT from './_script.js';
 import { accentify } from './_accent.js';
-const FIXED = new Set(SCRIPT);
+const FIXED = new Set(SCRIPT.map(x => x[0]));
 
 const KEY = () => process.env.OPENAI_API_KEY || process.env.openai_api_key || '';
 const DAILY_CHARS = 60000;   // about an hour of new speech a day, a hard ceiling on cost
@@ -14,41 +14,15 @@ const DIRECTION = `Voice: Vinnie, the narrator of a 1940s radio crime show. Low,
 Tone: wry and conspiratorial, a little menacing but always playful, like he knows a secret and is enjoying it.
 Pacing: measured and theatrical, with small dramatic pauses before names and reveals. Never rushed.
 Delivery: an old-time radio announcer leaning into the microphone.`;
-const WISEGUY = `Voice: Vinnie, an Italian-American mob narrator from 1950s New York. A thick Italian-American accent: dropped endings, warm rolling vowels, Brooklyn and Little Italy.
-Tone: a charming wiseguy telling a story at the back table of a restaurant. Friendly on the surface, dangerous underneath, enjoying every secret.
-Pacing: unhurried and theatrical, with dramatic pauses before names and reveals.
-Delivery: low and gravelly, like he is leaning across the table toward you.`;
-const DON = `Voice: Vinnie as an old Sicilian-born mob boss in 1940s New York. A very thick Italian accent, heavy and unmistakable: rolled r's, vowels added to word endings, Italian music in every sentence.
-Texture: hoarse, raspy and breathy, as if his throat is full of gravel and cigar smoke. Soft-spoken, never loud. He never needs to raise his voice.
-Tone: calm, paternal, quietly menacing. Every word is a favor you will be asked to repay someday.
-Pacing: slow and deliberate, with long, heavy pauses before names and important words.`;
-const DON2 = `Voice: an elderly Sicilian Mafia don, speaking in a hushed, breathy, raspy near-whisper. His voice is worn out and gravelly, full of vocal fry, as if he has smoked cigars for fifty years and his throat was injured long ago.
-Accent: a very thick Sicilian Italian accent, heavy and unmistakable, rolled r's, vowels added to word endings.
-Delivery: barely above a whisper, close to the microphone. Slow and mumbled, jaw relaxed as if his cheeks are full. Long, heavy pauses before names and important words. Never loud, never theatrical, never cheerful.
-Tone: calm, paternal, quietly dangerous. He is doing you a favor by speaking at all.`;
-// audition takes of the whispered Don on several base voices, for /voice.html
-const TEST_VOICES = ['onyx', 'ash', 'ballad', 'verse', 'echo', 'cedar'];
-// voice styles: players pick one in the app's settings; each style's lines are made and kept separately
-const STYLES = { noir: ['onyx', DIRECTION], wiseguy: ['onyx', WISEGUY], wiseguy2: ['ash', DON] };
-TEST_VOICES.forEach(v => { STYLES['t_' + v] = [v, DON2]; });
-// round two: four Italian-American characters, each reading "accent spelling" with Italian sprinkled in
-// round three: smoother, faster, heavier accent
-const SICILIAN3 = `Voice: Vinnie, an old Sicilian mob boss. Italian is his first language and he speaks English with a heavy, unmistakable Sicilian accent on every word: rolled r's, open Italian vowels, consonants softened, the melody of Italian in each phrase.
-Texture: deep, husky and raspy, a smoker's voice with gravel in it, but smooth and relaxed, never strained.
-Pacing: brisk and flowing, a natural conversational speed. Phrases run together smoothly like one continuous thought. Only a short beat before a name. No long pauses, no slow drawl.
-Tone: confident, warm on the surface, quietly menacing. Read the words exactly as spelled.`;
-const CHICAGO3 = `Voice: Vinnie, a 1920s Chicago gangster born in Little Italy. A strong Italian-American accent on every word, the way the old-timers talked: Italian vowels, dropped endings, a rough Chicago edge.
-Texture: deep and gravelly, like a speakeasy at two in the morning, but smooth, never strained.
-Pacing: quick and snappy, rapid-fire like an old gangster picture, phrases flowing into each other. Only a short beat before a name.
-Tone: tough, sly, enjoying himself. Read the words exactly as spelled.`;
-const CHICAGO4 = `Voice: Vinnie, a 1920s Chicago gangster born in Little Italy. A strong Italian-American accent: Italian vowels, a rough Chicago edge, talking like a real guy, not reading.
+// Vinnie: a fast-talking 1920s Chicago wiseguy. Game calls are rapid-fire; the big stories (rules, finale, news) a touch slower.
+const VIN_STORY = `Voice: Vinnie, a 1920s Chicago gangster born in Little Italy. A strong Italian-American accent: Italian vowels, a rough Chicago edge, talking like a real guy, not reading.
 Texture: deep and gravelly, smooth and relaxed, never strained.
 Pacing: fast. Rapid-fire, like an old gangster picture. Words tumble out quickly and phrases run straight into each other. Only the briefest beat before a name. Never slow, never drawn out.
 Tone: tough, sly, having a great time.`;
-const CHICAGO5 = CHICAGO4.replace('Pacing: fast.', 'Pacing: very fast, almost a patter, like a fast-talking bookie.');
-STYLES.a_chicago3 = ['onyx', CHICAGO4, 1]; STYLES.a_chicago4 = ['onyx', CHICAGO5, 1];
-Object.assign(STYLES, { a_sicilian: ['onyx', SICILIAN3, 1], a_sicilian2: ['ash', SICILIAN3, 1], a_chicago: ['verse', CHICAGO3, 1], a_chicago2: ['onyx', CHICAGO3, 1] });
-const STYLE = 'noir';
+const VIN_QUICK = VIN_STORY.replace('Pacing: fast.', 'Pacing: very fast, almost a patter, like a fast-talking bookie.');
+// styles: [base voice, direction, use accent spelling]
+const STYLES = { noir: ['onyx', DIRECTION], vin: ['onyx', VIN_QUICK, 1], vin_story: ['onyx', VIN_STORY, 1] };
+const STYLE = 'vin';
 const pickStyle = s => STYLES[s] ? s : STYLE;
 
 export default async function handler(req, res) {
@@ -97,11 +71,11 @@ async function keep(id, text, buf) {
 // record the standard script ahead of time, a batch per call: /api/tts?warm=<start>&s=<style>
 async function warm(res, from, sty) {
   if (!configured()) return json(res, 503, { error: 'Not set up.' });
-  const batch = SCRIPT.slice(from, from + 40), out = { style: sty, from, total: SCRIPT.length, made: 0, had: 0, failed: [] };
-  await Promise.all(batch.map(async text => {
-    const id = idOf(text, sty);
+  const batch = SCRIPT.slice(from, from + 40), out = { from, total: SCRIPT.length, made: 0, had: 0, failed: [] };
+  await Promise.all(batch.map(async ([text, pace]) => {
+    const st = sty === 'noir' ? 'noir' : pace === 'story' ? 'vin_story' : 'vin', id = idOf(text, st);
     if (await r('EXISTS', 'mn:tts:' + id)) { await r('PERSIST', 'mn:tts:' + id); out.had++; return; }
-    try { await keep(id, text, await make(text, sty)); out.made++; } catch (e) { out.failed.push(e.message.slice(0, 80)); }
+    try { await keep(id, text, await make(text, st)); out.made++; } catch (e) { out.failed.push(e.message.slice(0, 80)); }
   }));
   out.next = from + batch.length < SCRIPT.length ? from + batch.length : null;
   return json(res, 200, out);

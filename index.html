@@ -532,6 +532,7 @@ try{Object.assign(S,JSON.parse(localStorage.getItem('mafia-night')||'{}'))}catch
 if((S.v||0)<2){S.v=2;S.voice='';S.rate=1;S.pitch=1;S.mafia=0;if(S.sheriff===undefined)S.sheriff=true}
 if((S.v||0)<3){S.v=3;S.chaos=false}
 if((S.v||0)<4){S.v=4;S.edition='clues'}
+if((S.v||0)<5){S.v=5;S.vstyle='vinnie'}
 S.reveal=false;
 const save=()=>{try{localStorage.setItem('mafia-night',JSON.stringify(S))}catch(e){}};
 
@@ -862,15 +863,18 @@ const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAAC
 function voiceEl(){if(!VOICE.el){VOICE.el=new Audio();VOICE.el.preload='auto';VOICE.el.setAttribute('playsinline','')}return VOICE.el}
 function unlockVoice(){try{const e=voiceEl();if(!e.src||e.src===SILENT){e.src=SILENT;e.play().catch(()=>{})}}catch(x){}}
 document.addEventListener('pointerdown',()=>{if(VOICE.on)unlockVoice()},{once:false,passive:true});
-const VSTYLES=[['noir','Radio noir','A gravelly 1940s radio announcer'],['wiseguy','Wiseguy','Italian-American mob narrator, deep'],['wiseguy2','The Don','raspy old Sicilian boss, very thick accent']];
-const vstyle=()=>VSTYLES.some(v=>v[0]===S.vstyle)?S.vstyle:'noir';
+const VSTYLES=[['vinnie','Vinnie','a fast-talking 1920s Chicago wiseguy'],['noir','Radio noir','a gravelly 1940s radio announcer']];
+const vstyle=()=>VSTYLES.some(v=>v[0]===S.vstyle)?S.vstyle:'vinnie';
+/* Vinnie tells the big stories (the rules, the finale, the news) a touch slower than the quick game calls */
+let PACE='quick';
+const voiceKey=sty=>sty==='vinnie'?(PACE==='story'?'vin_story':'vin'):sty;
 function ttsGet(text,sty){
  text=String(text).replace(/\s+/g,' ').trim();if(!text)return Promise.resolve(null);
- sty=sty||VOICE.tvStyle||vstyle();const key=sty+'|'+text;
+ sty=sty||VOICE.tvStyle||vstyle();const key=voiceKey(sty)+'|'+text;
  if(VOICE.cache.has(key))return VOICE.cache.get(key);
  const p=(async()=>{
   const ac=new AbortController(),t=setTimeout(()=>ac.abort(),9000);
-  try{const res=await fetch('/api/tts?s='+sty+'&t='+encodeURIComponent(text),{signal:ac.signal});if(!res.ok)throw new Error(res.status);
+  try{const res=await fetch('/api/tts?s='+voiceKey(sty)+'&t='+encodeURIComponent(text),{signal:ac.signal});if(!res.ok)throw new Error(res.status);
    const ab=await res.arrayBuffer(),url=URL.createObjectURL(new Blob([ab],{type:'audio/mpeg'}));
    /* a loudness envelope, 30 ms per step, so the mouth can follow the real audio */
    let env=null;try{initAudio();const buf=await new Promise((ok,no)=>A.ctx.decodeAudioData(ab.slice(0),ok,no)),ch=buf.getChannelData(0),step=Math.floor(buf.sampleRate*.03);env=[];
@@ -890,6 +894,8 @@ function playBuf(clip,text){
   const fin=()=>{if(done)return;done=true;cancelAnimationFrame(raf);clearInterval(sk);clearTimeout(to);el.onended=el.onerror=null;naStop();res()};
   const sk=setInterval(()=>{if(skipLine){el.pause();fin()}},120),to=setTimeout(fin,30000);
   el.onended=fin;el.onerror=fin;el.volume=Math.min(1,Math.max(.2,S.vol));el.src=clip.url;
+  /* Vinnie plays a touch slower with the pitch let down, which gives him extra gravel */
+  const deep=(VOICE.tvStyle||vstyle())==='vinnie';el.preservesPitch=el.webkitPreservesPitch=el.mozPreservesPitch=!deep;el.playbackRate=deep?.95:1;
   el.play().then(()=>{raf=requestAnimationFrame(tick)}).catch(()=>{VOICE.down=Date.now()+60000;done=true;clearInterval(sk);clearTimeout(to);naStop();speakOne(text,{}).then(res)});
  });
 }
@@ -915,7 +921,9 @@ async function say(text,o={}){
  if(!S.speak||(!synth&&!studio())){naStart(text,1);return sleep(Math.max(1600,text.split(' ').length*360)).finally(naStop)}
  skipLine=false;duck(true);
  /* one sentence per utterance: engines phrase short lines more naturally, and a breath between sentences sounds human */
- const parts=(text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[text]).map(p=>p.trim()).filter(Boolean);ttsPrefetch(parts);
+ /* the studio voice records each whole line in one take, so it flows; the built-in voice goes sentence by sentence */
+ if(studio()){const b=await ttsGet(text);if(b&&!skipLine&&id===RID){try{await playBuf(b,text)}finally{duck(false)}return guard(id)}if(skipLine||id!==RID){duck(false);return guard(id)}}
+ const parts=(text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[text]).map(p=>p.trim()).filter(Boolean);
  try{for(let i=0;i<parts.length;i++){if(skipLine||id!==RID)break;await speakOne(parts[i],o);if(i<parts.length-1&&!skipLine)await new Promise(r=>setTimeout(r,180+rnd()*160))}}
  finally{duck(false)}
  guard(id);
@@ -1222,7 +1230,8 @@ function dealSpecials(n,k){
 function win(){const a=alive(),m=a.filter(p=>p.role==='mafia').length;if(m===0)return 'town';if(m>=a.length-m)return 'mafia';return null}
 
 /* spoken rules briefing, tailored to the roles in play; one tap skips it for groups who know the game */
-async function rules(){
+async function rules(){PACE='story';try{return await rules0()}finally{PACE='quick'}}
+async function rules0(){
  let skipped=false;
  tvSet({title:'How it works',sub:'Listen to the narrator.'});
  const rulesPanel=r=>panel(`<div class="card flush">${r?`<div class="castbig">${portrait(r,{num:0})}<div><p class="sub" style="margin:0">Meet the cast</p><h2>${esc(CAST[r].title)}</h2><p>${esc(CAST[r].line)}</p></div></div>`:scene('','How it works','Listen to the narrator. Already know the rules? Skip ahead.')}<div class="pad"><button class="big" data-v="skip">Skip the rules</button><div class="row" style="margin-top:10px"><button class="ghost" data-v="read">Read them instead</button><button class="ghost" data-v="setup">Back to setup</button></div></div></div>`);
@@ -1527,7 +1536,8 @@ async function pardonStep(p){
  await say(`${cl.name} claims to be the Mayor. ${cl.name} is lying! The pardon fails. Remember that.`);
  return null;
 }
-async function finale(w){
+async function finale(w){PACE='story';try{return await finale0(w)}finally{PACE='quick'}}
+async function finale0(w){
  mood(null);stopHeart();document.body.dataset.ph=w==='mafia'?'night':'day';
  const town=FL().town,maf=G.mafia.map(p=>p.name),nm=i=>esc(G.players[i].name);
  const PN=i=>G.players[i]?G.players[i].name:'?';
@@ -1742,7 +1752,7 @@ const tvAudio=()=>S.mode==='multi'&&S.tvAudio&&[...NET.tvs.values()].some(t=>t.l
 /* sound effects go to the TV when it carries the audio */
 function R(f,a){if(!TVMODE&&tvAudio()){tvSend({type:'sfx',f,a});return true}return false}
 let tvSayN=0;const tvSaid=new Map();
-function tvSay(text,o){const id=++tvSayN;tvSend({type:'say',id,text,rate:o.rate||1,style:vstyle()});naStart(text,o.rate||1);return Promise.race([new Promise(r=>tvSaid.set(id,r)),new Promise(r=>setTimeout(r,4000+text.length*110))]).then(()=>{tvSaid.delete(id);naStop()})}
+function tvSay(text,o){const id=++tvSayN;tvSend({type:'say',id,text,rate:o.rate||1,style:vstyle(),pace:PACE});naStart(text,o.rate||1);return Promise.race([new Promise(r=>tvSaid.set(id,r)),new Promise(r=>setTimeout(r,4000+text.length*110))]).then(()=>{tvSaid.delete(id);naStop()})}
 function onTvMsg(cid,d){
  const t=NET.tvs.get(cid);if(!t)return;
  if(d.type==='tvready'){t.audio=!!d.audio;renderLobby()}
@@ -1771,8 +1781,9 @@ function initTV(){
  setTimeout(()=>{try{$('#tvStart').focus()}catch(e){}},300);
  const SFX={thunder,sting,boom,bell,gong,tick,howl,drumroll,jingle,setHeart,stopHeart,mood};
  async function speak(d){
-  if(!audioOn||!synth){naStart(d.text,1);await new Promise(r=>setTimeout(r,Math.max(1200,d.text.split(' ').length*330)));naStop();return}
+  if(!audioOn||(!synth&&!studio())){naStart(d.text,1);await new Promise(r=>setTimeout(r,Math.max(1200,d.text.split(' ').length*330)));naStop();return}
   skipLine=false;duck(true);
+  if(studio()){const b=await ttsGet(d.text);if(b&&!skipLine){try{await playBuf(b,d.text)}finally{duck(false)}return}}
   const parts=(d.text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[d.text]).map(p=>p.trim()).filter(Boolean);
   ttsPrefetch(parts);
   try{for(let i=0;i<parts.length;i++){if(skipLine)break;await speakOne(parts[i],{rate:d.rate});if(i<parts.length-1&&!skipLine)await new Promise(r=>setTimeout(r,180+rnd()*160))}}finally{duck(false)}
@@ -1782,7 +1793,7 @@ function initTV(){
   if(m.type==='tv'){last=m.s;render(m.s)}
   else if(m.type==='fx')playFx(m.fx,null);
   else if(m.type==='sfx'&&audioOn&&SFX[m.f]){try{SFX[m.f](...(m.a||[]))}catch(e){}}
-  else if(m.type==='say'){lastSay=Date.now();if(m.style)VOICE.tvStyle=m.style;speak(m).then(()=>L.send({type:'said',cid:CID,id:m.id}))}
+  else if(m.type==='say'){lastSay=Date.now();if(m.style)VOICE.tvStyle=m.style;PACE=m.pace||'quick';speak(m).then(()=>L.send({type:'said',cid:CID,id:m.id}))}
   else if(m.type==='hush'){skipLine=true;if(synth)synth.cancel()}
   else if(m.type==='mood')naMood(m.m,m.ms);
  }
@@ -2215,7 +2226,7 @@ function initRemote(){
    await new Promise(r=>setTimeout(r,fx.length?1800:600));
    for(let i=0;i<lines.length&&talking;i++){const el=sheet.querySelector(`[data-li="${i}"]`);sheet.querySelectorAll('.newslines .now').forEach(x=>x.classList.remove('now'));if(el){el.classList.add('now');el.scrollIntoView({block:'nearest',behavior:'smooth'})}
     if(lines[i].h){await new Promise(r=>setTimeout(r,350));continue}
-    if(i===0)ttsPrefetch(lines.filter(l=>!l.h).map(l=>l.t));
+    PACE='story';if(i===0)ttsPrefetch(lines.filter(l=>!l.h).map(l=>l.t));
     if(synth||studio()){await speakOne(lines[i].t,{})}else{naStart(lines[i].t,1);await new Promise(r=>setTimeout(r,Math.max(1500,lines[i].t.length*65)));naStop()}
     await new Promise(r=>setTimeout(r,250))}
    talking=false;b.textContent='Hear it again';markSeen();
@@ -2329,7 +2340,7 @@ $('#mins').onchange=e=>{S.mins=+e.target.value;save()};
 $('#vol').oninput=e=>{S.vol=+e.target.value;if(A.ctx)A.master.gain.value=S.vol;save()};
 $('#voice').onchange=e=>{S.voice=e.target.value;save()};
 $('#studio').onchange=e=>{S.studio=e.target.checked;save();renderVoiceRow()};
-$('#vstyle').onchange=e=>{S.vstyle=e.target.value;save();initAudio();unlockVoice();if(VOICE.on){skipLine=false;speakOne(S.vstyle==='noir'?'Good evening. The name is Vinnie.':S.vstyle==='wiseguy2'?'Come closer. The name is Vinnie. Tonight, we play a little game.':'Hey. The name is Vinnie. Nice to meet you.',{})}};
+$('#vstyle').onchange=e=>{S.vstyle=e.target.value;save();initAudio();unlockVoice();if(VOICE.on){skipLine=false;speakOne(S.vstyle==='noir'?'Good evening. The name is Vinnie.':'Hey. The name is Vinnie. Pleasure to meet ya.',{})}};
 document.querySelectorAll('[name=fl]').forEach(r=>r.onchange=()=>{S.flavor=r.value;save()});
 document.querySelectorAll('[name=ed]').forEach(r=>r.onchange=()=>{S.edition=r.value;save();renderSetup();renderLobby()});
 $('#test').onclick=()=>{initAudio();if(synth)synth.cancel();thunder();bg(say(`Good evening. The name is Vinnie. I will be your narrator tonight in ${FL().town}. Try not to die.`))};
