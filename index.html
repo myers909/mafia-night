@@ -470,8 +470,8 @@ body.player .card>.hold{height:clamp(300px,calc(100vh - 220px),520px);height:cla
     <div class="tg" id="studioRow" hidden><span>Vinnie's studio voice<small>A real gravelly narrator. Needs internet; falls back to the phone's voice.</small></span><input type="checkbox" id="studio"></div>
     <div class="tg" id="styleRow" hidden><span>Vinnie sounds like</span><select id="vstyle"></select></div>
     <div class="tg" id="voiceRow"><span>Voice</span><select id="voice"></select></div>
-    <div class="tg"><span>Speaking speed</span><input type="range" id="rate" min="0.8" max="1.2" step="0.02"></div>
-    <div class="tg"><span>Voice pitch<small>Leave near the middle; extremes sound robotic</small></span><input type="range" id="pitch" min="0.8" max="1.2" step="0.02"></div>
+    <div class="tg" id="rateRow"><span>Speaking speed</span><input type="range" id="rate" min="0.8" max="1.2" step="0.02"></div>
+    <div class="tg" id="pitchRow"><span>Voice pitch<small>Leave near the middle; extremes sound robotic</small></span><input type="range" id="pitch" min="0.8" max="1.2" step="0.02"></div>
     <div class="tg"><span>Music and effects</span><input type="range" id="vol" min="0" max="1" step="0.05"></div>
     <button class="ghost" id="test" style="width:100%;margin-top:8px">Test the narrator</button>
     <p class="tip">Turn the ringer on (iPhones mute effects on silent) and pair a Bluetooth speaker if you have one. Voices differ by device; the best sounding ones are listed first. For a much more human narrator on iPhone, download a Premium or Enhanced English voice in Settings, Accessibility, Spoken Content, Voices, then pick it here. On a laptop, Edge has very natural Microsoft voices.</p>
@@ -851,7 +851,7 @@ const bg=p=>p.catch(()=>{});
 const synth=window.speechSynthesis;
 function cap(t){tvSet({cap:t});const c=$('#cap');c.classList.add('fade');setTimeout(()=>{c.textContent=t;c.classList.remove('fade')},120)}
 let skipLine=false;
-function renderVoiceRow(){const r=$('#studioRow');if(!r)return;const on=VOICE.on&&S.studio!==false;r.hidden=!VOICE.on;$('#studio').checked=S.studio!==false;$('#voiceRow').hidden=on;$('#styleRow').hidden=!on;
+function renderVoiceRow(){const r=$('#studioRow');if(!r)return;const on=VOICE.on&&S.studio!==false;r.hidden=!VOICE.on;$('#studio').checked=S.studio!==false;$('#voiceRow').hidden=on;$('#rateRow').hidden=on;$('#pitchRow').hidden=on;$('#styleRow').hidden=!on;
  $('#vstyle').innerHTML=VSTYLES.map(([k,n,d])=>`<option value="${k}">${n}: ${d}</option>`).join('');$('#vstyle').value=vstyle()}
 /* ---------- Vinnie's studio voice: real recorded-style speech from the server, with the built-in voice as a safety net ---------- */
 const VOICE={on:false,down:0,cache:new Map()};

@@ -21,8 +21,15 @@ const DON = `Voice: Vinnie as an old Sicilian-born mob boss in 1940s New York. A
 Texture: hoarse, raspy and breathy, as if his throat is full of gravel and cigar smoke. Soft-spoken, never loud. He never needs to raise his voice.
 Tone: calm, paternal, quietly menacing. Every word is a favor you will be asked to repay someday.
 Pacing: slow and deliberate, with long, heavy pauses before names and important words.`;
+const DON2 = `Voice: an elderly Sicilian Mafia don, speaking in a hushed, breathy, raspy near-whisper. His voice is worn out and gravelly, full of vocal fry, as if he has smoked cigars for fifty years and his throat was injured long ago.
+Accent: a very thick Sicilian Italian accent, heavy and unmistakable, rolled r's, vowels added to word endings.
+Delivery: barely above a whisper, close to the microphone. Slow and mumbled, jaw relaxed as if his cheeks are full. Long, heavy pauses before names and important words. Never loud, never theatrical, never cheerful.
+Tone: calm, paternal, quietly dangerous. He is doing you a favor by speaking at all.`;
+// audition takes of the whispered Don on several base voices, for /voice.html
+const TEST_VOICES = ['onyx', 'ash', 'ballad', 'verse', 'echo', 'cedar'];
 // voice styles: players pick one in the app's settings; each style's lines are made and kept separately
 const STYLES = { noir: ['onyx', DIRECTION], wiseguy: ['onyx', WISEGUY], wiseguy2: ['ash', DON] };
+TEST_VOICES.forEach(v => { STYLES['t_' + v] = [v, DON2]; });
 const STYLE = 'noir';
 const pickStyle = s => STYLES[s] ? s : STYLE;
 

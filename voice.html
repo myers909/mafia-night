@@ -1,11 +1,14 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vinnie's voice auditions</title>
 <style>body{margin:0;background:#0e0b0c;color:#f1e7d0;font:16px/1.45 system-ui,sans-serif;padding:20px;max-width:560px;margin:auto}h1{font-family:Georgia,serif;font-weight:400;margin:6px 0 4px}p{color:#a39789}
-.card{border:1px solid #3a2e2a;border-radius:14px;padding:14px;margin:14px 0;background:#17110f}.card h2{margin:0 0 4px;font-size:19px;color:#e2b04a}.card small{color:#a39789}
-.line{margin:10px 0}.line q{display:block;font-style:italic;margin-bottom:4px}audio{width:100%}</style></head><body>
-<h1>Vinnie's voice auditions</h1><p>Press play on each. The first play of a line takes a second or two while it's recorded.</p>
+.card{border:1px solid #3a2e2a;border-radius:14px;padding:14px;margin:14px 0;background:#17110f}.card h2{margin:0 0 4px;font-size:19px;color:#e2b04a;display:flex;justify-content:space-between;align-items:center}.card small{color:#a39789}
+.line{margin:10px 0}.line q{display:block;font-style:italic;margin-bottom:4px;font-size:14px}audio{width:100%}label{font-size:14px;color:#e8dccb;font-weight:400;display:flex;gap:6px;align-items:center}input{width:20px;height:20px}</style></head><body>
+<h1>The Don: auditions</h1><p>Same whispered, raspy Godfather direction on six different base voices. Try each with and without <b>Deeper &amp; slower</b>, which drops the pitch on playback for extra gravel. The first play of a line takes a few seconds.</p>
 <div id="c"></div>
 <script>
-const LINES=['Good evening. The name is Vinnie. I will be your narrator, and tonight, somebody in this room is not who they say they are.','Mafia number one. Open your eyes. Choose who sleeps forever.','Grandma did not make it through the night. Her green bean casserole will be missed at every table in town.'];
-const V=[['noir','Today: radio noir','The current voice. Gravelly 1940s radio announcer.'],['wiseguy','Wiseguy A','Italian-American mob narrator, deep voice.'],['wiseguy2','The Don','Raspy old Sicilian boss, very thick accent, slow and soft-spoken.']];
-document.getElementById('c').innerHTML=V.map(([s,t,d])=>`<div class="card"><h2>${t}</h2><small>${d}</small>${LINES.map(l=>`<div class="line"><q>${l}</q><audio controls preload="none" src="/api/tts?s=${s}&t=${encodeURIComponent(l)}"></audio></div>`).join('')}</div>`).join('');
+const LINES=['Come closer. The name is Vinnie. Tonight, somebody at this table is not who they say they are.','Mafia number one. Open your eyes. Choose who sleeps forever.'];
+const V=[['t_onyx','Take 1'],['t_ash','Take 2'],['t_ballad','Take 3'],['t_verse','Take 4'],['t_echo','Take 5'],['t_cedar','Take 6'],['wiseguy2','Current "The Don"']];
+document.getElementById('c').innerHTML=V.map(([s,t],k)=>`<div class="card"><h2>${t}<label><input type="checkbox" data-k="${k}">Deeper &amp; slower</label></h2>${LINES.map(l=>`<div class="line"><q>${l}</q><audio data-k="${k}" controls preload="none" src="/api/tts?s=${s}&t=${encodeURIComponent(l)}"></audio></div>`).join('')}</div>`).join('');
+const apply=k=>{const on=document.querySelector(`input[data-k="${k}"]`).checked;document.querySelectorAll(`audio[data-k="${k}"]`).forEach(a=>{a.preservesPitch=a.webkitPreservesPitch=a.mozPreservesPitch=!on;a.playbackRate=on?.86:1})};
+document.addEventListener('change',e=>{if(e.target.dataset.k)apply(e.target.dataset.k)});
+document.addEventListener('play',e=>{if(e.target.dataset&&e.target.dataset.k)apply(e.target.dataset.k)},true);
 </script></body></html>
