@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto';
 import { r, configured } from './_store.js';
 import SCRIPT from './_script.js';
+import { accentify } from './_accent.js';
 const FIXED = new Set(SCRIPT);
 
 const KEY = () => process.env.OPENAI_API_KEY || process.env.openai_api_key || '';
@@ -30,12 +31,23 @@ const TEST_VOICES = ['onyx', 'ash', 'ballad', 'verse', 'echo', 'cedar'];
 // voice styles: players pick one in the app's settings; each style's lines are made and kept separately
 const STYLES = { noir: ['onyx', DIRECTION], wiseguy: ['onyx', WISEGUY], wiseguy2: ['ash', DON] };
 TEST_VOICES.forEach(v => { STYLES['t_' + v] = [v, DON2]; });
+// round two: four Italian-American characters, each reading "accent spelling" with Italian sprinkled in
+const BROOKLYN = `Voice: Vinnie, a 1950s Brooklyn wiseguy. Thick Italian-American New York accent, fast and street-smart, a little nasal, talks with his hands.
+Tone: wisecracking, charming, a little dangerous. Read the words exactly as spelled; the spelling is the accent.`;
+const SICILIAN = `Voice: Vinnie, an old Sicilian don. Italian is his first language and his English is heavy with it. Hoarse, raspy, breathy, barely above a whisper, slow, with long pauses.
+Tone: calm, paternal, quietly dangerous. Read the words exactly as spelled; the spelling is the accent.`;
+const NONNO = `Voice: Vinnie, a Neapolitan grandfather who runs the family restaurant. A very thick Italian accent, warm and sing-song, rising and falling like an opera, gravelly from years of shouting across the kitchen.
+Tone: dramatic, affectionate, theatrical, but you would never cross him. Read the words exactly as spelled; the spelling is the accent.`;
+const CHICAGO = `Voice: Vinnie, a 1920s Chicago gangster from Little Italy. Old-time, gravelly and clipped, Italian-American accent, like a crackly speakeasy radio.
+Tone: tough, sly, menacing. Read the words exactly as spelled; the spelling is the accent.`;
+Object.assign(STYLES, { a_brooklyn: ['ash', BROOKLYN, 1], a_sicilian: ['onyx', SICILIAN, 1], a_nonno: ['ballad', NONNO, 1], a_chicago: ['verse', CHICAGO, 1] });
 const STYLE = 'noir';
 const pickStyle = s => STYLES[s] ? s : STYLE;
 
 export default async function handler(req, res) {
   const q = req.query || {}, text = String(q.t || '').replace(/\s+/g, ' ').trim().slice(0, 500), sty = pickStyle(q.s);
   if (q.on !== undefined) return json(res, 200, { on: !!KEY(), styles: Object.keys(STYLES) });
+  if (q.show !== undefined) return json(res, 200, { said: voiced(text, sty) });
   if (!KEY()) return json(res, 503, { error: 'The studio voice is not set up.' });
   if (q.warm !== undefined) return warm(res, +q.warm || 0, sty);
   if (!text) return json(res, 400, { error: 'Nothing to say.' });
@@ -60,9 +72,10 @@ export default async function handler(req, res) {
     return json(res, 502, { error: 'The studio voice failed.', why: e.name === 'AbortError' ? 'timeout' : e.message });
   }
 }
-const idOf = (text, sty) => createHash('sha1').update(STYLES[sty][0] + '|' + STYLES[sty][1] + '|' + text).digest('hex');
+const idOf = (text, sty) => createHash('sha1').update(STYLES[sty][0] + '|' + STYLES[sty][1] + (STYLES[sty][2] ? '|A1' : '') + '|' + text).digest('hex');
+const voiced = (text, sty) => STYLES[sty][2] ? (text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text]).map(x => accentify(x.trim())).join(' ') : text;
 async function make(text, sty) {
-  const [voice, instructions] = STYLES[sty], ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
+  const [voice, instructions] = STYLES[sty]; text = voiced(text, sty); const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
   try {
     const up = await fetch('https://api.openai.com/v1/audio/speech', { method: 'POST', signal: ac.signal, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + KEY() }, body: JSON.stringify({ model: MODEL, voice, input: text, instructions, response_format: 'mp3' }) });
     if (!up.ok) throw new Error(`${up.status} ${(await up.text()).slice(0, 160)}`);
