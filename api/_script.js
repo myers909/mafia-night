@@ -1,4 +1,6 @@
-[
+// Vinnie's standard script: every sentence he says that has no player name in it.
+// Recorded once in the studio voice and kept forever. Regenerate by recording a few test games.
+export default [
 "A car backfired at midnight.",
 "A peaceful night.",
 "A quiet little town, with a very loud problem.",
@@ -233,4 +235,4 @@
 "Your time in Lower Snickerdoodle is up.",
 "Your time in Palermo Falls is up.",
 "Zero saves."
-]
+];

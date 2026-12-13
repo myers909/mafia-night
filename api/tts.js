@@ -3,10 +3,7 @@
 // so repeated lines (rules, night calls) cost nothing. New lines are capped per device and per day.
 import { createHash } from 'node:crypto';
 import { r, configured } from './_store.js';
-import { createRequire } from 'node:module';
-// Vinnie's standard script (lines with no names in them): recorded once, kept forever
-let SCRIPT = [];
-try { SCRIPT = createRequire(import.meta.url)('./_script.json'); } catch { }
+import SCRIPT from './_script.js';
 const FIXED = new Set(SCRIPT);
 
 const KEY = () => process.env.OPENAI_API_KEY || process.env.openai_api_key || '';
