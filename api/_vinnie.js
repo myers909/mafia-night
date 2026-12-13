@@ -13,6 +13,7 @@ const TONE = {
 const FACT = { dish: 'the dish they always bring', talent: 'their secret talent', fear: 'what they are secretly afraid of', phrase: 'what they say way too often', pocket: 'what is always in their pocket', snack: 'their midnight snack', song: 'their karaoke song' };
 
 const KEY = () => process.env.ANTHROPIC_API_KEY || process.env.anthropic_api_key || '';
+export let lastErr = '';
 export const aiOn = () => !!KEY() || !!globalThis.__mnFakeAI;
 
 const cut = (s, n) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
@@ -70,7 +71,8 @@ async function overBudget() {
 }
 
 export async function write(kind, facts, { timeout = 7000, max = 420 } = {}) {
-  if (!aiOn() || await overBudget()) return null;
+  if (!aiOn()) return null;
+  if (await overBudget()) { lastErr = 'daily cap reached'; return null; }
   const { system: sys, user } = prompt(kind, facts);
   try {
     let text;
@@ -83,12 +85,12 @@ export async function write(kind, facts, { timeout = 7000, max = 420 } = {}) {
           headers: { 'content-type': 'application/json', 'x-api-key': KEY(), 'anthropic-version': '2023-06-01' },
           body: JSON.stringify({ model: MODEL, max_tokens: max, system: sys, messages: [{ role: 'user', content: user }] }),
         });
-        if (!res.ok) { console.error('vinnie ai', res.status, (await res.text()).slice(0, 300)); return null; }
+        if (!res.ok) { lastErr = `${res.status} ${(await res.text()).slice(0, 240)}`; console.error('vinnie ai', lastErr); return null; }
         const j = await res.json(); text = (j.content || []).map(c => c.text || '').join('');
       } finally { clearTimeout(t); }
     }
-    return parse(text);
-  } catch (e) { console.error('vinnie ai', e.name === 'AbortError' ? 'timeout' : e.message); return null; }
+    const out = parse(text); if (!out) lastErr = 'unreadable reply: ' + String(text).slice(0, 160); return out;
+  } catch (e) { lastErr = e.name === 'AbortError' ? 'timeout' : e.message; console.error('vinnie ai', e.name === 'AbortError' ? 'timeout' : e.message); return null; }
 }
 
 export function parse(text) {
