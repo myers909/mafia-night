@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vinnie's voice auditions</title>
+<style>body{margin:0;background:#0e0b0c;color:#f1e7d0;font:16px/1.45 system-ui,sans-serif;padding:20px;max-width:560px;margin:auto}h1{font-family:Georgia,serif;font-weight:400;margin:6px 0 4px}p{color:#a39789}
+.card{border:1px solid #3a2e2a;border-radius:14px;padding:14px;margin:14px 0;background:#17110f}.card h2{margin:0 0 4px;font-size:19px;color:#e2b04a}.card small{color:#a39789}
+.line{margin:10px 0}.line q{display:block;font-style:italic;margin-bottom:4px}audio{width:100%}</style></head><body>
+<h1>Vinnie's voice auditions</h1><p>Press play on each. The first play of a line takes a second or two while it's recorded.</p>
+<div id="c"></div>
+<script>
+const LINES=['Good evening. The name is Vinnie. I will be your narrator, and tonight, somebody in this room is not who they say they are.','Mafia number one. Open your eyes. Choose who sleeps forever.','Grandma did not make it through the night. Her green bean casserole will be missed at every table in town.'];
+const V=[['noir','Today: radio noir','The current voice. Gravelly 1940s radio announcer.'],['wiseguy','Wiseguy A','Italian-American mob narrator, deep voice.'],['wiseguy2','Wiseguy B','Same direction, a different, raspier voice.']];
+document.getElementById('c').innerHTML=V.map(([s,t,d])=>`<div class="card"><h2>${t}</h2><small>${d}</small>${LINES.map(l=>`<div class="line"><q>${l}</q><audio controls preload="none" src="/api/tts?s=${s}&t=${encodeURIComponent(l)}"></audio></div>`).join('')}</div>`).join('');
+</script></body></html>

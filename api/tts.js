@@ -8,17 +8,26 @@ const FIXED = new Set(SCRIPT);
 
 const KEY = () => process.env.OPENAI_API_KEY || process.env.openai_api_key || '';
 const DAILY_CHARS = 60000;   // about an hour of new speech a day, a hard ceiling on cost
-const VOICE = 'onyx', MODEL = 'gpt-4o-mini-tts';
+const MODEL = 'gpt-4o-mini-tts';
 const DIRECTION = `Voice: Vinnie, the narrator of a 1940s radio crime show. Low, gravelly, smoky, with a hint of old New York.
 Tone: wry and conspiratorial, a little menacing but always playful, like he knows a secret and is enjoying it.
 Pacing: measured and theatrical, with small dramatic pauses before names and reveals. Never rushed.
 Delivery: an old-time radio announcer leaning into the microphone.`;
+const WISEGUY = `Voice: Vinnie, an Italian-American mob narrator from 1950s New York. A thick Italian-American accent: dropped endings, warm rolling vowels, Brooklyn and Little Italy.
+Tone: a charming wiseguy telling a story at the back table of a restaurant. Friendly on the surface, dangerous underneath, enjoying every secret.
+Pacing: unhurried and theatrical, with dramatic pauses before names and reveals.
+Delivery: low and gravelly, like he is leaning across the table toward you.`;
+// voice styles: the game uses STYLE; the others can be previewed at /voice.html before switching
+const STYLES = { noir: ['onyx', DIRECTION], wiseguy: ['onyx', WISEGUY], wiseguy2: ['ash', WISEGUY] };
+const STYLE = 'noir';
+let VOICE = STYLES[STYLE][0], DIR = STYLES[STYLE][1];
 
 export default async function handler(req, res) {
   const q = req.query || {}, text = String(q.t || '').replace(/\s+/g, ' ').trim().slice(0, 500);
   if (q.on !== undefined) return json(res, 200, { on: !!KEY() });
-  if (q.warm !== undefined) return warm(res, +q.warm || 0);
+  if (q.warm !== undefined) { VOICE = STYLES[STYLE][0]; DIR = STYLES[STYLE][1]; return warm(res, +q.warm || 0); }
   if (!text) return json(res, 400, { error: 'Nothing to say.' });
+  const st = STYLES[q.s] ? q.s : STYLE; VOICE = STYLES[st][0]; DIR = STYLES[st][1];
   if (!KEY()) return json(res, 503, { error: 'The studio voice is not set up.' });
   const id = idOf(text);
   try {
@@ -37,7 +46,7 @@ export default async function handler(req, res) {
     const up = await fetch('https://api.openai.com/v1/audio/speech', {
       method: 'POST', signal: ac.signal,
       headers: { 'content-type': 'application/json', authorization: 'Bearer ' + KEY() },
-      body: JSON.stringify({ model: MODEL, voice: VOICE, input: text, instructions: DIRECTION, response_format: 'mp3' }),
+      body: JSON.stringify({ model: MODEL, voice: VOICE, input: text, instructions: DIR, response_format: 'mp3' }),
     }).finally(() => clearTimeout(t));
     if (!up.ok) { const msg = (await up.text()).slice(0, 200); console.error('tts', up.status, msg); return json(res, 502, { error: 'The studio voice failed.', why: `${up.status} ${msg}` }); }
     const buf = Buffer.from(await up.arrayBuffer());
@@ -48,11 +57,11 @@ export default async function handler(req, res) {
     return json(res, 502, { error: 'The studio voice failed.', why: e.name === 'AbortError' ? 'timeout' : e.message });
   }
 }
-const idOf = text => createHash('sha1').update(VOICE + '|' + DIRECTION + '|' + text).digest('hex');
+const idOf = text => createHash('sha1').update(VOICE + '|' + DIR + '|' + text).digest('hex');
 async function make(text) {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
   try {
-    const up = await fetch('https://api.openai.com/v1/audio/speech', { method: 'POST', signal: ac.signal, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + KEY() }, body: JSON.stringify({ model: MODEL, voice: VOICE, input: text, instructions: DIRECTION, response_format: 'mp3' }) });
+    const up = await fetch('https://api.openai.com/v1/audio/speech', { method: 'POST', signal: ac.signal, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + KEY() }, body: JSON.stringify({ model: MODEL, voice: VOICE, input: text, instructions: DIR, response_format: 'mp3' }) });
     if (!up.ok) throw new Error(`${up.status} ${(await up.text()).slice(0, 160)}`);
     return Buffer.from(await up.arrayBuffer());
   } finally { clearTimeout(t); }
