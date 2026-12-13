@@ -417,7 +417,8 @@ body.player .card>.hold{height:clamp(300px,calc(100vh - 220px),520px);height:cla
     <div id="rLook"></div><label class="sub" for="rAns" style="display:block;margin-top:12px">What is your secret talent? <small>(for Vinnie's stories)</small></label><div class="addrow"><input type="text" id="rAns" maxlength="40" placeholder="juggling" autocomplete="off"></div>
     <div class="tg" style="margin-top:12px"><span>Night ends each morning at<small>The Mafia, Doctor and Sheriff act before this</small></span><input type="time" id="rMorning" value="08:00"></div>
     <div class="tg"><span>Voting closes each evening at<small>Whoever has the most votes leaves town</small></span><input type="time" id="rEvening" value="20:00"></div>
-    <p class="tip">Times are in your time zone. Roles, story flavor and house rules below apply too.</p>
+    <div class="tg" id="rBotsRow" hidden><span>AI players<small>Fill empty seats with characters who chat, claim, accuse, bluff and vote. You can add or remove them in the lobby too.</small></span><select id="rBots"><option value="0">None</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
+    <p class="tip">Times are in your time zone. Roles, story flavor (including a custom one Vinnie writes for you) and house rules below apply too.</p>
     <button class="big" id="rCreate">Create the game</button><p class="tip" id="rErr"></p>
     <div id="myGames"></div>
   </fieldset>
@@ -458,7 +459,7 @@ body.player .card>.hold{height:clamp(300px,calc(100vh - 220px),520px);height:cla
       <label><input type="radio" name="fl" value="feast"><span>Thanksgiving massacre</span></label>
       <label><input type="radio" name="fl" value="noir"><span>Classic noir</span></label>
       <label><input type="radio" name="fl" value="silly"><span>Utterly ridiculous</span></label>
-      <label id="flCustomL" hidden><input type="radio" name="fl" value="custom"><span>Make your own</span></label>
+      <label id="flCustomL" hidden><input type="radio" name="fl" value="custom"><span>✨ Make your own</span></label>
     </div>
     <div id="customBox" hidden>
       <p class="tip" style="margin-top:10px">Give Vinnie one idea and he'll write the whole setting: the place, how nights fall, how people are found, quiet mornings and saves.</p>
@@ -2335,6 +2336,7 @@ async function createRemote(){
  try{
   const j=await api('create',{name,pk:'talent',pa:$('#rAns').value,lk:myLook(),tz,morning:$('#rMorning').value||'08:00',evening:$('#rEvening').value||'20:00',settings:{doctor:S.doctor,sheriff:S.sheriff,jester:S.jester,mafiaKnow:S.mafiaKnow,poll:S.poll,practice:S.practice,flavor:S.flavor==='custom'&&!S.custom?'noir':S.flavor,pack:S.flavor==='custom'?S.custom:null,mafia:S.mafia,edition:S.edition||'classic',trials:true}});
   const s=RG.get();s[j.gid]={token:j.token,name,at:Date.now()};RG.set(s);
+  const nb=+($('#rBots')&&$('#rBots').value||0);for(let k=0;k<nb;k++){try{await api('addbot',{gid:j.gid,token:j.token})}catch(e){}}
   location.href=location.pathname+'?remote='+j.gid;
  }catch(x){$('#rErr').textContent=x.message;$('#rCreate').disabled=false}
 }
@@ -2376,7 +2378,7 @@ $('#vol').oninput=e=>{S.vol=+e.target.value;if(A.ctx)A.master.gain.value=S.vol;s
 $('#music').onchange=e=>{S.music=e.target.checked;save();if(A.ctx)A.music.gain.value=musicBase()};
 document.querySelectorAll('[name=fl]').forEach(r=>r.onchange=()=>{S.flavor=r.value;save();renderTheme()});
 function renderTheme(){
- $('#flCustomL').hidden=!AIOK&&S.flavor!=='custom';$('#customBox').hidden=S.flavor!=='custom';
+ $('#flCustomL').hidden=!AIOK&&S.flavor!=='custom';if($('#rBotsRow'))$('#rBotsRow').hidden=!AIOK;$('#customBox').hidden=S.flavor!=='custom';
  const c=S.custom;$('#themeOut').innerHTML=c?`<div class="card" style="margin:10px 0 0;padding:12px"><p class="sub" style="margin:0">Tonight's setting</p><h3 style="margin:4px 0;font-family:Limelight,serif;font-weight:400;font-size:24px">${esc(c.town)}</h3><p class="tip" style="margin:0 0 6px">${esc(c.tagline||'')}</p><p class="sub" style="margin:0;font-style:italic">“${esc((c.night[0]||'').replace(/\{t\}/g,c.town))}”</p></div>`:'';
 }
 $('#themeF').addEventListener('submit',async e=>{e.preventDefault();const idea=$('#themeIdea').value.trim();if(!idea)return;const b=$('#themeF button');b.disabled=true;b.textContent='Vinnie is writing…';
