@@ -467,7 +467,8 @@ body.player .card>.hold{height:clamp(300px,calc(100vh - 220px),520px);height:cla
     <div class="tg"><span>Narrator's decrees<small>Optional: random chaos rules some mornings</small></span><input type="checkbox" id="chaos"></div>
   </fieldset>
   <fieldset><legend>Narrator and sound</legend>
-    <div class="tg"><span>Voice</span><select id="voice"></select></div>
+    <div class="tg" id="studioRow" hidden><span>Vinnie's studio voice<small>A real gravelly narrator. Needs internet; falls back to the phone's voice.</small></span><input type="checkbox" id="studio"></div>
+    <div class="tg" id="voiceRow"><span>Voice</span><select id="voice"></select></div>
     <div class="tg"><span>Speaking speed</span><input type="range" id="rate" min="0.8" max="1.2" step="0.02"></div>
     <div class="tg"><span>Voice pitch<small>Leave near the middle; extremes sound robotic</small></span><input type="range" id="pitch" min="0.8" max="1.2" step="0.02"></div>
     <div class="tg"><span>Music and effects</span><input type="range" id="vol" min="0" max="1" step="0.05"></div>
@@ -849,7 +850,50 @@ const bg=p=>p.catch(()=>{});
 const synth=window.speechSynthesis;
 function cap(t){tvSet({cap:t});const c=$('#cap');c.classList.add('fade');setTimeout(()=>{c.textContent=t;c.classList.remove('fade')},120)}
 let skipLine=false;
-function speakOne(text,o){
+function renderVoiceRow(){const r=$('#studioRow');if(!r)return;r.hidden=!VOICE.on;$('#studio').checked=S.studio!==false;$('#voiceRow').hidden=VOICE.on&&S.studio!==false}
+/* ---------- Vinnie's studio voice: real recorded-style speech from the server, with the built-in voice as a safety net ---------- */
+const VOICE={on:false,down:0,cache:new Map()};
+if(location.protocol!=='file:')fetch('/api/tts?on=1').then(r=>r.json()).then(j=>{VOICE.on=!!j.on;renderVoiceRow&&renderVoiceRow()}).catch(()=>{});
+const studio=()=>VOICE.on&&S.studio!==false&&Date.now()>VOICE.down;
+/* a single <audio> element (it keeps playing with the iPhone ringer switch off, unlike Web Audio), unlocked by the first tap */
+const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+function voiceEl(){if(!VOICE.el){VOICE.el=new Audio();VOICE.el.preload='auto';VOICE.el.setAttribute('playsinline','')}return VOICE.el}
+function unlockVoice(){try{const e=voiceEl();if(!e.src||e.src===SILENT){e.src=SILENT;e.play().catch(()=>{})}}catch(x){}}
+document.addEventListener('pointerdown',()=>{if(VOICE.on)unlockVoice()},{once:false,passive:true});
+function ttsGet(text){
+ text=String(text).replace(/\s+/g,' ').trim();if(!text)return Promise.resolve(null);
+ if(VOICE.cache.has(text))return VOICE.cache.get(text);
+ const p=(async()=>{
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),9000);
+  try{const res=await fetch('/api/tts?t='+encodeURIComponent(text),{signal:ac.signal});if(!res.ok)throw new Error(res.status);
+   const ab=await res.arrayBuffer(),url=URL.createObjectURL(new Blob([ab],{type:'audio/mpeg'}));
+   /* a loudness envelope, 30 ms per step, so the mouth can follow the real audio */
+   let env=null;try{initAudio();const buf=await new Promise((ok,no)=>A.ctx.decodeAudioData(ab.slice(0),ok,no)),ch=buf.getChannelData(0),step=Math.floor(buf.sampleRate*.03);env=[];
+    for(let i=0;i<ch.length;i+=step){let q=0;for(let j=i;j<Math.min(ch.length,i+step);j+=4)q+=ch[j]*ch[j];env.push(Math.sqrt(q/(step/4)))}}catch(e){}
+   return {url,env}}
+  catch(e){VOICE.down=Date.now()+60000;VOICE.cache.delete(text);return null}finally{clearTimeout(t)}
+ })();
+ VOICE.cache.set(text,p);if(VOICE.cache.size>300){const k=VOICE.cache.keys().next().value;VOICE.cache.get(k).then(x=>x&&URL.revokeObjectURL(x.url));VOICE.cache.delete(k)}
+ return p;
+}
+const ttsPrefetch=parts=>{if(studio())parts.forEach(t=>ttsGet(t))};
+function playBuf(clip,text){
+ return new Promise(res=>{
+  const el=voiceEl();let raf=0,done=false;
+  naSet('talking',true);naSet('brow-up',/[?!]["']?\s*$/.test(text));naSet('sly',/mafia|secret|kill|victim|lie/i.test(text));
+  const tick=()=>{const v=clip.env?clip.env[Math.floor(el.currentTime/.03)]||0:(Math.sin(el.currentTime*18)+1)/14;naShape(v>.16?'m3':v>.09?'m2':v>.03?'m1':'m0');raf=requestAnimationFrame(tick)};
+  const fin=()=>{if(done)return;done=true;cancelAnimationFrame(raf);clearInterval(sk);clearTimeout(to);el.onended=el.onerror=null;naStop();res()};
+  const sk=setInterval(()=>{if(skipLine){el.pause();fin()}},120),to=setTimeout(fin,30000);
+  el.onended=fin;el.onerror=fin;el.volume=Math.min(1,Math.max(.2,S.vol));el.src=clip.url;
+  el.play().then(()=>{raf=requestAnimationFrame(tick)}).catch(()=>{VOICE.down=Date.now()+60000;done=true;clearInterval(sk);clearTimeout(to);naStop();speakOne(text,{}).then(res)});
+ });
+}
+async function speakOne(text,o){
+ if(studio()){const b=await ttsGet(text);if(b&&!skipLine)return playBuf(b,text);if(skipLine)return}
+ if(!synth){naStart(text,1);await sleep(Math.max(1200,text.length*65));naStop();return}
+ return speakSynth(text,o);
+}
+function speakSynth(text,o){
  return new Promise(res=>{
   const u=new SpeechSynthesisUtterance(text),v=voices.find(v=>v.voiceURI===S.voice);
   if(v){u.voice=v;u.lang=v.lang}
@@ -863,10 +907,10 @@ function speakOne(text,o){
 async function say(text,o={}){
  const id=RID;cap(text);
  if(S.speak&&tvAudio())return tvSay(text,o).then(()=>guard(id));
- if(!S.speak||!synth){naStart(text,1);return sleep(Math.max(1600,text.split(' ').length*360)).finally(naStop)}
+ if(!S.speak||(!synth&&!studio())){naStart(text,1);return sleep(Math.max(1600,text.split(' ').length*360)).finally(naStop)}
  skipLine=false;duck(true);
  /* one sentence per utterance: engines phrase short lines more naturally, and a breath between sentences sounds human */
- const parts=(text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[text]).map(p=>p.trim()).filter(Boolean);
+ const parts=(text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[text]).map(p=>p.trim()).filter(Boolean);ttsPrefetch(parts);
  try{for(let i=0;i<parts.length;i++){if(skipLine||id!==RID)break;await speakOne(parts[i],o);if(i<parts.length-1&&!skipLine)await new Promise(r=>setTimeout(r,180+rnd()*160))}}
  finally{duck(false)}
  guard(id);
@@ -887,7 +931,7 @@ function loadVoices(){
  $('#voice').value=S.voice;
 }
 if(synth){loadVoices();synth.onvoiceschanged=loadVoices}
-function unlockSpeech(){if(!synth)return;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u)}catch(e){}}
+function unlockSpeech(){if(VOICE.on)unlockVoice();if(!synth)return;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u)}catch(e){}}
 
 /* ---------- the stage: one moody scene that follows the game ---------- */
 const SCENE=(()=>{
@@ -1725,6 +1769,7 @@ function initTV(){
   if(!audioOn||!synth){naStart(d.text,1);await new Promise(r=>setTimeout(r,Math.max(1200,d.text.split(' ').length*330)));naStop();return}
   skipLine=false;duck(true);
   const parts=(d.text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[d.text]).map(p=>p.trim()).filter(Boolean);
+  ttsPrefetch(parts);
   try{for(let i=0;i<parts.length;i++){if(skipLine)break;await speakOne(parts[i],{rate:d.rate});if(i<parts.length-1&&!skipLine)await new Promise(r=>setTimeout(r,180+rnd()*160))}}finally{duck(false)}
  }
  function onMsg(m){
@@ -2165,7 +2210,8 @@ function initRemote(){
    await new Promise(r=>setTimeout(r,fx.length?1800:600));
    for(let i=0;i<lines.length&&talking;i++){const el=sheet.querySelector(`[data-li="${i}"]`);sheet.querySelectorAll('.newslines .now').forEach(x=>x.classList.remove('now'));if(el){el.classList.add('now');el.scrollIntoView({block:'nearest',behavior:'smooth'})}
     if(lines[i].h){await new Promise(r=>setTimeout(r,350));continue}
-    if(synth){await speakOne(lines[i].t,{})}else{naStart(lines[i].t,1);await new Promise(r=>setTimeout(r,Math.max(1500,lines[i].t.length*65)));naStop()}
+    if(i===0)ttsPrefetch(lines.filter(l=>!l.h).map(l=>l.t));
+    if(synth||studio()){await speakOne(lines[i].t,{})}else{naStart(lines[i].t,1);await new Promise(r=>setTimeout(r,Math.max(1500,lines[i].t.length*65)));naStop()}
     await new Promise(r=>setTimeout(r,250))}
    talking=false;b.textContent='Hear it again';markSeen();
   };
@@ -2277,6 +2323,7 @@ $('#mins').onchange=e=>{S.mins=+e.target.value;save()};
 ['rate','pitch'].forEach(k=>$('#'+k).oninput=e=>{S[k]=+e.target.value;save()});
 $('#vol').oninput=e=>{S.vol=+e.target.value;if(A.ctx)A.master.gain.value=S.vol;save()};
 $('#voice').onchange=e=>{S.voice=e.target.value;save()};
+$('#studio').onchange=e=>{S.studio=e.target.checked;save();renderVoiceRow()};
 document.querySelectorAll('[name=fl]').forEach(r=>r.onchange=()=>{S.flavor=r.value;save()});
 document.querySelectorAll('[name=ed]').forEach(r=>r.onchange=()=>{S.edition=r.value;save();renderSetup();renderLobby()});
 $('#test').onclick=()=>{initAudio();if(synth)synth.cancel();thunder();bg(say(`Good evening. The name is Vinnie. I will be your narrator tonight in ${FL().town}. Try not to die.`))};

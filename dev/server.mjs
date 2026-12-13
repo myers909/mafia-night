@@ -21,6 +21,12 @@ http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   if (u.pathname === '/dev/skew') { globalThis.__mnSkew += (+u.searchParams.get('h') || 0) * 3600e3; res.end(JSON.stringify({ skewH: globalThis.__mnSkew / 3600e3 })); return; }
   if (u.pathname === '/dev/dump') { const e = globalThis.__mnMemory.get('mn:g:' + u.searchParams.get('g')); res.end(e ? e.v : 'none'); return; }
+  if (u.pathname === '/api/tts' && process.env.FAKETTS) {   // a stand-in studio voice: a short tone for every line
+    globalThis.__ttsN = (globalThis.__ttsN || 0) + (u.searchParams.has('t') ? 1 : 0);
+    if (u.searchParams.has('on')) { res.setHeader('content-type', 'application/json'); res.end('{"on":true}'); return; }
+    res.setHeader('content-type', 'audio/mpeg'); res.end(await readFile('/tmp/tone.mp3')); return;
+  }
+  if (u.pathname === '/dev/ttsn') { res.end(String(globalThis.__ttsN || 0)); return; }
   if (u.pathname === '/api/r') {
     let body = ''; for await (const c of req) body += c;
     req.query = Object.fromEntries(u.searchParams); req.body = body ? JSON.parse(body) : {};
