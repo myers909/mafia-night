@@ -93,7 +93,7 @@ async function route(a, d) {
       const ip = String((d.__ip || '')).split(',')[0].trim() || 'x', key = `mn:aiip:${ip}:${new Date().toISOString().slice(0, 13)}`;
       const n = await r('INCR', key); if (n === 1) await r('EXPIRE', key, 3700);
       if (n > 40) return { ai: null };
-      return { ai: await AI.write(d.kind, AI.factsFromClient(d.facts || {}), { timeout: 6000 }) };
+      return { ai: await AI.write(d.kind, AI.factsFromClient(typeof d.facts === 'string' ? safeJSON(d.facts) : d.facts || {}), { timeout: 6000 }) };
     }
     // a player asks Vinnie a question in the town square; he answers from the public record only
     case 'ask': return withGame(d, false, async (st, me) => {
