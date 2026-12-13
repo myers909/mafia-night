@@ -2,6 +2,7 @@
 import webpush from 'web-push';
 import * as E from './_engine.js';
 import { r, pipe, K, load, save, withLock, configured } from './_store.js';
+import * as AI from './_vinnie.js';
 
 // Alert keys are made by the server itself on first use and kept only in its own database.
 let VAPID = null;
@@ -20,7 +21,7 @@ export default async function handler(req, res) {
   const q = req.query || {}, b = (typeof req.body === 'string' ? safeJSON(req.body) : req.body) || {}, a = q.a || b.a;
   try {
     if (!configured()) return send(res, 503, { error: 'The play-apart server is not set up yet: its database is missing.' });
-    const out = await route(a, Object.assign({}, q, b));
+    const out = await route(a, Object.assign({}, q, b, { __ip: req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip']) || '' }));
     send(res, 200, out);
   } catch (e) {
     send(res, e.user ? 400 : 500, { error: e.user ? e.message : 'Something went wrong on the server. Try again.' });
@@ -84,6 +85,34 @@ async function route(a, d) {
     });
     case 'unsub': return withGame(d, false, async (st, me) => { st.players[me].subs = []; return { save: true, out: { ok: true } }; });
     case 'tick': return tick(now);
+    case 'ai': return { on: AI.aiOn() };
+    // an in-person game's narrator device asks Vinnie for a fresh line; it sends only what the room already knows
+    case 'vinnie': {
+      if (!['morning', 'verdict', 'end'].includes(d.kind)) throw E.err('Unknown request.');
+      if (!AI.aiOn()) return { ai: null };
+      const ip = String((d.__ip || '')).split(',')[0].trim() || 'x', key = `mn:aiip:${ip}:${new Date().toISOString().slice(0, 13)}`;
+      const n = await r('INCR', key); if (n === 1) await r('EXPIRE', key, 3700);
+      if (n > 40) return { ai: null };
+      return { ai: await AI.write(d.kind, AI.factsFromClient(d.facts || {}), { timeout: 6000 }) };
+    }
+    // a player asks Vinnie a question in the town square; he answers from the public record only
+    case 'ask': return withGame(d, false, async (st, me) => {
+      const p = st.players[me], q = String(d.text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+      if (st.status !== 'live') throw E.err('Vinnie only takes questions during a game.');
+      if (!p.alive) throw E.err('Ghosts cannot talk in the town square.');
+      if (!q) throw E.err('Ask Vinnie something first.');
+      if (!AI.aiOn()) throw E.err('Vinnie is not taking questions in this town yet.');
+      const k = `${st.phase.kind}${st.phase.n}`; p.asked = p.asked || {};
+      if ((p.asked[k] || 0) >= 3) throw E.err('Vinnie has answered three of your questions today. Ask again tomorrow.');
+      p.asked[k] = (p.asked[k] || 0) + 1;
+      const town = (await r('LRANGE', K.chat(st.id, 'town'), -40, -1)).map(safeJSON);
+      const f = AI.factsFromState(st, { type: 'ask', n: st.phase.n }, town);
+      f.asker = p.name; f.question = q;
+      const ans = await AI.write('ask', f, { timeout: 8000, max: 260 });
+      const msgs = [{ at: now, i: me, name: p.name, text: 'Vinnie, ' + q }, { at: now + 1, i: -1, name: 'Vinnie', vin: true, text: ans ? ans.l.join(' ') : 'Vinnie lights a cigar and says nothing. Try again later.' }];
+      await pipe([['RPUSH', K.chat(st.id, 'town'), ...msgs.map(m => JSON.stringify(m))], ['EXPIRE', K.chat(st.id, 'town'), 60 * 24 * 3600]]);
+      return { save: true, out: await stateFor(st, me, d) };
+    });
     default: throw E.err('Unknown request.');
   }
 }
@@ -99,13 +128,14 @@ async function withGame(d, joining, fn) {
     const now = NOW(), ver0 = st.ver, seen = me >= 0 && E.touch(st, me, now), fired = E.resolveDue(st, now);
     const res = await fn(st, me) || {};
     const notify = fired.map(x => [x]).concat(res.notify || []);
-    if (res.save || seen || st.ver !== ver0) await save(st);
+    const wrote = await enrich(st);
+    if (res.save || seen || wrote || st.ver !== ver0) await save(st);
     for (const [kind, x] of notify) await announce(st, kind, x);
     return res.out;
   });
 }
 async function stateFor(st, me, d) {
-  const v = E.view(st, me); v.now = NOW();
+  const v = E.view(st, me); v.now = NOW(); v.ai = AI.aiOn();
   const tc = Math.max(0, +d.tc || 0), gc = Math.max(0, +d.gc || 0), ghostOK = st.status === 'over' || (st.players[me] && !st.players[me].alive);
   const wc = Math.max(0, +d.wc || 0);
   const [town, ghost, wh] = await pipe([['LRANGE', K.chat(st.id, 'town'), tc, -1], ['LRANGE', K.chat(st.id, 'ghost'), ghostOK ? gc : 0, ghostOK ? -1 : -2], ['LRANGE', K.chat(st.id, 'whisper'), wc, -1]]);
@@ -148,6 +178,17 @@ async function push(st, idxs, msg) {
 }
 
 /* ---------- the timer: called every few minutes by the scheduler, and safe to call any time ---------- */
+// Vinnie writes the newest morning papers, verdicts and the final recap; each event gets one try
+async function enrich(st) {
+  if (!AI.aiOn()) return false;
+  const todo = st.events.filter(e => ['morning', 'verdict', 'end'].includes(e.type) && !e.aiT && e.at > NOW() - 13 * 3600e3).slice(-3);
+  if (!todo.length) return false;
+  todo.forEach(e => { e.aiT = 1; });
+  const chat = (await r('LRANGE', K.chat(st.id, 'town'), -40, -1)).map(safeJSON);
+  const out = await Promise.all(todo.map(e => AI.write(e.type, AI.factsFromState(st, e, chat))));
+  todo.forEach((e, k) => { if (out[k]) e.ai = out[k]; });
+  return true;
+}
 async function tick(now) {
   const ids = await r('SMEMBERS', K.live), done = [];
   for (const id of ids) {
@@ -157,6 +198,7 @@ async function tick(now) {
         const fired = E.resolveDue(st, now);
         // a reminder 90 minutes before the deadline, once per phase, to anyone who still has something to do
         let remind = [], touched = fired.length > 0;
+        if (await enrich(st)) touched = true;
         if (st.status === 'live' && st.phase.ends - now < 90 * 60e3) {
           const key = `${st.phase.kind}${st.phase.n}`;
           if (!st.reminded[key]) { st.reminded[key] = 1; remind = E.pending(st); touched = true; }

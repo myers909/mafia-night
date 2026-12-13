@@ -112,6 +112,7 @@ body.inplay #panel>.card{padding:12px}
 .claim{display:block;font-size:12px;color:var(--mute);font-weight:600}.claim b{color:var(--ink)}.claim.ok b{color:var(--good)}.pill{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border:1px solid var(--line);border-radius:99px;padding:1px 7px;margin-left:6px;color:var(--mute)}.pill.red{border-color:var(--red);color:var(--red)}.pill.gold{border-color:#e2b04a;color:#e2b04a}
 .trial{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}.trial.on{border-color:var(--red);background:rgba(208,27,52,.1)}.trial b{font-size:16px}.trial small{grid-column:1;color:var(--mute);font-size:13px}.trial .ghost{min-height:40px;padding:0 12px;grid-row:1/3;grid-column:2}
 .msg.wh{border-style:dashed;border-color:#ff8fb8;background:rgba(255,143,184,.07)}.msg.wh b{color:#ff8fb8}.msg.whn{align-self:center;max-width:none;background:transparent;border:0;color:var(--mute);font-size:13px;font-style:italic;padding:2px}
+.chatform.to{grid-template-columns:minmax(0,1fr) auto auto}.chatform .mic{min-height:48px;padding:0 12px;font-size:18px}.msg.vin{border-color:#e2b04a;background:rgba(226,176,74,.09)}
 .chatform select{grid-column:1/-1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px;font-size:15px}
 .claimform{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:8px 0 4px}.claimform select{grid-column:1/-1}.claimform select,.claimform input{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px;font-size:15px}.claimform .ghost{min-height:46px}
 .recapimg{width:100%;border-radius:12px;border:1px solid var(--line);display:block;margin:8px 0 12px}
@@ -1066,7 +1067,7 @@ const behind=()=>({roster:G.players.map(q=>({name:q.name,alive:q.alive,mafia:q.r
 const GZ_FILL=['Weather: overcast, with a chance of lies.','Classifieds: Lost, one alibi. Reward.','Sports: Local man loses argument with goose.','Recipes: Cannoli, and how to hide things in them.','Horoscope: Trust no one. Especially Grandma.','Letters: Who keeps leaving the porch light off?'];
 function gazette(o,seed,spin){
  const S0=seed==null?Math.floor(rnd()*1e9):seed,P2=(a,k=0)=>a[Math.abs(S0+k*7919)%a.length],T=o.town,N=o.name;
- const head=o.quiet?P2([`Nobody died. Why?`,`A quiet night in ${T}`,`All accounted for`]):P2([`${N} found dead`,`Murder in ${T}`,`${N} sleeps with the fishes`,`Tragedy at dawn`]);
+ const head=o.head?o.head:o.quiet?P2([`Nobody died. Why?`,`A quiet night in ${T}`,`All accounted for`]):P2([`${N} found dead`,`Murder in ${T}`,`${N} sleeps with the fishes`,`Tragedy at dawn`]);
  const dek=o.quiet?'Was it luck, a doctor, or a Mafia squabble? Nobody is talking.':P2(['Town in shock. Mafia suspected.','Neighbors heard nothing. Or so they say.','Police baffled. Everyone is a suspect.'],1);
  return `<div class="gazette${spin?' spin':''}" role="img" aria-label="${esc(head)}"><div class="gz-mast"><span>Morning<br>edition</span><h2>The ${esc(T)} Gazette</h2><span>Day ${o.n}<br>5 cents</span></div>
   <h3 class="gz-head">${esc(head)}</h3>
@@ -1323,14 +1324,16 @@ async function morning(){
  document.body.dataset.ph='day';mood('day');bell();
  waitCard('Morning','Everyone, open your eyes.');
  showAll(p=>({t:p.alive?'day':'ghost',title:'Morning',msg:'Eyes open. Listen to the narrator.'}));
+ const k=G.kill,dies=k!=null&&k!==G.save,vp=dies?G.players[k]:null;
+ const aiP=aiLine('morning',aiFacts(dies?{victim:{name:vp.name,pk:vp.pk,fact:vp.pa},dead:G.players.filter(p=>!p.alive&&p!==vp).map(p=>p.name)}:{}));
  await say(pick([`The sun rises over ${FL().town}.`,`Good morning, ${FL().town}.`,'Rise and shine, suspects.'])+' Everyone, open your eyes.');
  await sleep(800);
- const k=G.kill;
+ const ai=await Promise.race([aiP,sleep(2500).then(()=>null)]);
  if(k!=null&&k!==G.save){
   const p=G.players[k];p.alive=false;G.cur.out='kill';
   show(p,{t:'ghost',msg:'You did not survive the night. You are a ghost now: no talking, spooky eye contact only.'});
   await say(pick(['Not everyone woke up this morning.','I have some bad news.',`Last night, in ${FL().town}, someone did not make it.`]));
-  const dl=deathLine(p);G.paper={town:FL().town,n:G.night,name:p.name,lk:p.lk,line:dl};
+  const dl=ai?ai.l.join(' '):deathLine(p);G.paper={town:FL().town,n:G.night,name:p.name,lk:p.lk,line:dl,head:ai&&ai.h||null};
   naMood('lean',3500);sting();fx({k:'death',name:p.name});feed(`${p.name} died in the night.`);await sleep(1800);
   showPaper();
   await say(dl);
@@ -1339,10 +1342,29 @@ async function morning(){
  }else{
   /* a Doctor save, a Mafia split and a quiet night all sound identical, so nobody can tell which happened */
   G.cur.out=k!=null?'save':G.split?'split':'none';feed(k!=null?`The Doctor saved ${G.players[k].name}! Nobody died.`:'Nobody died.');
-  const ql=fmt(pick(FL().quiet));G.paper={town:FL().town,n:G.night,quiet:true,line:ql};showPaper();naMood('shock',2500);
+  const ql=ai?ai.l.join(' '):fmt(pick(FL().quiet));G.paper={town:FL().town,n:G.night,quiet:true,line:ql,head:ai&&ai.h||null};showPaper();naMood('shock',2500);
   await say(ql);
  }
  return win();
+}
+/* talk instead of type: the phone's own speech recognition fills the box */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function listen(inp,btn){
+ if(!SR||!inp)return;try{const r=new SR();r.lang='en-US';r.interimResults=true;r.maxAlternatives=1;btn.textContent='●';btn.style.color='var(--red)';
+  r.onresult=e=>{inp.value=[...e.results].map(x=>x[0].transcript).join('')};r.onend=()=>{btn.textContent='🎤';btn.style.color='';inp.focus()};r.onerror=r.onend;r.start()}catch(e){}
+}
+/* ---------- Vinnie's AI pen, for in-person games: only what the room already knows is sent ---------- */
+async function aiLine(kind,facts,wait=5500){
+ if(location.protocol==='file:'||TVMODE)return null;
+ try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),wait);
+  const res=await fetch('/api/r?a=vinnie',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind,facts}),signal:ac.signal});clearTimeout(t);
+  if(!res.ok)return null;const j=await res.json();return j.ai||null}catch(e){return null}
+}
+function aiFacts(extra){
+ const P=G.players;
+ const last=G.log.filter(l=>l.vote!==undefined).slice(-1)[0];
+ return Object.assign({town:FL().town,flavor:S.flavor,n:G.night,alive:P.filter(p=>p.alive).map(p=>p.name),dead:P.filter(p=>!p.alive).map(p=>p.name),
+  yesterday:last?`${last.votes?'Votes: '+last.votes.map(v=>`${v.who}${v.g?' (ghost)':''} for ${v.t<0?'no one':P[v.t].name}`).join(', ')+'. ':''}${last.vote>=0?P[last.vote].name+(last.pardon?' was pardoned by the Mayor.':' was voted out.'):'Nobody was voted out.'}`:''},extra);
 }
 /* the morning paper lands on the narrator screen, the TV and every phone */
 function showPaper(){
@@ -1459,6 +1481,9 @@ async function pardonStep(p){
 async function finale(w){
  mood(null);stopHeart();document.body.dataset.ph=w==='mafia'?'night':'day';
  const town=FL().town,maf=G.mafia.map(p=>p.name),nm=i=>esc(G.players[i].name);
+ const PN=i=>G.players[i]?G.players[i].name:'?';
+ const aiP=aiLine('end',aiFacts({result:{town:'The town caught every Mafia member.',mafia:'The Mafia took over the town.',jester:'The Jester got voted out and wins.'}[w],
+  truth:G.players.map(p=>`${p.name}: ${p.role==='mafia'?'Mafia #'+p.num:p.role}${p.alive?'':' (died)'}`).join('\n')+'\n'+G.log.map(l=>`Night ${l.night}: Mafia picks ${(l.picks||[]).map(x=>x.name+'->'+PN(x.t)).join(', ')||'none'}; doctor protected ${l.save!=null?PN(l.save):'nobody'}; sheriff checked ${l.check?PN(l.check.t)+(l.check.bad?' (Mafia!)':' (clean)'):'nobody'}; result ${l.out||'?'}${l.vote!==undefined?`. Day ${l.night}: ${l.vote>=0?PN(l.vote)+(l.pardon?' pardoned':' voted out'):'nobody voted out'}${l.fake!=null?'; '+PN(l.fake)+' falsely claimed Mayor':''}`:''}.`).join('\n')}),9000);
  const lead=S.practice?null:record(w),AW=awards();
  const hi=[];
  G.log.forEach(l=>{
@@ -1491,7 +1516,9 @@ async function finale(w){
  else if(w==='mafia')await say(`The Mafia now runs ${town}. Hope you like paying protection money on your pie.`);
  else await say('Chaos reigns, and the Jester takes a bow.');
  await say(`The Mafia ${maf.length>1?'were':'was'}: ${G.mafia.map(p=>`number ${NUM[p.num-1]}, ${p.name}`).join('. And ')}.`);
- if(hi.length){await say('Now, the secrets of the case file.');for(const h of hi.slice(0,3))await say(h)}
+ const ai=await Promise.race([aiP,sleep(1500).then(()=>null)]);
+ if(ai){await say('Now, the story of what really happened.');for(const h of ai.l)await say(h);if(RECAP&&ai.h)RECAP.lines=[ai.h+'.',...RECAP.lines].slice(0,2)}
+ else if(hi.length){await say('Now, the secrets of the case file.');for(const h of hi.slice(0,3))await say(h)}
  const sc=new Map();G.log.forEach(l=>(l.sus||[]).forEach(x=>sc.set(x.t,(sc.get(x.t)||0)+1)));
  if(sc.size){const [ti,tn]=[...sc].sort((a,b)=>b[1]-a[1])[0],tp=G.players[ti];await say(`Most suspected all game: ${tp.name}, with ${tn} secret ${tn===1?'mark':'marks'}. ${tp.role==='mafia'?'And they were Mafia. Good instincts.':'And they were innocent. Sorry, '+tp.name+'.'}`)}
  if(AW.length){bell(659,1.5);await say('And now. The awards.');for(const a of AW.slice(0,6)){await say(`${a.t}: ${a.who}. ${a.why.replace(/#(\d)/g,(m,d)=>'number '+NUM[d-1])}`);await sleep(300)}}
@@ -1867,7 +1894,8 @@ function evLines(e,V){
  }
  if(e.type==='morning'){
   const L=[];
-  if(e.victim!=null){L.push(sp(['Not everyone woke up this morning.','I have some bad news.',`Last night, in ${town}, someone did not make it.`],e.seed));L.push(personal('death',e.victim,1));L.push('Their secret role goes with them to the grave.')}
+  if(e.ai){L.push(...e.ai.l);if(e.victim!=null&&!/role/i.test(e.ai.l.join(' ')))L.push('Their secret role goes with them to the grave.')}
+  else if(e.victim!=null){L.push(sp(['Not everyone woke up this morning.','I have some bad news.',`Last night, in ${town}, someone did not make it.`],e.seed));L.push(personal('death',e.victim,1));L.push('Their secret role goes with them to the grave.')}
   else L.push(sp(F.quiet,e.seed).replace(/\{t\}/g,town));
   L.push(...dropLines(e,P));
   if(e.next)L.push(`Day ${e.n} begins. Argue it out in the town square. Voting closes ${whenLocal(e.next)}.`);
@@ -1875,7 +1903,8 @@ function evLines(e,V){
  }
  if(e.type==='verdict'){
   const L=['The votes are in.'];
-  if(e.pardon){L.push(`The town voted out ${nm(e.v)}. But wait. The Mayor, ${nm(e.pardon.m)}, steps forward with a pardon! ${nm(e.v)} stays in town.`)}
+  if(e.ai)L.push(...e.ai.l);
+  else if(e.pardon){L.push(`The town voted out ${nm(e.v)}. But wait. The Mayor, ${nm(e.pardon.m)}, steps forward with a pardon! ${nm(e.v)} stays in town.`)}
   else if(e.v>=0){L.push(personal('exile',e.v,2));if(!(V.winner==='jester'&&V.status==='over'&&e.id===V.events.length-1))L.push(sp(['Were they Mafia? Only the night knows.','Their secret leaves town with them.','Guilty or innocent? You will have to figure that out yourselves.'],e.seed,3))}
   else L.push(e.tie?'It is a tie. Nobody leaves town today.':e.trials===0?'Nobody was put on trial today, so nobody could be voted out. The Mafia thanks you.':'The town could not decide. Nobody leaves today.');
   L.push(...dropLines(e,P));
@@ -1886,6 +1915,7 @@ function evLines(e,V){
   const maf=P.filter(p=>p.role==='mafia').sort((a,b)=>a.num-b.num);
   const L=[e.winner==='none'?`The host has called off the game. ${town} goes back to sleep, and nobody wins tonight.`:e.winner==='town'?`The last of the Mafia has been caught. ${town} is safe. For now.`:e.winner==='mafia'?`The Mafia now runs ${town}. Hope you like paying protection money.`:'You fools. That was the Jester. The Jester wins.'];
   if(maf.length)L.push(`The Mafia ${maf.length>1?'were':'was'}: ${maf.map(p=>`number ${NUM[p.num-1]}, ${p.name}`).join('. And ')}.`);
+  if(e.ai)L.push(...e.ai.l);
   L.push('Thanks for playing. See you next time.');
   return L;
  }
@@ -2044,11 +2074,11 @@ function initRemote(){
   const town=room==='town'?[...(V.acc||[]).flatMap(a=>[{at:a.at,note:`${pname(a.by)} accused ${pname(a.t)}.`},...(a.sec!=null?[{at:a.sat||a.at,note:`${pname(a.sec)} seconded it. ${pname(a.t)} is on trial.`,hot:true}]:[])]),...(V.pardon?[{at:V.pardon.at||0,note:`${pname(V.pardon.m)} is the Mayor, and pardons ${pname(V.pardon.t)}.`,hot:true}]:[]),...chat.whisper.map(w=>Object.assign({wh:true},w))]:[];
   const all=list.map(x=>Object.assign({},x)).concat(sys,town).sort((a,b)=>a.at-b.at);
   const tm=x=>new Date(x.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
-  const row=x=>x.sys?`<div class="msg sys"><b>Vinnie · ${esc(x.sys)}</b><p>${esc(x.text)}</p></div>`:x.note?`<div class="msg whn" ${x.hot?'style="color:var(--red);font-style:normal;font-weight:700"':''}>${esc(x.note)}</div>`:x.wh?(x.text!=null?`<div class="msg wh ${x.i===m.i?'me':''}"><b>${esc(pname(x.i))} whispered to ${x.to===m.i?'you':esc(pname(x.to))} <small>${tm(x)}</small></b><p>${esc(x.text)}</p></div>`:`<div class="msg whn">${esc(pname(x.i))} whispered something to ${esc(pname(x.to))}.</div>`):`<div class="msg ${x.i===m.i?'me':''}"><b>${P()[x.i]?avi(x.name,P()[x.i].lk):''}${esc(x.name)} <small>${tm(x)}</small></b><p>${esc(x.text)}</p></div>`;
+  const row=x=>x.vin?`<div class="msg sys vin"><b>Vinnie answers</b><p>${esc(x.text)}</p><button class="ghost" data-say="${esc(x.text)}" style="min-height:34px;padding:0 10px;font-size:13px;margin-top:6px">Hear it</button></div>`:x.sys?`<div class="msg sys"><b>Vinnie · ${esc(x.sys)}</b><p>${esc(x.text)}</p></div>`:x.note?`<div class="msg whn" ${x.hot?'style="color:var(--red);font-style:normal;font-weight:700"':''}>${esc(x.note)}</div>`:x.wh?(x.text!=null?`<div class="msg wh ${x.i===m.i?'me':''}"><b>${esc(pname(x.i))} whispered to ${x.to===m.i?'you':esc(pname(x.to))} <small>${tm(x)}</small></b><p>${esc(x.text)}</p></div>`:`<div class="msg whn">${esc(pname(x.i))} whispered something to ${esc(pname(x.to))}.</div>`):`<div class="msg ${x.i===m.i?'me':''}"><b>${P()[x.i]?avi(x.name,P()[x.i].lk):''}${esc(x.name)} <small>${tm(x)}</small></b><p>${esc(x.text)}</p></div>`;
   const canWh=room==='town'&&V.status==='live'&&m.alive,whOpts=canWh?P().filter(p=>p.alive&&p.i!==m.i):[];
-  if(whTo!==''&&!whOpts.some(p=>p.i===+whTo))whTo='';
+  if(whTo!==''&&whTo!=='v'&&!whOpts.some(p=>p.i===+whTo))whTo='';
   return `<div class="card pc chat"><div class="chatlist" id="chatList">${all.length?all.map(row).join(''):'<p class="tip">Nothing said yet. Start the gossip.</p>'}</div>
-   ${canPost?`<form class="chatform ${canWh?'to':''}" data-room="${room}">${canWh?`<select aria-label="Send to"><option value="">Everyone</option>${whOpts.map(p=>`<option value="${p.i}" ${String(p.i)===String(whTo)?'selected':''}>Whisper to ${esc(p.name)}</option>`).join('')}</select>`:''}<input type="text" maxlength="400" placeholder="${room==='ghost'?'Whisper to the other ghosts':whTo!==''?'Only they can read it. Everyone sees you whispered.':'Say something to the town'}" autocomplete="off" enterkeyhint="send"><button class="big">Send</button></form>`:`<p class="tip">${room==='town'?'Ghosts cannot talk in the town square. Use the Ghosts tab.':'Only ghosts post here.'}</p>`}</div>`;
+   ${canPost?`<form class="chatform ${canWh?'to':''}" data-room="${room}">${canWh?`<select aria-label="Send to"><option value="">Everyone</option>${V.ai?`<option value="v" ${whTo==='v'?'selected':''}>Ask Vinnie (3 a day)</option>`:''}${whOpts.map(p=>`<option value="${p.i}" ${String(p.i)===String(whTo)?'selected':''}>Whisper to ${esc(p.name)}</option>`).join('')}</select>`:''}<input type="text" maxlength="400" placeholder="${room==='ghost'?'Whisper to the other ghosts':whTo==='v'?'Ask Vinnie anything. The whole town will hear.':whTo!==''?'Only they can read it. Everyone sees you whispered.':'Say something to the town'}" autocomplete="off" enterkeyhint="send">${SR?'<button type="button" class="ghost mic" data-mic aria-label="Speak instead of typing">🎤</button>':''}<button class="big">Send</button></form>`:`<p class="tip">${room==='town'?'Ghosts cannot talk in the town square. Use the Ghosts tab.':'Only ghosts post here.'}</p>`}</div>`;
  }
  function peopleHTML(){
   const vs=V.votes||[],m=me(),onT=onTrialList(),pool=(V.pool&&V.pool.length?V.pool:castFor(V.settings).filter(r=>r!=='mafia'&&r!=='townsperson')).filter(r=>r!=='jester').concat(['townsperson']);
@@ -2085,7 +2115,7 @@ function initRemote(){
  /* the morning paper, a wanted poster, and the case file, built the same way on every phone from the event's seed */
  function evArt(e,spin){
   const F=FLAV[V.settings.flavor]||FLAV.noir,p=P()[e.type==='morning'?e.victim:e.v];
-  if(e.type==='morning'){const L=evLines(e,V);return gazette(e.victim!=null?{town:F.town,n:e.n,name:p.name,lk:p.lk,line:L[1]||''}:{town:F.town,n:e.n,quiet:true,line:L[0]||''},e.seed,spin)}
+  if(e.type==='morning'){const L=evLines(e,V),story=e.ai?e.ai.l.join(' '):e.victim!=null?L[1]||'':L[0]||'',head=e.ai&&e.ai.h?e.ai.h:null;return gazette(e.victim!=null?{town:F.town,n:e.n,name:p.name,lk:p.lk,line:story,head}:{town:F.town,n:e.n,quiet:true,line:story,head},e.seed,spin)}
   if(e.type==='verdict'&&e.v>=0&&!e.pardon&&p)return `<div style="display:grid;place-items:center;padding:10px 0">${wantedHTML(p,F.town)}</div>`;
   return '';
  }
@@ -2163,6 +2193,8 @@ function initRemote(){
   const tb=t.closest('[data-tab]');if(tb){tab=tb.dataset.tab;SEL={};render(false);if(tab==='town'||tab==='ghost'){const l=$('#chatList');if(l)l.scrollTop=l.scrollHeight}return}
   const p=t.closest('[data-p]');if(p){SEL[p.dataset.g||'main']=+p.dataset.p;const keepOpen=[...root.querySelectorAll('details[open]')].map(d=>d.querySelector('summary').textContent);render(false);root.querySelectorAll('details').forEach(d=>{if(keepOpen.includes(d.querySelector('summary').textContent))d.open=true});return}
   const sc=t.closest('[data-sec]');if(sc){doAct('second',+sc.dataset.sec);return}
+  const sy=t.closest('[data-say]');if(sy){initAudio();unlockSpeech();say(sy.dataset.say);return}
+  const mc=t.closest('[data-mic]');if(mc){listen(mc.parentNode.querySelector('input'),mc);return}
   const wh=t.closest('[data-wh]');if(wh){whTo=wh.dataset.wh;tab='town';render(false);const l=$('#chatList');if(l)l.scrollTop=l.scrollHeight;const i=$('#remoteView .chatform input');if(i)i.focus();return}
   const su=t.closest('[data-sus]');if(su){doAct('sus',+su.dataset.sus);return}
   const pl=t.closest('[data-play]');if(pl){const ev=V.events.find(x=>x.id===+pl.dataset.play);if(ev){openNews([ev],false);$('#news [data-n=play]').click()}return}
@@ -2185,10 +2217,11 @@ function initRemote(){
   const f=e.target.closest('.chatform');if(!f)return;e.preventDefault();
   const inp=f.querySelector('input'),text=inp.value.trim(),sl=f.querySelector('select');if(!text)return;inp.value='';
   whTo=sl?sl.value:'';
-  try{const j=await api(whTo!==''?'whisper':'chat',Object.assign({gid,token:tokenOf(),room:f.dataset.room,text,to:whTo===''?undefined:+whTo},cc()));absorb(j);err='';render(false);const i=$('#remoteView .chatform input');if(i)i.focus()}
+  if(whTo==='v'){const bt=f.querySelector('button.big');bt.disabled=true;bt.textContent='Vinnie is thinking…'}
+  try{const j=await api(whTo==='v'?'ask':whTo!==''?'whisper':'chat',Object.assign({gid,token:tokenOf(),room:f.dataset.room,text,to:whTo===''||whTo==='v'?undefined:+whTo},cc()));absorb(j);err='';render(false);const i=$('#remoteView .chatform input');if(i)i.focus()}
   catch(x){err=x.message;render(false)}
  });
- root.addEventListener('change',e=>{const sl=e.target.closest('.chatform select');if(sl){whTo=sl.value;const i=sl.parentNode.querySelector('input');if(i){i.placeholder=whTo!==''?'Only they can read it. Everyone sees you whispered.':'Say something to the town';i.focus()}}});
+ root.addEventListener('change',e=>{const sl=e.target.closest('.chatform select');if(sl){whTo=sl.value;const i=sl.parentNode.querySelector('input');if(i){i.placeholder=whTo==='v'?'Ask Vinnie anything. The whole town will hear.':whTo!==''?'Only they can read it. Everyone sees you whispered.':'Say something to the town';i.focus()}}});
  setInterval(()=>{const el=$('#remoteView .rphase');if(el&&V&&V.status==='live')el.innerHTML=phaseLine()},30000);
 }
 /* the host's side of the setup screen */

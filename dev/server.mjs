@@ -5,6 +5,15 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 globalThis.__mnMemory = new Map();
 globalThis.__mnSkew = 0;
+if (process.env.FAKEAI) {   // a stand-in for the AI writer: records every prompt and answers in Vinnie's shape
+  const fs = await import('node:fs');
+  globalThis.__mnFakeAI = async (kind, sys, user) => {
+    fs.appendFileSync('/tmp/ai.log', `\n===== ${kind}\n${user}\n`);
+    if (kind !== 'end' && /Mafia #|\(Mafia!\)|whole truth/.test(user)) fs.appendFileSync('/tmp/ai.log', '!!!! LEAK\n');
+    await new Promise(r => setTimeout(r, 300));
+    return JSON.stringify({ headline: kind === 'end' ? 'The Long Con' : 'Fear Grips Town', lines: [`AI line one for ${kind}.`, `AI line two, quoting the square.`] });
+  };
+}
 const { default: handler } = await import('../api/r.js');
 const root = new URL('..', import.meta.url).pathname, port = +process.argv[2] || 8790;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.css': 'text/css' };
