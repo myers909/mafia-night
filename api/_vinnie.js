@@ -19,9 +19,9 @@ export const aiOn = () => !!KEY() || !!globalThis.__mnFakeAI;
 const cut = (s, n) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
 const list = a => a.length ? a.join(', ') : 'nobody';
 
-function system(town, flavor, over) {
+function system(town, flavor, over, tone) {
   return `You are Vinnie, the narrator of Mafia Night, a party game played by a group of friends. You talk like a 1940s radio crime announcer: punchy, wry, a little menacing, always family friendly (no swearing, nothing graphic or cruel).
-The town is ${town}: ${TONE[flavor] || TONE.noir}.
+The town is ${town}: ${tone || TONE[flavor] || TONE.noir}.
 Everything you write is read aloud by a text-to-speech voice, so use short plain sentences. No emoji, no markdown, no stage directions, no sound effects in brackets. Write numbers as words.
 ${over ? 'The game is over, so every secret may now be told.' : `Hard rules while the game is running:
 - You only know the public facts you are given. Never reveal, guess, imply or hint at anyone's secret role, or at who is or is not Mafia.
@@ -40,6 +40,7 @@ function factsText(f) {
   if (f.claims && f.claims.length) L.push('Public claims (anyone may be lying):\n' + f.claims.map(c => `- ${c}`).join('\n'));
   if (f.chat && f.chat.length) L.push('Town square, oldest first:\n' + f.chat.map(c => `- ${c}`).join('\n'));
   if (f.truth) L.push('The whole truth, now that the game is over:\n' + f.truth);
+  if (f.lore) L.push('Group history from past games with these friends (you may make at most one playful callback to it; it says nothing about this game):\n' + f.lore);
   return L.join('\n\n');
 }
 
@@ -56,10 +57,12 @@ export function prompt(kind, f) {
     ask = `It is the evening of day ${f.n}. ${f.verdict} Write a headline of at most six words and two or three lines announcing it, with suspense. Do not say whether anyone was Mafia.`;
   } else if (kind === 'end') {
     ask = `The game just ended. ${f.result} Write an epic headline of at most seven words and four to six lines retelling how it really went: the best lie, the closest call, the turning point. Name names. Be funny, and make the Mafia's tricks sound legendary.`;
+  } else if (kind === 'intro') {
+    ask = `The players are sitting down for a new game. Write a headline of three words and one or two lines welcoming them back, with one playful callback to the group history. Do not explain the rules.`;
   } else if (kind === 'ask') {
     ask = `${f.asker} asks you, in front of the whole town: "${f.question}". Answer in one to three lines using only the public record. If the answer would need secret information, say so with style and give nothing away. Use "headline" for a three word summary.`;
   }
-  return { system: system(f.town, f.flavor, over), user: `${factsText(f)}\n\n${ask}` };
+  return { system: system(f.town, f.flavor, over, f.tone), user: `${factsText(f)}\n\n${ask}` };
 }
 
 async function overBudget() {
@@ -68,6 +71,61 @@ async function overBudget() {
     const n = await r('INCR', key); if (n === 1) await r('EXPIRE', key, 2 * 24 * 3600);
     return n > DAILY_CAP;
   } catch { return false; }
+}
+
+// one model call that returns a JSON object (used by the AI players and the theme writer)
+export async function json(sys, user, { timeout = 9000, max = 500 } = {}) {
+  if (!aiOn()) return null;
+  if (await overBudget()) { lastErr = 'daily cap reached'; return null; }
+  try {
+    let text;
+    if (globalThis.__mnFakeAI) text = await globalThis.__mnFakeAI('json', sys, user);
+    else {
+      const ac = new AbortController(), t = setTimeout(() => ac.abort(), timeout);
+      try {
+        const res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal: ac.signal,
+          headers: { 'content-type': 'application/json', 'x-api-key': KEY(), 'anthropic-version': '2023-06-01' },
+          body: JSON.stringify({ model: MODEL, max_tokens: max + 1200, output_config: { effort: 'low' }, system: sys, messages: [{ role: 'user', content: user }] }) });
+        if (!res.ok) { lastErr = `${res.status} ${(await res.text()).slice(0, 200)}`; return null; }
+        const j = await res.json(); text = (j.content || []).map(c => c.text || '').join('');
+      } finally { clearTimeout(t); }
+    }
+    const m = String(text || '').match(/\{[\s\S]*\}/); return m ? JSON.parse(m[0]) : null;
+  } catch (e) { lastErr = e.name === 'AbortError' ? 'timeout' : e.message; return null; }
+}
+
+// ---------- an AI player's turn in the town square ----------
+export async function botTurn(st, i, chat) {
+  const P = st.players, p = P[i], nm = j => (P[j] || {}).name || 'someone', f = factsFromState(st, { type: 'ask', n: st.phase.n }, chat);
+  const A = st.acts || {}, partners = p.role === 'mafia' ? P.filter((q, j) => q.role === 'mafia' && j !== i).map(q => q.name + (q.alive ? '' : ' (dead)')) : [];
+  const know = [];
+  if (p.role === 'mafia') know.push(`You are MAFIA. Your partners: ${partners.join(', ') || 'none'}. Never admit it. Blend in, deflect, cast doubt on innocents, protect your partners without being obvious. Safe roles to falsely claim if pressed: ${(st.bluffs || ['townsperson']).join(' or ')}.`);
+  else know.push(`You are the ${p.role}, on the town's side. You want to find and vote out the Mafia.`);
+  if (p.role === 'sheriff') st.log.filter(l => l.check).forEach(l => know.push(`Your investigation, night ${l.night}: ${nm(l.check.t)} is ${l.check.bad ? 'MAFIA' : 'not Mafia'}.`));
+  if (p.role === 'bartender') st.log.filter(l => l.info && l.info.bar).forEach(l => know.push(`Night ${l.night}: you learned ${nm(l.info.bar.t)} is not Mafia.`));
+  if (p.role === 'gossip') st.log.filter(l => l.info && l.info.gos).forEach(l => know.push(`Night ${l.night}: one of ${nm(l.info.gos.a)} or ${nm(l.info.gos.b)} is Mafia.`));
+  if (p.role === 'doctor' && st.lastSave != null) know.push(`Last night you protected ${nm(st.lastSave)}.`);
+  const trials = (A.acc || []).map(a => `${nm(a.t)} accused by ${nm(a.by)}${a.sec != null ? `, seconded by ${nm(a.sec)} (ON TRIAL)` : ' (needs a second)'}`);
+  const votes = Object.entries(A.votes || {}).map(([w, t]) => `${nm(+w)} votes ${+t < 0 ? 'no one' : nm(+t)}`);
+  const sys = `You are ${p.name}, ${p.bot}, playing a game of Mafia with friends over a few days in a group chat. Stay in character.
+Write like a real person texting: casual, short (one or two sentences, under 30 words), no emoji spam, no hashtags, never mention being an AI.
+Rules you know: Mafia secretly kill at night. By day, someone must accuse a living player and someone else must second it before people can vote for them; the most votes at the deadline is voted out. Claims can be lies.
+${know.join('\n')}
+Reply with JSON only: {"say":"your message","claim":null or {"role":"doctor|sheriff|bartender|gossip|mayor|townsperson","note":"short"},"accuse":null or "Name","second":null or "Name","vote":null or "Name" or "no one"}. Only use names of living players. Do not do everything at once; a real player usually just talks, and acts when it matters.`;
+  const user = `${factsText(f)}\n\nToday (day ${st.phase.n}). Accusations: ${trials.join('; ') || 'none yet'}. Votes so far: ${votes.join(', ') || 'none'}. Your current claim: ${p.claim ? p.claim.role : 'none'}. Your vote: ${A.votes && A.votes[i] !== undefined ? (A.votes[i] < 0 ? 'no one' : nm(A.votes[i])) : 'not yet'}.\nWhat do you do now?`;
+  return json(sys, user, { max: 260 });
+}
+
+// ---------- a whole custom theme from one idea ----------
+export async function theme(idea) {
+  const sys = `You write settings for Mafia Night, a party game narrated by Vinnie, a fast-talking 1920s Chicago wiseguy. Given a theme idea, invent a place and write his lines for it. Family friendly: funny or spooky, never graphic or cruel.
+Lines are read aloud, so keep each one or two short sentences, no emoji. Use {t} for the place name and {n} for a player's name.
+Reply with JSON only: {"town":"place name, at most four words","tagline":"one sentence describing the setting and mood","night":[4 lines as night falls, each using {t}],"death":[5 lines describing how player {n} was found killed, each using {n}],"quiet":[3 lines for a morning when nobody died],"save":[3 lines for a doctor saving {n}, each using {n}]}`;
+  const j = await json(sys, `Theme idea: ${cut(idea, 80)}`, { max: 900, timeout: 15000 });
+  if (!j) return null;
+  const arr = (a, n, need) => (Array.isArray(a) ? a : []).map(x => cut(x, 220)).filter(x => x && (!need || x.includes(need))).slice(0, n);
+  const pack = { town: cut(j.town, 40), tagline: cut(j.tagline, 160), night: arr(j.night, 4, '{t}'), death: arr(j.death, 5, '{n}'), quiet: arr(j.quiet, 3), save: arr(j.save, 3, '{n}') };
+  return pack.town && pack.night.length && pack.death.length >= 2 && pack.quiet.length ? pack : null;
 }
 
 export async function write(kind, facts, { timeout = 7000, max = 420 } = {}) {
@@ -107,7 +165,8 @@ export function parse(text) {
 // ---------- facts from a play-apart game (server state) ----------
 export function factsFromState(st, e, chat) {
   const P = st.players, nm = i => (P[i] || {}).name || 'someone';
-  const f = { town: { feast: 'Gravy Falls', noir: 'Palermo Falls', silly: 'Lower Snickerdoodle' }[st.settings.flavor] || 'Palermo Falls', flavor: st.settings.flavor, n: e.n };
+  const pk = st.settings.pack;
+  const f = { town: pk && st.settings.flavor === 'custom' ? pk.town : { feast: 'Gravy Falls', noir: 'Palermo Falls', silly: 'Lower Snickerdoodle' }[st.settings.flavor] || 'Palermo Falls', flavor: st.settings.flavor, tone: pk && st.settings.flavor === 'custom' ? pk.tagline : '', n: e.n, lore: st.lore || '' };
   f.alive = P.filter(p => p.alive).map(p => p.name);
   f.dead = P.filter((p, i) => !p.alive && i !== e.victim && i !== e.v).map(p => p.name + (p.left ? ' (left town)' : ''));
   f.claims = P.filter(p => p.alive && p.claim).map(p => `${p.name} claims to be the ${p.claim.role}${p.claim.note ? ': "' + cut(p.claim.note, 80) + '"' : ''}`)
@@ -139,7 +198,7 @@ export function factsFromState(st, e, chat) {
 // ---------- facts sent by an in-person game's narrator device (checked and trimmed) ----------
 export function factsFromClient(d) {
   const arr = (a, n, m) => (Array.isArray(a) ? a : []).slice(0, n).map(x => cut(x, m)).filter(Boolean);
-  const f = { town: cut(d.town, 40) || 'Gravy Falls', flavor: ['feast', 'noir', 'silly'].includes(d.flavor) ? d.flavor : 'noir', n: Math.max(1, Math.min(40, +d.n || 1)) };
+  const f = { town: cut(d.town, 40) || 'Gravy Falls', flavor: ['feast', 'noir', 'silly'].includes(d.flavor) ? d.flavor : 'noir', tone: cut(d.tone, 160), lore: String(d.lore || '').split('\n').map(x => cut(x, 200)).filter(Boolean).slice(0, 14).join('\n'), n: Math.max(1, Math.min(40, +d.n || 1)) };
   f.alive = arr(d.alive, 30, 24); f.dead = arr(d.dead, 30, 40); f.claims = []; f.chat = [];
   if (d.yesterday) f.yesterday = cut(d.yesterday, 600);
   if (d.victim && d.victim.name) f.victim = { name: cut(d.victim.name, 24), pk: cut(d.victim.pk, 12), fact: cut(d.victim.fact, 40) };

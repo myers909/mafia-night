@@ -11,6 +11,10 @@ if (process.env.FAKEAI) {   // a stand-in for the AI writer: records every promp
     fs.appendFileSync('/tmp/ai.log', `\n===== ${kind}\n${user}\n`);
     if (kind !== 'end' && /Mafia #|\(Mafia!\)|whole truth/.test(user)) fs.appendFileSync('/tmp/ai.log', '!!!! LEAK\n');
     await new Promise(r => setTimeout(r, 300));
+    if (/Theme idea/.test(user)) return JSON.stringify({ town: 'The Salty Gull', tagline: 'A leaky pirate ship lost at sea.', night: ['Night falls on {t}. The crew sleeps.', 'Fog rolls over {t}.'], death: ['{n} walked the plank.', '{n} was found in the rum barrel.'], quiet: ['Everyone on {t} woke up.'], save: ['The doc fished {n} out of the sea.'] });
+    if (/"say"/.test(sys)) { const alive = ((user.match(/Still alive: ([^.]*)\./) || [])[1] || '').split(', ').filter(Boolean), me = (sys.match(/^You are ([^,]+),/) || [])[1]; const o = alive.filter(n => n !== me), pick = o[Math.floor(Math.random() * o.length)];
+      fs.appendFileSync('/tmp/ai.log', `\n===== bot ${me}\n${sys.slice(0, 600)}\n`);
+      return JSON.stringify({ say: `I have a bad feeling about ${pick}.`, claim: Math.random() < .3 ? { role: 'townsperson', note: 'just a regular guy' } : null, accuse: Math.random() < .4 ? pick : null, second: Math.random() < .5 ? pick : null, vote: Math.random() < .5 ? pick : null }); }
     return JSON.stringify({ headline: kind === 'end' ? 'The Long Con' : 'Fear Grips Town', lines: [`AI line one for ${kind}.`, `AI line two, quoting the square.`] });
   };
 }

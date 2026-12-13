@@ -44,7 +44,7 @@ async function route(a, d) {
     }
     case 'join': return withGame(d, true, async st => { const p = E.addPlayer(st, d); p.seen = now; return { save: true, out: { gid: st.id, token: p.token } }; });
     case 'state': return withGame(d, false, async (st, me) => ({ out: await stateFor(st, me, d) }));
-    case 'start': return withGame(d, false, async (st, me) => { host(st, me); E.startGame(st, now); return { save: true, notify: [['start']], out: await stateFor(st, me, {}) }; });
+    case 'start': return withGame(d, false, async (st, me) => { host(st, me); E.startGame(st, now); st.lore = String(d.lore || '').split('\n').map(x => x.slice(0, 200)).filter(Boolean).slice(0, 14).join('\n'); return { save: true, notify: [['start']], out: await stateFor(st, me, {}) }; });
     case 'advance': return withGame(d, false, async (st, me) => { host(st, me); const f = E.advanceNow(st, now); return { save: true, notify: f.map(x => [x]), out: await stateFor(st, me, {}) }; });
     case 'cancel': return withGame(d, false, async (st, me) => { host(st, me); const f = E.callOff(st, now); return { save: true, notify: f.map(x => [x]), out: await stateFor(st, me, {}) }; });
     case 'act': return withGame(d, false, async (st, me) => {
@@ -75,7 +75,13 @@ async function route(a, d) {
       if (st.status === 'live' && room === 'town' && !p.alive) throw E.err('Ghosts cannot talk in the town square.');
       if (st.status === 'live' && room === 'ghost' && p.alive) throw E.err('Only ghosts can post here.');
       await pipe([['RPUSH', K.chat(st.id, room), JSON.stringify({ at: now, i: me, name: p.name, text })], ['EXPIRE', K.chat(st.id, room), 60 * 24 * 3600]]);
-      return { out: await stateFor(st, me, d) };
+      // say an AI player's name and they'll answer soon
+      if (st.status === 'live' && st.phase.kind === 'day' && room === 'town') st.players.forEach((q, i) => {
+        if (q.bot && q.alive && i !== me && new RegExp('\\b' + q.name.split(' ')[0].replace(/[^A-Za-z]/g, '') + '\\b', 'i').test(text)) {
+          st.botT = st.botT || {}; const b = st.botT[i + 'd' + st.phase.n]; if (b) b.next = Math.min(b.next, now); else st.botT[i + 'd' + st.phase.n] = { n: 0, next: now };
+        }
+      });
+      return { save: true, out: await stateFor(st, me, d) };
     });
     case 'sub': return withGame(d, false, async (st, me) => {
       const s = d.sub; if (!s || !s.endpoint || !/^https:\/\//.test(s.endpoint)) throw E.err('That notification setup did not work.');
@@ -85,10 +91,21 @@ async function route(a, d) {
     });
     case 'unsub': return withGame(d, false, async (st, me) => { st.players[me].subs = []; return { save: true, out: { ok: true } }; });
     case 'tick': return tick(now);
+    case 'addbot': return withGame(d, false, async (st, me) => { host(st, me); E.addBot(st); return { save: true, out: await stateFor(st, me, d) }; });
+    // Vinnie writes a whole custom setting from one idea
+    case 'theme': {
+      if (!AI.aiOn()) throw E.err('Custom themes need Vinnie\'s AI pen, which is not set up.');
+      const ip = String(d.__ip || '').split(',')[0].trim() || 'x', key = `mn:themeip:${ip}:${new Date().toISOString().slice(0, 10)}`;
+      const n = await r('INCR', key); if (n === 1) await r('EXPIRE', key, 90000);
+      if (n > 15) throw E.err('Vinnie has written enough themes for today. Try again tomorrow.');
+      const pack = await AI.theme(String(d.idea || ''));
+      if (!pack) throw E.err('Vinnie could not write that one. Try a different idea.');
+      return { pack };
+    }
     case 'ai': return { on: AI.aiOn(), last: AI.lastErr };
     // an in-person game's narrator device asks Vinnie for a fresh line; it sends only what the room already knows
     case 'vinnie': {
-      if (!['morning', 'verdict', 'end'].includes(d.kind)) throw E.err('Unknown request.');
+      if (!['morning', 'verdict', 'end', 'intro'].includes(d.kind)) throw E.err('Unknown request.');
       if (!AI.aiOn()) return { ai: null };
       const ip = String((d.__ip || '')).split(',')[0].trim() || 'x', key = `mn:aiip:${ip}:${new Date().toISOString().slice(0, 13)}`;
       const n = await r('INCR', key); if (n === 1) await r('EXPIRE', key, 3700);
@@ -128,8 +145,8 @@ async function withGame(d, joining, fn) {
     const now = NOW(), ver0 = st.ver, seen = me >= 0 && E.touch(st, me, now), fired = E.resolveDue(st, now);
     const res = await fn(st, me) || {};
     const notify = fired.map(x => [x]).concat(res.notify || []);
-    const wrote = await enrich(st);
-    if (res.save || seen || wrote || st.ver !== ver0) await save(st);
+    const wrote = await enrich(st), talked = await botTalk(st, now, 1);
+    if (res.save || seen || wrote || talked || st.ver !== ver0) await save(st);
     for (const [kind, x] of notify) await announce(st, kind, x);
     return res.out;
   });
@@ -189,6 +206,31 @@ async function enrich(st) {
   todo.forEach((e, k) => { if (out[k]) e.ai = out[k]; });
   return true;
 }
+// AI players speak up a few times each day, and sooner when someone says their name
+async function botTalk(st, now, limit = 2) {
+  if (!AI.aiOn() || st.status !== 'live' || st.phase.kind !== 'day') return false;
+  const P = st.players, bots = P.map((p, i) => i).filter(i => P[i].bot && P[i].alive);
+  if (!bots.length) return false;
+  st.botT = st.botT || {}; const day = 'd' + st.phase.n, span = st.phase.ends - st.phase.started;
+  let did = 0, chat = null;
+  for (const i of bots.sort(() => Math.random() - .5)) {
+    const k = i + day, b = st.botT[k] || (st.botT[k] = { n: 0, next: st.phase.started + span * (0.05 + Math.random() * 0.25) });
+    if (b.n >= 4 || now < b.next || did >= limit || now >= st.phase.ends) continue;
+    b.n++; b.next = now + span * (0.18 + Math.random() * 0.2); did++;
+    chat = chat || (await r('LRANGE', K.chat(st.id, 'town'), -40, -1)).map(safeJSON);
+    const j = await AI.botTurn(st, i, chat); if (!j) continue;
+    const name = s => { const x = String(s || '').toLowerCase().trim(); if (x === 'no one' || x === 'nobody') return -1; return P.findIndex(p => p.alive && p.name.toLowerCase() === x); };
+    const say = String(j.say || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+    if (say) { const m = { at: now, i, name: P[i].name, text: say }; chat.push(m); await pipe([['RPUSH', K.chat(st.id, 'town'), JSON.stringify(m)], ['EXPIRE', K.chat(st.id, 'town'), 60 * 24 * 3600]]); }
+    const tryAct = (kind, t, x) => { try { E.act(st, i, kind, t, now, x); } catch (e) { if (!e.user) throw e; } };
+    if (j.claim && j.claim.role) tryAct('claim', 0, { role: String(j.claim.role).toLowerCase(), note: j.claim.note });
+    if (j.accuse) { const t = name(j.accuse); if (t >= 0) tryAct('accuse', t); }
+    if (j.second) { const t = name(j.second); if (t >= 0) tryAct('second', t); }
+    if (j.vote) { const t = name(j.vote); if (t >= -1) tryAct('vote', t); }
+    st.ver++;
+  }
+  return did > 0;
+}
 async function tick(now) {
   const ids = await r('SMEMBERS', K.live), done = [];
   for (const id of ids) {
@@ -199,6 +241,7 @@ async function tick(now) {
         // a reminder 90 minutes before the deadline, once per phase, to anyone who still has something to do
         let remind = [], touched = fired.length > 0;
         if (await enrich(st)) touched = true;
+        if (await botTalk(st, now)) touched = true;
         if (st.status === 'live' && st.phase.ends - now < 90 * 60e3) {
           const key = `${st.phase.kind}${st.phase.n}`;
           if (!st.reminded[key]) { st.reminded[key] = 1; remind = E.pending(st); touched = true; }

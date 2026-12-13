@@ -35,7 +35,7 @@ export function createGame({ name, pk, pa, lk, tz, morning, evening, settings },
   const st = {
     v: 1, id: newId(), created: now, status: 'lobby', ver: 1,
     tz: validTz(tz) ? tz : 'America/New_York', morning: HHMM(morning) || '08:00', evening: HHMM(evening) || '20:00',
-    settings: { doctor: s.doctor !== false, sheriff: s.sheriff !== false, jester: !!s.jester, mafiaKnow: !!s.mafiaKnow, poll: s.poll !== false, practice: !!s.practice, flavor: ['feast', 'noir', 'silly'].includes(s.flavor) ? s.flavor : 'noir', mafia: Math.max(0, Math.min(6, +s.mafia || 0)), edition: s.edition === 'classic' ? 'classic' : 'clues', trials: s.trials !== false },
+    settings: { doctor: s.doctor !== false, sheriff: s.sheriff !== false, jester: !!s.jester, mafiaKnow: !!s.mafiaKnow, poll: s.poll !== false, practice: !!s.practice, flavor: ['feast', 'noir', 'silly'].includes(s.flavor) ? s.flavor : s.flavor === 'custom' && cleanPack(s.pack) ? 'custom' : 'noir', pack: s.flavor === 'custom' ? cleanPack(s.pack) : null, mafia: Math.max(0, Math.min(6, +s.mafia || 0)), edition: s.edition === 'classic' ? 'classic' : 'clues', trials: s.trials !== false },
     players: [], host: null, phase: null, acts: null, lastSave: null, log: [], events: [], winner: null, reminded: {}
   };
   const p = addPlayer(st, { name, pk, pa, lk }); st.host = p.id;
@@ -79,6 +79,14 @@ export function dealSpecials(n, k, S) {
   const sp = []; if (S.doctor) sp.push('doctor'); if (S.sheriff) sp.push('sheriff'); if (S.jester) sp.push('jester');
   while (sp.length > n - k - 1) sp.pop();
   return { sp, pool: sp.slice(), bluffs: null };
+}
+// a custom theme written by Vinnie's AI pen: short text lines only
+function cleanPack(p) {
+  if (!p || typeof p !== 'object') return null;
+  const line = x => String(x || '').replace(/[<>]/g, '').replace(/\{(?![nt]\})|(?<!\{[nt])\}/g, '').replace(/\s+/g, ' ').trim().slice(0, 220);
+  const arr = (a, n) => (Array.isArray(a) ? a : []).map(line).filter(Boolean).slice(0, n);
+  const out = { town: clean(p.town, 40), tagline: clean(p.tagline, 160), night: arr(p.night, 4), death: arr(p.death, 5).filter(x => x.includes('{n}')), quiet: arr(p.quiet, 3), save: arr(p.save, 3) };
+  return out.town && out.night.length && out.death.length && out.quiet.length ? out : null;
 }
 const ev = (st, type, at, data) => ({ id: st.events.length + 1, type, at, seed: randomInt(1e9), ...data });
 function beginNight(st, at, n) {
@@ -184,7 +192,8 @@ export function act(st, me, kind, t, now, x = {}) {
 export function resolveDue(st, now) {
   const fired = [];
   let guard = 0;
-  while (st.status === 'live' && now >= st.phase.ends && guard++ < 20) fired.push(st.phase.kind === 'night' ? endNight(st, st.phase.ends) : endDay(st, st.phase.ends));
+  if (st.status === 'live') botsAct(st, now, false);
+  while (st.status === 'live' && now >= st.phase.ends && guard++ < 20) botsAct(st, st.phase.ends, true), fired.push(st.phase.kind === 'night' ? endNight(st, st.phase.ends) : endDay(st, st.phase.ends));
   return fired;
 }
 export function advanceNow(st, now) { if (st.status !== 'live') throw err('The game is not running.'); st.phase.ends = Math.min(st.phase.ends, now); return resolveDue(st, now); }
@@ -249,6 +258,54 @@ function dropouts(st, at) {
   }
   return out;
 }
+// ---------- AI players: a cast of characters who fill empty seats ----------
+export const BOT_CAST = [
+  ['Sal', 'a nervous deli owner who over-explains everything'], ['Nonna Rosa', 'a sweet grandmother who notices everything and trusts nobody'],
+  ['Big Paulie', 'a loud, confident guy who accuses people early and often'], ['Frankie Two-Times', 'a jumpy guy who repeats himself, repeats himself'],
+  ['Aunt Connie', 'a gossip who lives for drama and loves stirring the pot'], ['Joey Meatballs', 'a goofy guy who is always thinking about food'],
+  ['Lucky Lou', 'a calm gambler who talks in odds and percentages'], ['Dolores', 'a sharp-tongued, very logical retired schoolteacher'],
+];
+export function addBot(st) {
+  if (st.status !== 'lobby') throw err('AI players can only join before the game starts.');
+  const taken = new Set(st.players.map(p => p.name.toLowerCase())), free = BOT_CAST.filter(([n]) => !taken.has(n.toLowerCase()));
+  if (!free.length) throw err('The whole AI cast is already here.');
+  const [name, persona] = free[randomInt(free.length)];
+  const p = addPlayer(st, { name, lk: `${randomInt(8)}-${randomInt(7)}-${randomInt(8)}` });
+  p.bot = persona; p.seen = 9e15;      // AI players never "leave town on business"
+  return p;
+}
+// what an AI player does without needing to think out loud: night picks, the secret poll, and its vote when time is nearly up.
+// Mafia AI waits for a human partner's pick and follows it, so the family stays united.
+export function botsAct(st, now, force) {
+  if (st.status !== 'live') return;
+  const P = st.players, A = st.acts, ph = st.phase, live = P.map((p, i) => i).filter(i => P[i].alive);
+  const late = force || ph.ends - now < 2 * H, rnd = a => a[randomInt(a.length)];
+  const claimed = live.filter(i => P[i].claim && ['doctor', 'sheriff', 'bartender', 'gossip'].includes(P[i].claim.role) || P[i].revealed);
+  P.forEach((p, i) => {
+    if (!p.bot || !p.alive) return;
+    const others = live.filter(j => j !== i);
+    try {
+      if (ph.kind === 'night') {
+        if (p.role === 'mafia' && A.picks[i] === undefined) {
+          const partner = Object.entries(A.picks).find(([j]) => +j !== i && P[j].alive);
+          const prey = others.filter(j => P[j].role !== 'mafia'), juicy = prey.filter(j => claimed.includes(j));
+          if (partner) act(st, i, 'kill', +partner[1], now);
+          else if (late && prey.length) act(st, i, 'kill', rnd(juicy.length ? juicy : prey), now);
+        }
+        if (p.role === 'doctor' && A.save == null) { const c = live.filter(j => j !== st.lastSave), pref = c.filter(j => claimed.includes(j) || j === i); if (c.length) act(st, i, 'save', rnd(pref.length && Math.random() < .6 ? pref : c), now); }
+        if (p.role === 'sheriff' && A.check == null) { const seen = new Set(st.log.filter(l => l.check).map(l => l.check.t)), c = others.filter(j => !seen.has(j)); if (c.length || others.length) act(st, i, 'check', rnd(c.length ? c : others), now); }
+        if (st.settings.poll && A.sus[i] === undefined && others.length) act(st, i, 'sus', rnd(others), now);
+      } else if (ph.kind === 'day' && late && A.votes[i] === undefined) {
+        const onTrial = (A.acc || []).filter(a => a.sec != null && P[a.t].alive).map(a => a.t);
+        let c = (st.settings.trials ? onTrial : others).filter(j => j !== i);
+        if (p.role === 'mafia') c = c.filter(j => P[j].role !== 'mafia');
+        if (!c.length) return;
+        const tally = j => Object.values(A.votes).filter(t => t === j).length, top = Math.max(...c.map(tally));
+        act(st, i, 'vote', rnd(c.filter(j => tally(j) === top)), now);
+      }
+    } catch (e) { if (!e.user) throw e; }
+  });
+}
 export function touch(st, me, now) { const p = st.players[me]; if (p && (!p.seen || now - p.seen > 10 * 60e3)) { p.seen = now; return true; } return false; }
 function winner(st) {
   const a = st.players.filter(p => p.alive), m = a.filter(p => p.role === 'mafia').length;
@@ -277,7 +334,7 @@ export function view(st, me) {
   const v = {
     id: st.id, status: st.status, ver: st.ver, tz: st.tz, morning: st.morning, evening: st.evening, winner: st.winner,
     settings: st.settings, phase: st.phase, now: Date.now(), isHost: p && p.id === st.host,
-    players: P.map((q, i) => Object.assign({ i, name: q.name, lk: q.lk || '', alive: q.alive, host: q.id === st.host }, q.claim ? { claim: q.claim } : {}, q.revealed ? { revealed: q.revealed } : {}, q.left ? { left: true } : {}, !q.alive && st.status === 'live' ? { gv: !q.ghostUsed } : {}, seeAll || i === me ? { role: q.role, num: q.num } : {})),
+    players: P.map((q, i) => Object.assign({ i, name: q.name, lk: q.lk || '', alive: q.alive, host: q.id === st.host }, q.bot ? { bot: true } : {}, q.claim ? { claim: q.claim } : {}, q.revealed ? { revealed: q.revealed } : {}, q.left ? { left: true } : {}, !q.alive && st.status === 'live' ? { gv: !q.ghostUsed } : {}, seeAll || i === me ? { role: q.role, num: q.num } : {})),
     pool: st.pool || null,
     events: st.events,
     need: st.settings.practice ? MINP_PRACTICE : MINP
@@ -285,7 +342,7 @@ export function view(st, me) {
   if (p) {
     v.me = { i: me, name: p.name, role: p.role, num: p.num, alive: p.alive, pk: p.pk, alerts: p.subs.length > 0,
       partners: st.settings.mafiaKnow && p.role === 'mafia' ? P.filter(q => q.role === 'mafia' && q !== p).map(q => `${q.name} (#${q.num})`) : null,
-      bluffs: p.role === 'mafia' ? st.bluffs || null : null, mayorUsed: p.role === 'mayor' ? !!st.mayorUsed : undefined, ghostVote: !p.alive && !p.ghostUsed };
+      bluffs: p.role === 'mafia' ? st.bluffs || null : null, bot: p.bot || undefined, mayorUsed: p.role === 'mayor' ? !!st.mayorUsed : undefined, ghostVote: !p.alive && !p.ghostUsed };
     if (st.status === 'live') {
       v.mine = { kill: A.picks[me], save: p.role === 'doctor' ? A.save : undefined, check: p.role === 'sheriff' ? A.check : undefined, sus: A.sus[me], vote: A.votes[me], lastSave: p.role === 'doctor' ? st.lastSave : undefined,
         info: p.role === 'bartender' ? (A.info || {}).bar : p.role === 'gossip' ? (A.info || {}).gos : undefined };

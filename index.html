@@ -458,6 +458,12 @@ body.player .card>.hold{height:clamp(300px,calc(100vh - 220px),520px);height:cla
       <label><input type="radio" name="fl" value="feast"><span>Thanksgiving massacre</span></label>
       <label><input type="radio" name="fl" value="noir"><span>Classic noir</span></label>
       <label><input type="radio" name="fl" value="silly"><span>Utterly ridiculous</span></label>
+      <label id="flCustomL" hidden><input type="radio" name="fl" value="custom"><span>Make your own</span></label>
+    </div>
+    <div id="customBox" hidden>
+      <p class="tip" style="margin-top:10px">Give Vinnie one idea and he'll write the whole setting: the place, how nights fall, how people are found, quiet mornings and saves.</p>
+      <form class="claimform" id="themeF"><input type="text" id="themeIdea" maxlength="80" placeholder="a pirate ship, an office holiday party…" style="grid-column:1/-1"><button class="big" type="submit" style="grid-column:1/-1">Have Vinnie write it</button></form>
+      <div id="themeOut"></div>
     </div>
   </fieldset>
   <fieldset><legend>House rules</legend>
@@ -551,7 +557,10 @@ const FLAV={
   save:['The Mafia sent a piano falling toward {n}. The doctor caught it. With one hand. While eating a sandwich. {n} lives!','The Mafia tried to tickle {n} into oblivion. The doctor prescribed a strong frown. Nobody died tonight.']}
 };
 const NUM=['one','two','three','four','five','six','seven','eight'];
-const FL=()=>FLAV[S.flavor]||FLAV.feast;
+/* a custom setting Vinnie wrote from one idea; anything it lacks falls back to the noir lines */
+const flavOf=st=>st&&st.flavor==='custom'&&st.pack&&st.pack.town?Object.assign({},FLAV.noir,st.pack):FLAV[st&&st.flavor]||FLAV.noir;
+const FL=()=>S.flavor==='custom'&&S.custom?flavOf({flavor:'custom',pack:S.custom}):FLAV[S.flavor]||FLAV.feast;
+let AIOK=false;
 const TAUNTS=['Someone in this room is lying. I can hear it in their breathing.','Interesting. Very interesting. Carry on.','Ooh. That sounded defensive.','Remember, the quiet ones are always the most dangerous. Also the loud ones.','The Mafia is enjoying this conversation very much.','I am not saying who. But I saw what you did last night.','Look at the person to your left. Now look at the person to your right. One of them is lying. Probably.'];
 const CHAOS=['For this round, everyone must speak in a terrible accent of their choice.','The person on your left is now your lawyer. If you are accused, they must defend you.','Anyone who says the word Mafia this round must stand up and sit down again.','Everyone must end every sentence with the words, my friend.','The quietest player must speak first, and must accuse someone. Right now.','Every accusation must be sung. Badly. With feeling.','Hands on heads! The last person to put their hands on their head must explain where they were last night.','Compliment round. Before you accuse anyone, you must compliment them first.','Whisper mode. Everyone may only whisper until the vote.','Anyone holding food or a drink must stay silent until they put it down.','Everyone, silently look at the person you think is the sheriff. Just look. Do not say anything. Creepy, right?'];
 const EXILE=['{n} has been run out of town on the midnight train.','{n} is escorted to the town limits with one suitcase and a sad little wave.','{n} has been banished. Their stuff will be on the lawn by morning.'];
@@ -1226,7 +1235,11 @@ function dealSpecials(n,k){
 function win(){const a=alive(),m=a.filter(p=>p.role==='mafia').length;if(m===0)return 'town';if(m>=a.length-m)return 'mafia';return null}
 
 /* spoken rules briefing, tailored to the roles in play; one tap skips it for groups who know the game */
-async function rules(){PACE='story';try{return await rules0()}finally{PACE='quick'}}
+async function rules(){PACE='story';try{
+  /* welcome back: one playful callback from Vinnie's memory of this group */
+  const lore=loreFor(G.players.map(p=>p.name));
+  if(lore){const ai=await Promise.race([aiLine('intro',aiFacts({}),6000),sleep(6500).then(()=>null)]);if(ai)for(const l of ai.l)await say(l)}
+  return await rules0()}finally{PACE='quick'}}
 async function rules0(){
  let skipped=false;
  tvSet({title:'How it works',sub:'Listen to the narrator.'});
@@ -1384,7 +1397,7 @@ async function morning(){
  await sleep(800);
  const ai=await Promise.race([aiP,sleep(2500).then(()=>null)]);
  if(k!=null&&k!==G.save){
-  const p=G.players[k];p.alive=false;G.cur.out='kill';
+  const p=G.players[k];p.alive=false;G.cur.out='kill';G.cur.victim=k;
   show(p,{t:'ghost',msg:'You did not survive the night. You are a ghost now: no talking, spooky eye contact only.'});
   await say(pick(['Not everyone woke up this morning.','I have some bad news.',`Last night, in ${FL().town}, someone did not make it.`]));
   const dl=ai?ai.l.join(' '):deathLine(p);G.paper={town:FL().town,n:G.night,name:p.name,lk:p.lk,line:dl,head:ai&&ai.h||null};
@@ -1417,7 +1430,7 @@ async function aiLine(kind,facts,wait=5500){
 function aiFacts(extra){
  const P=G.players;
  const last=G.log.filter(l=>l.vote!==undefined).slice(-1)[0];
- return Object.assign({town:FL().town,flavor:S.flavor,n:G.night,alive:P.filter(p=>p.alive).map(p=>p.name),dead:P.filter(p=>!p.alive).map(p=>p.name),
+ return Object.assign({town:FL().town,flavor:S.flavor,tone:S.flavor==='custom'&&S.custom?S.custom.tagline:'',lore:loreFor(P.map(p=>p.name)),n:G.night,alive:P.filter(p=>p.alive).map(p=>p.name),dead:P.filter(p=>!p.alive).map(p=>p.name),
   yesterday:last?`${last.votes?'Votes: '+last.votes.map(v=>`${v.who}${v.g?' (ghost)':''} for ${v.t<0?'no one':P[v.t].name}`).join(', ')+'. ':''}${last.vote>=0?P[last.vote].name+(last.pardon?' was pardoned by the Mayor.':' was voted out.'):'Nobody was voted out.'}`:''},extra);
 }
 /* the morning paper lands on the narrator screen, the TV and every phone */
@@ -1539,7 +1552,7 @@ async function finale0(w){
  const PN=i=>G.players[i]?G.players[i].name:'?';
  const aiP=aiLine('end',aiFacts({result:{town:'The town caught every Mafia member.',mafia:'The Mafia took over the town.',jester:'The Jester got voted out and wins.'}[w],
   truth:G.players.map(p=>`${p.name}: ${p.role==='mafia'?'Mafia #'+p.num:p.role}${p.alive?'':' (died)'}`).join('\n')+'\n'+G.log.map(l=>`Night ${l.night}: Mafia picks ${(l.picks||[]).map(x=>x.name+'->'+PN(x.t)).join(', ')||'none'}; doctor protected ${l.save!=null?PN(l.save):'nobody'}; sheriff checked ${l.check?PN(l.check.t)+(l.check.bad?' (Mafia!)':' (clean)'):'nobody'}; result ${l.out||'?'}${l.vote!==undefined?`. Day ${l.night}: ${l.vote>=0?PN(l.vote)+(l.pardon?' pardoned':' voted out'):'nobody voted out'}${l.fake!=null?'; '+PN(l.fake)+' falsely claimed Mayor':''}`:''}.`).join('\n')}),9000);
- const lead=S.practice?null:record(w),AW=awards();
+ const lead=S.practice?null:record(w,null),AW=awards();
  const hi=[];
  G.log.forEach(l=>{
   if(l.out==='save')hi.push(`On night ${l.night}, the Doctor saved ${G.players[l.save].name} from certain death. Nobody knew.`);
@@ -1626,12 +1639,24 @@ async function shareRecap(o){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-share]');if(b&&RECAP)shareRecap(RECAP)});
 /* ---------- rap sheet: lifetime stats on this device ---------- */
+/* Vinnie's memory of this group: short notes about recent games, and each player's record, for his callbacks */
+const noteGame=t=>{try{const n=JSON.parse(localStorage.getItem('mafia-notes')||'[]');n.push(new Date().toLocaleDateString([],{month:'short',day:'numeric'})+': '+t);localStorage.setItem('mafia-notes',JSON.stringify(n.slice(-8)))}catch(e){}};
+function loreFor(names){
+ const st=rapGet(),L=[];
+ names.forEach(n=>{const r=st[n];if(!r||!r.g)return;const bits=[`${r.g} ${r.g===1?'game':'games'}, ${r.w} ${r.w===1?'win':'wins'}`];
+  if(r.m)bits.push(`Mafia ${r.m} ${r.m===1?'time':'times'} (won ${r.mw||0})`);if(r.k)bits.push(`killed at night ${r.k} ${r.k===1?'time':'times'}`);if(r.f)bits.push(`first to die ${r.f} ${r.f===1?'time':'times'}`);
+  if(r.x)bits.push(`voted out ${r.x} ${r.x===1?'time':'times'}`);if(r.l)bits.push(`caught faking the Mayor ${r.l} ${r.l===1?'time':'times'}`);L.push(`${n}: ${bits.join(', ')}.`)});
+ let notes=[];try{notes=JSON.parse(localStorage.getItem('mafia-notes')||'[]')}catch(e){}
+ return L.concat(notes.slice(-5).map(x=>'Recent game, '+x)).join('\n');
+}
 const rapGet=()=>{try{return JSON.parse(localStorage.getItem('mafia-rap')||'{}')}catch(e){return {}}};
-function record(w){
- const st=rapGet();
- G.players.forEach(p=>{const r=st[p.name]||(st[p.name]={g:0,w:0,m:0,mw:0,s:0});r.g++;
+function record(w,headline){
+ const st=rapGet(),P=G.players,first=(G.log.find(l=>l.victim!=null)||{}).victim;
+ P.forEach((p,i)=>{if(p.bot)return;const r=st[p.name]||(st[p.name]={g:0,w:0,m:0,mw:0,s:0});r.g++;
   const won=w==='town'?(p.role!=='mafia'&&p.role!=='jester'):w==='mafia'?p.role==='mafia':p.role==='jester';
-  if(won)r.w++;if(p.role==='mafia'){r.m++;if(won)r.mw++}if(p.alive)r.s++});
+  if(won)r.w++;if(p.role==='mafia'){r.m++;if(won)r.mw++}if(p.alive)r.s++;
+  if(G.log.some(l=>l.victim===i))r.k=(r.k||0)+1;if(first===i)r.f=(r.f||0)+1;if(G.log.some(l=>l.vote===i&&!l.pardon))r.x=(r.x||0)+1;if(G.log.some(l=>l.fake===i))r.l=(r.l||0)+1});
+ noteGame(`${w==='town'?'The town won':w==='mafia'?'The Mafia won':'The Jester won'} in ${FL().town}. Mafia: ${G.mafia.map(p=>p.name).join(' and ')}.${first!=null?` ${P[first].name} died first.`:''}${headline?' Headline: '+headline+'.':''}`);
  try{localStorage.setItem('mafia-rap',JSON.stringify(st))}catch(e){}
  let best=null;G.players.forEach(p=>{const r=st[p.name];if(r.w&&(!best||r.w>best.w))best={name:p.name,w:r.w}});
  const tie=best&&G.players.filter(p=>st[p.name].w===best.w).length>1;
@@ -1930,7 +1955,7 @@ function untilText(ms,skew){const left=ms-(Date.now()+skew);if(left<=0)return 'a
 
 /* Vinnie's words for each thing that happens, the same on every phone */
 function evLines(e,V){
- const F=FLAV[V.settings.flavor]||FLAV.noir,town=F.town,P=V.players,nm=i=>P[i]?P[i].name:'someone';
+ const F=flavOf(V.settings),town=F.town,P=V.players,nm=i=>P[i]?P[i].name:'someone';
  const person=i=>({name:nm(i),pk:e.pk,pa:e.pa});
  const personal=(kind,i,k)=>{const p=person(i),Q=PROMPTS.find(x=>x.k===p.pk);return Q&&p.pa&&(e.seed%5)<4?fillP(sp(Q[kind],e.seed,k),p):(kind==='death'?sp(F.death,e.seed,k):sp(EXILE,e.seed,k)).replace(/\{n\}/g,p.name).replace(/\{t\}/g,town)};
  if(e.type==='start'){
@@ -2061,7 +2086,8 @@ function initRemote(){
   const url=location.origin+location.pathname+'?remote='+gid;let qr='';try{const q=qrcode(0,'M');q.addData(url);q.make();qr=q.createSvgTag({cellSize:4,margin:3,scalable:true})}catch(e){}
   const S2=V.settings;
   return `<div class="card pc"><h2>Invite your suspects</h2><div class="lobby"><div class="qr">${qr}</div><div><p class="sub" style="margin:0">Game code</p><div class="code">${esc(gid)}</div><p class="url">${esc(url.replace(/^https?:\/\//,''))}</p></div></div><div class="row" style="margin-top:12px"><button class="big" data-r="share">Share the invite</button></div>
-   <h3 class="bh">Who's in (${P().length})</h3><ul class="roster">${P().map(p=>`<li><span>${esc(p.name)}${p.host?' <small>(host)</small>':''}</span>${V.isHost&&!p.host?`<button class="ghost" data-kick="${p.i}">Remove</button>`:''}</li>`).join('')}</ul>
+   <h3 class="bh">Who's in (${P().length})</h3><ul class="roster">${P().map(p=>`<li><span class="who">${avi(p.name,p.lk)}${esc(p.name)}${p.host?' <small>(host)</small>':''}${p.bot?' <span class="pill gold">AI</span>':''}</span>${V.isHost&&!p.host?`<button class="ghost" data-kick="${p.i}">Remove</button>`:''}</li>`).join('')}</ul>
+   ${V.isHost&&V.ai?`<button class="ghost" data-r="addbot" style="width:100%;margin-top:8px">+ Add an AI player</button><p class="tip">Short on people? AI players chat in the town square, make claims, accuse, bluff and vote, each with their own personality. Mention one by name and they'll answer.</p>`:''}
    <h3 class="bh">How it runs</h3><ul class="rules"><li>Night ends every morning at <b>${esc(fmt12(V.morning))}</b> and voting closes every evening at <b>${esc(fmt12(V.evening))}</b> (${esc(V.tz.replace(/_/g,' '))} time).</li><li>Make your night pick or cast your vote any time before then. Votes are public and you can change yours.</li>${S2.trials!==false?'<li>By day, someone has to accuse a suspect and someone else has to second it before anyone can vote for them.</li><li>Whisper to anyone in private. Everyone sees that you whispered, but only they can read it.</li><li>The dead get one ghost vote each, to spend once.</li>':''}<li>If someone doesn't open the game for two days in a row, they leave town on business and the game goes on. If the host disappears, the keys pass to someone else.</li><li>The Mafia each pick alone. Someone dies only if they all pick the same person.</li><li>Vinnie posts the news and your phone buzzes when something happens.</li></ul>
    <div class="cast">${castFor(S2).map(r=>`<figure>${portrait(r)}<figcaption>${esc(CAST[r].title)}</figcaption></figure>`).join('')}</div>
    ${V.isHost?`<button class="big" data-r="start" ${P().length<V.need?'disabled':''}>Start the game</button><p class="tip">${P().length<V.need?`You need at least ${V.need} players.`:'Roles are dealt the moment you start, and the first night begins.'}</p>`:'<p class="tip">The host will start the game when everyone is in.</p>'}</div>`;
@@ -2155,7 +2181,7 @@ function initRemote(){
   const strings=[...pairs].map(k=>{const [a,b]=k.split('-').map(Number);return line(a,b,'#ff8fb8',1.4,true)}).join('')+(V.acc||[]).map(a=>line(a.by,a.t,'#c21a30',a.sec!=null?3.2:1.8)).join('');
   const cards=ps.map((p,k)=>{const q=pos[k],st=p.left?'Left town':!p.alive?'Gone':onT.includes(p.i)?'On trial':p.revealed?'':'';
    const note=p.revealed?`<div class="note ok">PROVEN ${esc(roleName(p.revealed).toUpperCase())}</div>`:p.claim?`<div class="note">"I'm the ${esc(roleName(p.claim.role))}."${p.claim.note?' '+esc(p.claim.note):''}</div>`:'';
-   return `<div class="pcard ${p.alive?'':'dead'} ${p.i===m.i?'me':''}" style="left:${q.l}%;top:${q.t}px;transform:rotate(${q.rot}deg)" ${m.alive&&p.alive&&p.i!==m.i&&V.status==='live'?`data-wh="${p.i}"`:''}><i class="pin"></i>${avatar(p.name,p.lk)}<b>${esc(p.name)}${p.i===m.i?' (you)':''}</b>${st?`<span class="stmp">${esc(st)}</span>`:''}${note}</div>`}).join('');
+   return `<div class="pcard ${p.alive?'':'dead'} ${p.i===m.i?'me':''}" style="left:${q.l}%;top:${q.t}px;transform:rotate(${q.rot}deg)" ${m.alive&&p.alive&&p.i!==m.i&&V.status==='live'?`data-wh="${p.i}"`:''}><i class="pin"></i>${avatar(p.name,p.lk)}<b>${esc(p.name)}${p.i===m.i?' (you)':''}${p.bot?' 🤖':''}</b>${st?`<span class="stmp">${esc(st)}</span>`:''}${note}</div>`}).join('');
   return `<div class="board" style="height:${H}px"><svg class="strings" viewBox="0 0 300 ${H}" preserveAspectRatio="none">${strings}</svg>${cards}</div>
    <div class="legend"><span><i style="background:#c21a30"></i>Accused today</span><span><i style="background:repeating-linear-gradient(90deg,#ff8fb8 0 3px,transparent 3px 7px)"></i>Whispered</span>${m.alive&&V.status==='live'?'<span>Tap a photo to whisper</span>':''}</div>`;
  }
@@ -2170,8 +2196,20 @@ function initRemote(){
    ${V.phase.kind==='night'?`<h3 class="bh">Tonight so far</h3><ul class="feed">${(b.picks||[]).map(x=>`<li>Mafia #${x.num} ${esc(x.name)} wants ${esc(nm(x.t))}</li>`).join('')}${b.save!=null?`<li>The Doctor is protecting ${esc(nm(b.save))}</li>`:''}${b.check?`<li>The Sheriff checked ${esc(nm(b.check.t))}: ${b.check.bad?'MAFIA':'not Mafia'}</li>`:''}${inf.bar?`<li>The Bartender learned ${esc(nm(inf.bar.t))} is not Mafia</li>`:''}${inf.gos?`<li>The Gossip heard ${esc(nm(inf.gos.a))} or ${esc(nm(inf.gos.b))} is Mafia</li>`:''}${!(b.picks||[]).length&&b.save==null&&!b.check?'<li>No picks yet.</li>':''}</ul>`:''}</div>`;
  }
  /* the morning paper, a wanted poster, and the case file, built the same way on every phone from the event's seed */
+ function recordRemote(){
+  let done=[];try{done=JSON.parse(localStorage.getItem('mafia-recorded')||'[]')}catch(e){}
+  if(done.includes(gid))return;done.push(gid);try{localStorage.setItem('mafia-recorded',JSON.stringify(done.slice(-50)))}catch(e){}
+  const st=rapGet(),w=V.winner,log=V.log||[],first=(()=>{for(const e of V.events)if(e.type==='morning'&&e.victim!=null)return e.victim;return null})();
+  P().forEach(p=>{if(p.bot)return;const r=st[p.name]||(st[p.name]={g:0,w:0,m:0,mw:0,s:0});r.g++;
+   const won=w==='town'?(p.role!=='mafia'&&p.role!=='jester'):w==='mafia'?p.role==='mafia':p.role==='jester';
+   if(won)r.w++;if(p.role==='mafia'){r.m++;if(won)r.mw++}if(p.alive)r.s++;
+   if(V.events.some(e=>e.type==='morning'&&e.victim===p.i))r.k=(r.k||0)+1;if(first===p.i)r.f=(r.f||0)+1;if(V.events.some(e=>e.type==='verdict'&&e.v===p.i&&!e.pardon))r.x=(r.x||0)+1});
+  try{localStorage.setItem('mafia-rap',JSON.stringify(st))}catch(e){}
+  const end=V.events.find(e=>e.type==='end');
+  noteGame(`(played apart) ${w==='town'?'The town won':w==='mafia'?'The Mafia won':'The Jester won'} in ${flavOf(V.settings).town}. Mafia: ${P().filter(p=>p.role==='mafia').map(p=>p.name).join(' and ')}.${first!=null?` ${P()[first].name} died first.`:''}${end&&end.ai&&end.ai.h?' Headline: '+end.ai.h+'.':''}`);
+ }
  function evArt(e,spin){
-  const F=FLAV[V.settings.flavor]||FLAV.noir,p=P()[e.type==='morning'?e.victim:e.v];
+  const F=flavOf(V.settings),p=P()[e.type==='morning'?e.victim:e.v];
   if(e.type==='morning'){const L=evLines(e,V),story=e.ai?e.ai.l.join(' '):e.victim!=null?L[1]||'':L[0]||'',head=e.ai&&e.ai.h?e.ai.h:null;return gazette(e.victim!=null?{town:F.town,n:e.n,name:p.name,lk:p.lk,line:story,head}:{town:F.town,n:e.n,quiet:true,line:story,head},e.seed,spin)}
   if(e.type==='verdict'&&e.v>=0&&!e.pardon&&p)return `<div style="display:grid;place-items:center;padding:10px 0">${wantedHTML(p,F.town)}</div>`;
   return '';
@@ -2197,9 +2235,10 @@ function initRemote(){
   G=keep;
   if(V.winner==='none')G=keep;
   const won=V.winner==='none'?false:me().role==='mafia'?V.winner==='mafia':me().role==='jester'?V.winner==='jester':V.winner==='town';
-  const F=FLAV[V.settings.flavor]||FLAV.noir,WT=V.winner==='none'?'Called off':V.winner==='town'?'The town wins':V.winner==='mafia'?'The Mafia wins':'The Jester wins';
+  const F=flavOf(V.settings),WT=V.winner==='none'?'Called off':V.winner==='town'?'The town wins':V.winner==='mafia'?'The Mafia wins':'The Jester wins';
   const hi=[];(V.log||[]).forEach(l=>{const n2=i=>P()[i]?P()[i].name:'?';if(l.out==='save'&&!l.auto)hi.push(`On night ${l.night}, the Doctor saved ${n2(l.save)} from certain death.`);if(l.out==='split')hi.push(`On night ${l.night}, the Mafia could not agree on a victim.`);if(l.check&&l.check.bad)hi.push(`On night ${l.night}, the Sheriff caught ${n2(l.check.t)} red-handed.`);if(l.pardon)hi.push(`On day ${l.night}, Mayor ${n2(l.pardon.m)} pardoned ${n2(l.pardon.t)}.`)});
   const days=(V.log||[]).length;if(V.winner==='mafia'&&days)hi.unshift(`The Mafia fooled ${F.town} for ${days} ${days===1?'day':'days'}.`);
+  if(V.isHost&&V.winner!=='none')recordRemote();
   RECAP={w:V.winner,title:WT,sub:V.winner==='mafia'?`${F.town} belongs to the family now.`:V.winner==='none'?'Called off by the host.':`${F.town} sleeps a little easier.`,town:F.town,roster:P().map(p=>({name:p.name,alive:p.alive,role:p.role,num:p.num,mafia:p.role==='mafia',label:p.role==='mafia'?'Mafia #'+p.num:ROLES[p.role].name})),awards:AW,lines:hi.slice(0,2),when:new Date(V.phase.started||Date.now()).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})};
   return `<div class="card pc"><h2>${V.winner==='none'?'Called off':won?'Victory':'Defeat'}</h2><p class="sub">${V.winner==='none'?'The host ended the game early.':V.winner==='town'?'The town caught every Mafia member.':V.winner==='mafia'?'The Mafia took over the town.':'The Jester fooled you all.'}</p><button class="big" data-share="1">Share the story card</button><h3 class="bh">The truth</h3><ul class="roster">${P().map(p=>rosterRow({name:p.name,alive:p.alive,role:p.role,num:p.num,mafia:p.role==='mafia',label:p.role==='mafia'?'Mafia #'+p.num:ROLES[p.role].name})).join('')}</ul>
    ${AW.length?`<h3 class="bh">The awards</h3><ul class="awards">${AW.map(a=>`<li class="${a.who.split(' and ').includes(me().name)?'mine':''}"><b>${esc(a.t)}</b><span>${esc(a.who)}</span><small>${esc(a.why)}</small></li>`).join('')}</ul>`:''}
@@ -2211,7 +2250,7 @@ function initRemote(){
   const lines=list.flatMap(e=>[{t:evTitle(e),h:true},...evLines(e,V).map(l=>({t:l}))]);
   const art=list.map(e=>evArt(e,true)).filter(Boolean).slice(-1)[0]||'';
   sheet.innerHTML=`<div class="dlg-in newsin"><div class="newsfig">${narrSVG()}</div>${art?`<div class="paperwrap">${art}</div>`:''}<div class="newslines">${lines.map((l,i)=>l.h?`<h3 class="bh" data-li="${i}">${esc(l.t)}</h3>`:`<p data-li="${i}">${esc(l.t)}</p>`).join('')}</div><div class="row"><button class="big" data-n="play">Hear it from Vinnie</button><button class="ghost" data-n="close">${auto?'Read it later':'Close'}</button></div></div>`;
-  const fx=list.map(e=>e.type==='morning'&&e.victim!=null?{k:'death',name:P()[e.victim].name}:e.type==='verdict'&&e.pardon?{k:'pardon',name:P()[e.v].name}:e.type==='verdict'&&e.v>=0?{k:'exile',name:P()[e.v].name,lk:P()[e.v].lk,town:(FLAV[V.settings.flavor]||FLAV.noir).town}:e.type==='end'?{k:'end',title:V.winner==='none'?'Called off':V.winner==='town'?'The town wins':V.winner==='mafia'?'The Mafia wins':'The Jester wins',town:(FLAV[V.settings.flavor]||FLAV.noir).town}:null).filter(Boolean);
+  const fx=list.map(e=>e.type==='morning'&&e.victim!=null?{k:'death',name:P()[e.victim].name}:e.type==='verdict'&&e.pardon?{k:'pardon',name:P()[e.v].name}:e.type==='verdict'&&e.v>=0?{k:'exile',name:P()[e.v].name,lk:P()[e.v].lk,town:(flavOf(V.settings)).town}:e.type==='end'?{k:'end',title:V.winner==='none'?'Called off':V.winner==='town'?'The town wins':V.winner==='mafia'?'The Mafia wins':'The Jester wins',town:(flavOf(V.settings)).town}:null).filter(Boolean);
   sheet.onclick=async e=>{
    const b=e.target.closest('[data-n]');if(!b)return;
    if(b.dataset.n==='close'){stopTalk();sheet.hidden=true;markSeen();render(false);return}
@@ -2261,7 +2300,8 @@ function initRemote(){
   const a=r.dataset.r;
   if(a==='do'){doAct(r.dataset.k,so(r.dataset.g))}
   else if(a==='news'){const un=V.events.filter(x=>x.id>seen);openNews(un.length?un:V.events.slice(-1),false)}
-  else if(a==='start'){try{absorb(await api('start',{gid,token:tokenOf()}));tab='act';render(true);refresh(false)}catch(x){err=x.message;render(false)}}
+  else if(a==='addbot'){try{absorb(await api('addbot',Object.assign({gid,token:tokenOf()},cc())));err='';render(true)}catch(x){err=x.message;render(false)}}
+  else if(a==='start'){try{absorb(await api('start',{gid,token:tokenOf(),lore:loreFor(P().filter(p=>!p.bot).map(p=>p.name))}));tab='act';render(true);refresh(false)}catch(x){err=x.message;render(false)}}
   else if(a==='share'){const url=location.origin+location.pathname+'?remote='+gid,text=`Join my game of Mafia Night. Vinnie is waiting.`;try{if(navigator.share)await navigator.share({title:'Mafia Night',text,url});else{await navigator.clipboard.writeText(url);r.textContent='Link copied'}}catch(x){}}
   else if(a==='role'){if(V.status==='lobby'){showMsg('Roles are dealt when the host starts the game.');$('#roleBody h2').textContent='Your role';return}$('#roleBody').innerHTML=`<h2>Your role</h2><p class="sub">Make sure nobody is looking.</p>${roleCardData({name:me().name,role:me().role,num:me().num,partners:me().partners,bluffs:me().bluffs,cast:castFor(V.settings),maybe:V.settings.edition==='clues'})}`;$('#roleDlg').hidden=false}
   else if(a==='advance'||a==='cancel'){
@@ -2293,7 +2333,7 @@ async function createRemote(){
  const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
  $('#rCreate').disabled=true;$('#rErr').textContent='Setting up the town…';
  try{
-  const j=await api('create',{name,pk:'talent',pa:$('#rAns').value,lk:myLook(),tz,morning:$('#rMorning').value||'08:00',evening:$('#rEvening').value||'20:00',settings:{doctor:S.doctor,sheriff:S.sheriff,jester:S.jester,mafiaKnow:S.mafiaKnow,poll:S.poll,practice:S.practice,flavor:S.flavor,mafia:S.mafia,edition:S.edition||'classic',trials:true}});
+  const j=await api('create',{name,pk:'talent',pa:$('#rAns').value,lk:myLook(),tz,morning:$('#rMorning').value||'08:00',evening:$('#rEvening').value||'20:00',settings:{doctor:S.doctor,sheriff:S.sheriff,jester:S.jester,mafiaKnow:S.mafiaKnow,poll:S.poll,practice:S.practice,flavor:S.flavor==='custom'&&!S.custom?'noir':S.flavor,pack:S.flavor==='custom'?S.custom:null,mafia:S.mafia,edition:S.edition||'classic',trials:true}});
   const s=RG.get();s[j.gid]={token:j.token,name,at:Date.now()};RG.set(s);
   location.href=location.pathname+'?remote='+j.gid;
  }catch(x){$('#rErr').textContent=x.message;$('#rCreate').disabled=false}
@@ -2309,7 +2349,7 @@ function renderSetup(){
  $('#mafia').value=S.mafia;$('#mins').value=S.mins;
  ['doctor','sheriff','jester','mafiaKnow','chaos','poll','practice','tvAudio'].forEach(k=>$('#'+k).checked=!!S[k]);
  $('#vol').value=S.vol;$('#music').checked=S.music!==false;
- document.querySelectorAll('[name=fl]').forEach(r=>r.checked=r.value===S.flavor);
+ document.querySelectorAll('[name=fl]').forEach(r=>r.checked=r.value===S.flavor);if(typeof renderTheme==='function')try{renderTheme()}catch(e){}
  document.querySelectorAll('[name=mode]').forEach(r=>r.checked=r.value===S.mode);
  $('#hostPlay').checked=!!S.hostPlay;$('#hostName').value=S.hostName||'';$('#hostAns').value=S.hostAns||'';$('#hostNameRow').hidden=!S.hostPlay;
  $('#remoteBox').hidden=S.mode!=='remote';$('#go').hidden=S.mode==='remote';$('#why').hidden=S.mode==='remote';if(S.mode==='remote'){renderRemoteSetup();if(!$('#rLook').innerHTML)$('#rLook').innerHTML=lookPicker();if(!$('#rName').value)$('#rName').value=(()=>{try{return localStorage.getItem('mafia-me')||''}catch(e){return ''}})()}
@@ -2334,7 +2374,16 @@ $('#mins').onchange=e=>{S.mins=+e.target.value;save()};
 ['doctor','sheriff','jester','mafiaKnow','chaos','poll','practice','tvAudio'].forEach(k=>$('#'+k).onchange=e=>{S[k]=e.target.checked;save();renderSetup()});
 $('#vol').oninput=e=>{S.vol=+e.target.value;if(A.ctx)A.master.gain.value=S.vol;save()};
 $('#music').onchange=e=>{S.music=e.target.checked;save();if(A.ctx)A.music.gain.value=musicBase()};
-document.querySelectorAll('[name=fl]').forEach(r=>r.onchange=()=>{S.flavor=r.value;save()});
+document.querySelectorAll('[name=fl]').forEach(r=>r.onchange=()=>{S.flavor=r.value;save();renderTheme()});
+function renderTheme(){
+ $('#flCustomL').hidden=!AIOK&&S.flavor!=='custom';$('#customBox').hidden=S.flavor!=='custom';
+ const c=S.custom;$('#themeOut').innerHTML=c?`<div class="card" style="margin:10px 0 0;padding:12px"><p class="sub" style="margin:0">Tonight's setting</p><h3 style="margin:4px 0;font-family:Limelight,serif;font-weight:400;font-size:24px">${esc(c.town)}</h3><p class="tip" style="margin:0 0 6px">${esc(c.tagline||'')}</p><p class="sub" style="margin:0;font-style:italic">“${esc((c.night[0]||'').replace(/\{t\}/g,c.town))}”</p></div>`:'';
+}
+$('#themeF').addEventListener('submit',async e=>{e.preventDefault();const idea=$('#themeIdea').value.trim();if(!idea)return;const b=$('#themeF button');b.disabled=true;b.textContent='Vinnie is writing…';
+ try{const r=await fetch('/api/r?a=theme',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({idea})}),j=await r.json();if(!r.ok||!j.pack)throw new Error(j.error||'No luck');S.custom=j.pack;S.flavor='custom';save();renderTheme()}
+ catch(x){$('#themeOut').innerHTML=`<p class="tip" style="color:var(--red)">${esc(x.message||'Vinnie could not write that one.')}</p>`}
+ finally{b.disabled=false;b.textContent=S.custom?'Write a different one':'Have Vinnie write it'}});
+if(location.protocol!=='file:')fetch('/api/r?a=ai').then(r=>r.json()).then(j=>{AIOK=!!j.on;renderTheme()}).catch(()=>{});
 document.querySelectorAll('[name=ed]').forEach(r=>r.onchange=()=>{S.edition=r.value;save();renderSetup();renderLobby()});
 $('#test').onclick=()=>{initAudio();unlockSpeech();if(synth)synth.cancel();thunder();bg(say(`Good evening. The name is Vinnie. I will be your narrator tonight in ${FL().town}. Try not to die.`))};
 $('#go').onclick=start;
