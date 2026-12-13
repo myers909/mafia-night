@@ -17,8 +17,12 @@ const WISEGUY = `Voice: Vinnie, an Italian-American mob narrator from 1950s New 
 Tone: a charming wiseguy telling a story at the back table of a restaurant. Friendly on the surface, dangerous underneath, enjoying every secret.
 Pacing: unhurried and theatrical, with dramatic pauses before names and reveals.
 Delivery: low and gravelly, like he is leaning across the table toward you.`;
+const DON = `Voice: Vinnie as an old Sicilian-born mob boss in 1940s New York. A very thick Italian accent, heavy and unmistakable: rolled r's, vowels added to word endings, Italian music in every sentence.
+Texture: hoarse, raspy and breathy, as if his throat is full of gravel and cigar smoke. Soft-spoken, never loud. He never needs to raise his voice.
+Tone: calm, paternal, quietly menacing. Every word is a favor you will be asked to repay someday.
+Pacing: slow and deliberate, with long, heavy pauses before names and important words.`;
 // voice styles: players pick one in the app's settings; each style's lines are made and kept separately
-const STYLES = { noir: ['onyx', DIRECTION], wiseguy: ['onyx', WISEGUY], wiseguy2: ['ash', WISEGUY] };
+const STYLES = { noir: ['onyx', DIRECTION], wiseguy: ['onyx', WISEGUY], wiseguy2: ['ash', DON] };
 const STYLE = 'noir';
 const pickStyle = s => STYLES[s] ? s : STYLE;
 

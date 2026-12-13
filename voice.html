@@ -6,6 +6,6 @@
 <div id="c"></div>
 <script>
 const LINES=['Good evening. The name is Vinnie. I will be your narrator, and tonight, somebody in this room is not who they say they are.','Mafia number one. Open your eyes. Choose who sleeps forever.','Grandma did not make it through the night. Her green bean casserole will be missed at every table in town.'];
-const V=[['noir','Today: radio noir','The current voice. Gravelly 1940s radio announcer.'],['wiseguy','Wiseguy A','Italian-American mob narrator, deep voice.'],['wiseguy2','Wiseguy B','Same direction, a different, raspier voice.']];
+const V=[['noir','Today: radio noir','The current voice. Gravelly 1940s radio announcer.'],['wiseguy','Wiseguy A','Italian-American mob narrator, deep voice.'],['wiseguy2','The Don','Raspy old Sicilian boss, very thick accent, slow and soft-spoken.']];
 document.getElementById('c').innerHTML=V.map(([s,t,d])=>`<div class="card"><h2>${t}</h2><small>${d}</small>${LINES.map(l=>`<div class="line"><q>${l}</q><audio controls preload="none" src="/api/tts?s=${s}&t=${encodeURIComponent(l)}"></audio></div>`).join('')}</div>`).join('');
 </script></body></html>

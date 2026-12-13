@@ -862,7 +862,7 @@ const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAAC
 function voiceEl(){if(!VOICE.el){VOICE.el=new Audio();VOICE.el.preload='auto';VOICE.el.setAttribute('playsinline','')}return VOICE.el}
 function unlockVoice(){try{const e=voiceEl();if(!e.src||e.src===SILENT){e.src=SILENT;e.play().catch(()=>{})}}catch(x){}}
 document.addEventListener('pointerdown',()=>{if(VOICE.on)unlockVoice()},{once:false,passive:true});
-const VSTYLES=[['noir','Radio noir','A gravelly 1940s radio announcer'],['wiseguy','Wiseguy','Italian-American mob narrator, deep'],['wiseguy2','Wiseguy, raspier','Italian-American mob narrator, raspy']];
+const VSTYLES=[['noir','Radio noir','A gravelly 1940s radio announcer'],['wiseguy','Wiseguy','Italian-American mob narrator, deep'],['wiseguy2','The Don','raspy old Sicilian boss, very thick accent']];
 const vstyle=()=>VSTYLES.some(v=>v[0]===S.vstyle)?S.vstyle:'noir';
 function ttsGet(text,sty){
  text=String(text).replace(/\s+/g,' ').trim();if(!text)return Promise.resolve(null);
@@ -2329,7 +2329,7 @@ $('#mins').onchange=e=>{S.mins=+e.target.value;save()};
 $('#vol').oninput=e=>{S.vol=+e.target.value;if(A.ctx)A.master.gain.value=S.vol;save()};
 $('#voice').onchange=e=>{S.voice=e.target.value;save()};
 $('#studio').onchange=e=>{S.studio=e.target.checked;save();renderVoiceRow()};
-$('#vstyle').onchange=e=>{S.vstyle=e.target.value;save();initAudio();unlockVoice();if(VOICE.on){skipLine=false;speakOne(S.vstyle==='noir'?'Good evening. The name is Vinnie.':'Hey. The name is Vinnie. Nice to meet you.',{})}};
+$('#vstyle').onchange=e=>{S.vstyle=e.target.value;save();initAudio();unlockVoice();if(VOICE.on){skipLine=false;speakOne(S.vstyle==='noir'?'Good evening. The name is Vinnie.':S.vstyle==='wiseguy2'?'Come closer. The name is Vinnie. Tonight, we play a little game.':'Hey. The name is Vinnie. Nice to meet you.',{})}};
 document.querySelectorAll('[name=fl]').forEach(r=>r.onchange=()=>{S.flavor=r.value;save()});
 document.querySelectorAll('[name=ed]').forEach(r=>r.onchange=()=>{S.edition=r.value;save();renderSetup();renderLobby()});
 $('#test').onclick=()=>{initAudio();if(synth)synth.cancel();thunder();bg(say(`Good evening. The name is Vinnie. I will be your narrator tonight in ${FL().town}. Try not to die.`))};
