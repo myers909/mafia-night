@@ -41,6 +41,12 @@ const CHICAGO3 = `Voice: Vinnie, a 1920s Chicago gangster born in Little Italy. 
 Texture: deep and gravelly, like a speakeasy at two in the morning, but smooth, never strained.
 Pacing: quick and snappy, rapid-fire like an old gangster picture, phrases flowing into each other. Only a short beat before a name.
 Tone: tough, sly, enjoying himself. Read the words exactly as spelled.`;
+const CHICAGO4 = `Voice: Vinnie, a 1920s Chicago gangster born in Little Italy. A strong Italian-American accent: Italian vowels, a rough Chicago edge, talking like a real guy, not reading.
+Texture: deep and gravelly, smooth and relaxed, never strained.
+Pacing: fast. Rapid-fire, like an old gangster picture. Words tumble out quickly and phrases run straight into each other. Only the briefest beat before a name. Never slow, never drawn out.
+Tone: tough, sly, having a great time.`;
+const CHICAGO5 = CHICAGO4.replace('Pacing: fast.', 'Pacing: very fast, almost a patter, like a fast-talking bookie.');
+STYLES.a_chicago3 = ['onyx', CHICAGO4, 1]; STYLES.a_chicago4 = ['onyx', CHICAGO5, 1];
 Object.assign(STYLES, { a_sicilian: ['onyx', SICILIAN3, 1], a_sicilian2: ['ash', SICILIAN3, 1], a_chicago: ['verse', CHICAGO3, 1], a_chicago2: ['onyx', CHICAGO3, 1] });
 const STYLE = 'noir';
 const pickStyle = s => STYLES[s] ? s : STYLE;
@@ -73,7 +79,7 @@ export default async function handler(req, res) {
     return json(res, 502, { error: 'The studio voice failed.', why: e.name === 'AbortError' ? 'timeout' : e.message });
   }
 }
-const idOf = (text, sty) => createHash('sha1').update(STYLES[sty][0] + '|' + STYLES[sty][1] + (STYLES[sty][2] ? '|A2' : '') + '|' + text).digest('hex');
+const idOf = (text, sty) => createHash('sha1').update(STYLES[sty][0] + '|' + STYLES[sty][1] + (STYLES[sty][2] ? '|A3' : '') + '|' + text).digest('hex');
 const voiced = (text, sty) => STYLES[sty][2] ? (text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text]).map(x => accentify(x.trim())).join(' ') : text;
 async function make(text, sty) {
   const [voice, instructions] = STYLES[sty]; text = voiced(text, sty); const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
