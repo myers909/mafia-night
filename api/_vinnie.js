@@ -83,7 +83,7 @@ export async function write(kind, facts, { timeout = 7000, max = 420 } = {}) {
         const res = await fetch('https://api.anthropic.com/v1/messages', {
           method: 'POST', signal: ac.signal,
           headers: { 'content-type': 'application/json', 'x-api-key': KEY(), 'anthropic-version': '2023-06-01' },
-          body: JSON.stringify({ model: MODEL, max_tokens: max, system: sys, messages: [{ role: 'user', content: user }] }),
+          body: JSON.stringify({ model: MODEL, max_tokens: max + 1200, output_config: { effort: 'low' }, system: sys, messages: [{ role: 'user', content: user }] }),
         });
         if (!res.ok) { lastErr = `${res.status} ${(await res.text()).slice(0, 240)}`; console.error('vinnie ai', lastErr); return null; }
         const j = await res.json(); text = (j.content || []).map(c => c.text || '').join('');
