@@ -32,15 +32,16 @@ const TEST_VOICES = ['onyx', 'ash', 'ballad', 'verse', 'echo', 'cedar'];
 const STYLES = { noir: ['onyx', DIRECTION], wiseguy: ['onyx', WISEGUY], wiseguy2: ['ash', DON] };
 TEST_VOICES.forEach(v => { STYLES['t_' + v] = [v, DON2]; });
 // round two: four Italian-American characters, each reading "accent spelling" with Italian sprinkled in
-const BROOKLYN = `Voice: Vinnie, a 1950s Brooklyn wiseguy. Thick Italian-American New York accent, fast and street-smart, a little nasal, talks with his hands.
-Tone: wisecracking, charming, a little dangerous. Read the words exactly as spelled; the spelling is the accent.`;
-const SICILIAN = `Voice: Vinnie, an old Sicilian don. Italian is his first language and his English is heavy with it. Hoarse, raspy, breathy, barely above a whisper, slow, with long pauses.
-Tone: calm, paternal, quietly dangerous. Read the words exactly as spelled; the spelling is the accent.`;
-const NONNO = `Voice: Vinnie, a Neapolitan grandfather who runs the family restaurant. A very thick Italian accent, warm and sing-song, rising and falling like an opera, gravelly from years of shouting across the kitchen.
-Tone: dramatic, affectionate, theatrical, but you would never cross him. Read the words exactly as spelled; the spelling is the accent.`;
-const CHICAGO = `Voice: Vinnie, a 1920s Chicago gangster from Little Italy. Old-time, gravelly and clipped, Italian-American accent, like a crackly speakeasy radio.
-Tone: tough, sly, menacing. Read the words exactly as spelled; the spelling is the accent.`;
-Object.assign(STYLES, { a_brooklyn: ['ash', BROOKLYN, 1], a_sicilian: ['onyx', SICILIAN, 1], a_nonno: ['ballad', NONNO, 1], a_chicago: ['verse', CHICAGO, 1] });
+// round three: smoother, faster, heavier accent
+const SICILIAN3 = `Voice: Vinnie, an old Sicilian mob boss. Italian is his first language and he speaks English with a heavy, unmistakable Sicilian accent on every word: rolled r's, open Italian vowels, consonants softened, the melody of Italian in each phrase.
+Texture: deep, husky and raspy, a smoker's voice with gravel in it, but smooth and relaxed, never strained.
+Pacing: brisk and flowing, a natural conversational speed. Phrases run together smoothly like one continuous thought. Only a short beat before a name. No long pauses, no slow drawl.
+Tone: confident, warm on the surface, quietly menacing. Read the words exactly as spelled.`;
+const CHICAGO3 = `Voice: Vinnie, a 1920s Chicago gangster born in Little Italy. A strong Italian-American accent on every word, the way the old-timers talked: Italian vowels, dropped endings, a rough Chicago edge.
+Texture: deep and gravelly, like a speakeasy at two in the morning, but smooth, never strained.
+Pacing: quick and snappy, rapid-fire like an old gangster picture, phrases flowing into each other. Only a short beat before a name.
+Tone: tough, sly, enjoying himself. Read the words exactly as spelled.`;
+Object.assign(STYLES, { a_sicilian: ['onyx', SICILIAN3, 1], a_sicilian2: ['ash', SICILIAN3, 1], a_chicago: ['verse', CHICAGO3, 1], a_chicago2: ['onyx', CHICAGO3, 1] });
 const STYLE = 'noir';
 const pickStyle = s => STYLES[s] ? s : STYLE;
 
@@ -72,7 +73,7 @@ export default async function handler(req, res) {
     return json(res, 502, { error: 'The studio voice failed.', why: e.name === 'AbortError' ? 'timeout' : e.message });
   }
 }
-const idOf = (text, sty) => createHash('sha1').update(STYLES[sty][0] + '|' + STYLES[sty][1] + (STYLES[sty][2] ? '|A1' : '') + '|' + text).digest('hex');
+const idOf = (text, sty) => createHash('sha1').update(STYLES[sty][0] + '|' + STYLES[sty][1] + (STYLES[sty][2] ? '|A2' : '') + '|' + text).digest('hex');
 const voiced = (text, sty) => STYLES[sty][2] ? (text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text]).map(x => accentify(x.trim())).join(' ') : text;
 async function make(text, sty) {
   const [voice, instructions] = STYLES[sty]; text = voiced(text, sty); const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
