@@ -466,15 +466,11 @@ body.player .card>.hold{height:clamp(300px,calc(100vh - 220px),520px);height:cla
     <div class="tg" id="pollRow"><span>Nightly suspicion poll<small>Everyone secretly marks a suspect each night, revealed at the end</small></span><input type="checkbox" id="poll"></div>
     <div class="tg"><span>Narrator's decrees<small>Optional: random chaos rules some mornings</small></span><input type="checkbox" id="chaos"></div>
   </fieldset>
-  <fieldset><legend>Narrator and sound</legend>
-    <div class="tg" id="studioRow" hidden><span>Vinnie's studio voice<small>A real gravelly narrator. Needs internet; falls back to the phone's voice.</small></span><input type="checkbox" id="studio"></div>
-    <div class="tg" id="styleRow" hidden><span>Vinnie sounds like</span><select id="vstyle"></select></div>
-    <div class="tg" id="voiceRow"><span>Voice</span><select id="voice"></select></div>
-    <div class="tg" id="rateRow"><span>Speaking speed</span><input type="range" id="rate" min="0.8" max="1.2" step="0.02"></div>
-    <div class="tg" id="pitchRow"><span>Voice pitch<small>Leave near the middle; extremes sound robotic</small></span><input type="range" id="pitch" min="0.8" max="1.2" step="0.02"></div>
-    <div class="tg"><span>Music and effects</span><input type="range" id="vol" min="0" max="1" step="0.05"></div>
-    <button class="ghost" id="test" style="width:100%;margin-top:8px">Test the narrator</button>
-    <p class="tip">Turn the ringer on (iPhones mute effects on silent) and pair a Bluetooth speaker if you have one. Voices differ by device; the best sounding ones are listed first. For a much more human narrator on iPhone, download a Premium or Enhanced English voice in Settings, Accessibility, Spoken Content, Voices, then pick it here. On a laptop, Edge has very natural Microsoft voices.</p>
+  <fieldset><legend>Music and effects</legend>
+    <div class="tg"><span>Background music<small>The moody score under each phase of the game</small></span><input type="checkbox" id="music"></div>
+    <div class="tg"><span>Music and effects volume<small>Thunder, stings, the heartbeat and the music. Vinnie's voice stays at full volume.</small></span><input type="range" id="vol" min="0" max="1" step="0.05"></div>
+    <button class="ghost" id="test" style="width:100%;margin-top:8px">Test the sound</button>
+    <p class="tip">Turn the ringer on (iPhones mute effects on silent) and pair a Bluetooth speaker if you have one.</p>
   </fieldset>
   <button class="big" id="go">Begin the night</button>
   <p class="tip" id="why"></p>
@@ -852,19 +848,18 @@ const bg=p=>p.catch(()=>{});
 const synth=window.speechSynthesis;
 function cap(t){tvSet({cap:t});const c=$('#cap');c.classList.add('fade');setTimeout(()=>{c.textContent=t;c.classList.remove('fade')},120)}
 let skipLine=false;
-function renderVoiceRow(){const r=$('#studioRow');if(!r)return;const on=VOICE.on&&S.studio!==false;r.hidden=!VOICE.on;$('#studio').checked=S.studio!==false;$('#voiceRow').hidden=on;$('#rateRow').hidden=on;$('#pitchRow').hidden=on;$('#styleRow').hidden=!on;
- $('#vstyle').innerHTML=VSTYLES.map(([k,n,d])=>`<option value="${k}">${n}: ${d}</option>`).join('');$('#vstyle').value=vstyle()}
+function renderVoiceRow(){const m=$('#music');if(m)m.checked=S.music!==false}
 /* ---------- Vinnie's studio voice: real recorded-style speech from the server, with the built-in voice as a safety net ---------- */
 const VOICE={on:false,down:0,cache:new Map()};
 if(location.protocol!=='file:')fetch('/api/tts?on=1').then(r=>r.json()).then(j=>{VOICE.on=!!j.on;renderVoiceRow&&renderVoiceRow()}).catch(()=>{});
-const studio=()=>VOICE.on&&S.studio!==false&&Date.now()>VOICE.down;
+const studio=()=>VOICE.on&&Date.now()>VOICE.down;
 /* a single <audio> element (it keeps playing with the iPhone ringer switch off, unlike Web Audio), unlocked by the first tap */
 const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 function voiceEl(){if(!VOICE.el){VOICE.el=new Audio();VOICE.el.preload='auto';VOICE.el.setAttribute('playsinline','')}return VOICE.el}
 function unlockVoice(){try{const e=voiceEl();if(!e.src||e.src===SILENT){e.src=SILENT;e.play().catch(()=>{})}}catch(x){}}
 document.addEventListener('pointerdown',()=>{if(VOICE.on)unlockVoice()},{once:false,passive:true});
 const VSTYLES=[['vinnie','Vinnie','a fast-talking 1920s Chicago wiseguy'],['noir','Radio noir','a gravelly 1940s radio announcer']];
-const vstyle=()=>VSTYLES.some(v=>v[0]===S.vstyle)?S.vstyle:'vinnie';
+const vstyle=()=>'vinnie';
 /* Vinnie tells the big stories (the rules, the finale, the news) a touch slower than the quick game calls */
 let PACE='quick';
 const voiceKey=sty=>sty==='vinnie'?(PACE==='story'?'vin_story':'vin'):sty;
@@ -893,7 +888,7 @@ function playBuf(clip,text){
   const tick=()=>{const v=clip.env?clip.env[Math.floor(el.currentTime/.03)]||0:(Math.sin(el.currentTime*18)+1)/14;naShape(v>.16?'m3':v>.09?'m2':v>.03?'m1':'m0');raf=requestAnimationFrame(tick)};
   const fin=()=>{if(done)return;done=true;cancelAnimationFrame(raf);clearInterval(sk);clearTimeout(to);el.onended=el.onerror=null;naStop();res()};
   const sk=setInterval(()=>{if(skipLine){el.pause();fin()}},120),to=setTimeout(fin,30000);
-  el.onended=fin;el.onerror=fin;el.volume=Math.min(1,Math.max(.2,S.vol));el.src=clip.url;
+  el.onended=fin;el.onerror=fin;el.volume=1;el.src=clip.url;
   /* Vinnie plays a touch slower with the pitch let down, which gives him extra gravel */
   const deep=(VOICE.tvStyle||vstyle())==='vinnie';el.preservesPitch=el.webkitPreservesPitch=el.mozPreservesPitch=!deep;el.playbackRate=deep?.95:1;
   el.play().then(()=>{raf=requestAnimationFrame(tick)}).catch(()=>{VOICE.down=Date.now()+60000;done=true;clearInterval(sk);clearTimeout(to);naStop();speakOne(text,{}).then(res)});
@@ -940,6 +935,7 @@ function loadVoices(){
  if(!synth)return;const all=synth.getVoices();voices=all.filter(v=>/^en/i.test(v.lang));if(!voices.length)voices=all;
  voices.sort((a,b)=>vScore(b)-vScore(a));
  if(!S.voice||!voices.some(v=>v.voiceURI===S.voice)){if(voices[0])S.voice=voices[0].voiceURI}
+ if(!$('#voice'))return;
  $('#voice').innerHTML=voices.length?voices.map((v,i)=>`<option value="${esc(v.voiceURI)}">${i===0?'Best: ':''}${esc(v.name)} (${esc(v.lang)})</option>`).join(''):'<option value="">Device default</option>';
  $('#voice').value=S.voice;
 }
@@ -2312,7 +2308,7 @@ function renderSetup(){
  renderGo();
  $('#mafia').value=S.mafia;$('#mins').value=S.mins;
  ['doctor','sheriff','jester','mafiaKnow','chaos','poll','practice','tvAudio'].forEach(k=>$('#'+k).checked=!!S[k]);
- ['rate','pitch','vol'].forEach(k=>$('#'+k).value=S[k]);
+ $('#vol').value=S.vol;$('#music').checked=S.music!==false;
  document.querySelectorAll('[name=fl]').forEach(r=>r.checked=r.value===S.flavor);
  document.querySelectorAll('[name=mode]').forEach(r=>r.checked=r.value===S.mode);
  $('#hostPlay').checked=!!S.hostPlay;$('#hostName').value=S.hostName||'';$('#hostAns').value=S.hostAns||'';$('#hostNameRow').hidden=!S.hostPlay;
@@ -2336,14 +2332,11 @@ $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');i
 $('#mafia').onchange=e=>{S.mafia=+e.target.value;save();renderSetup()};
 $('#mins').onchange=e=>{S.mins=+e.target.value;save()};
 ['doctor','sheriff','jester','mafiaKnow','chaos','poll','practice','tvAudio'].forEach(k=>$('#'+k).onchange=e=>{S[k]=e.target.checked;save();renderSetup()});
-['rate','pitch'].forEach(k=>$('#'+k).oninput=e=>{S[k]=+e.target.value;save()});
 $('#vol').oninput=e=>{S.vol=+e.target.value;if(A.ctx)A.master.gain.value=S.vol;save()};
-$('#voice').onchange=e=>{S.voice=e.target.value;save()};
-$('#studio').onchange=e=>{S.studio=e.target.checked;save();renderVoiceRow()};
-$('#vstyle').onchange=e=>{S.vstyle=e.target.value;save();initAudio();unlockVoice();if(VOICE.on){skipLine=false;speakOne(S.vstyle==='noir'?'Good evening. The name is Vinnie.':'Hey. The name is Vinnie. Pleasure to meet ya.',{})}};
+$('#music').onchange=e=>{S.music=e.target.checked;save();if(A.ctx)A.music.gain.value=musicBase()};
 document.querySelectorAll('[name=fl]').forEach(r=>r.onchange=()=>{S.flavor=r.value;save()});
 document.querySelectorAll('[name=ed]').forEach(r=>r.onchange=()=>{S.edition=r.value;save();renderSetup();renderLobby()});
-$('#test').onclick=()=>{initAudio();if(synth)synth.cancel();thunder();bg(say(`Good evening. The name is Vinnie. I will be your narrator tonight in ${FL().town}. Try not to die.`))};
+$('#test').onclick=()=>{initAudio();unlockSpeech();if(synth)synth.cancel();thunder();bg(say(`Good evening. The name is Vinnie. I will be your narrator tonight in ${FL().town}. Try not to die.`))};
 $('#go').onclick=start;
 $('#rCreate').onclick=createRemote;
 $('#hpHide').onclick=()=>{hpManual=false;$('#hpDlg').hidden=true};
