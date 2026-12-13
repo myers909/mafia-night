@@ -468,6 +468,7 @@ body.player .card>.hold{height:clamp(300px,calc(100vh - 220px),520px);height:cla
   </fieldset>
   <fieldset><legend>Narrator and sound</legend>
     <div class="tg" id="studioRow" hidden><span>Vinnie's studio voice<small>A real gravelly narrator. Needs internet; falls back to the phone's voice.</small></span><input type="checkbox" id="studio"></div>
+    <div class="tg" id="styleRow" hidden><span>Vinnie sounds like</span><select id="vstyle"></select></div>
     <div class="tg" id="voiceRow"><span>Voice</span><select id="voice"></select></div>
     <div class="tg"><span>Speaking speed</span><input type="range" id="rate" min="0.8" max="1.2" step="0.02"></div>
     <div class="tg"><span>Voice pitch<small>Leave near the middle; extremes sound robotic</small></span><input type="range" id="pitch" min="0.8" max="1.2" step="0.02"></div>
@@ -850,7 +851,8 @@ const bg=p=>p.catch(()=>{});
 const synth=window.speechSynthesis;
 function cap(t){tvSet({cap:t});const c=$('#cap');c.classList.add('fade');setTimeout(()=>{c.textContent=t;c.classList.remove('fade')},120)}
 let skipLine=false;
-function renderVoiceRow(){const r=$('#studioRow');if(!r)return;r.hidden=!VOICE.on;$('#studio').checked=S.studio!==false;$('#voiceRow').hidden=VOICE.on&&S.studio!==false}
+function renderVoiceRow(){const r=$('#studioRow');if(!r)return;const on=VOICE.on&&S.studio!==false;r.hidden=!VOICE.on;$('#studio').checked=S.studio!==false;$('#voiceRow').hidden=on;$('#styleRow').hidden=!on;
+ $('#vstyle').innerHTML=VSTYLES.map(([k,n,d])=>`<option value="${k}">${n}: ${d}</option>`).join('');$('#vstyle').value=vstyle()}
 /* ---------- Vinnie's studio voice: real recorded-style speech from the server, with the built-in voice as a safety net ---------- */
 const VOICE={on:false,down:0,cache:new Map()};
 if(location.protocol!=='file:')fetch('/api/tts?on=1').then(r=>r.json()).then(j=>{VOICE.on=!!j.on;renderVoiceRow&&renderVoiceRow()}).catch(()=>{});
@@ -860,20 +862,23 @@ const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAAC
 function voiceEl(){if(!VOICE.el){VOICE.el=new Audio();VOICE.el.preload='auto';VOICE.el.setAttribute('playsinline','')}return VOICE.el}
 function unlockVoice(){try{const e=voiceEl();if(!e.src||e.src===SILENT){e.src=SILENT;e.play().catch(()=>{})}}catch(x){}}
 document.addEventListener('pointerdown',()=>{if(VOICE.on)unlockVoice()},{once:false,passive:true});
-function ttsGet(text){
+const VSTYLES=[['noir','Radio noir','A gravelly 1940s radio announcer'],['wiseguy','Wiseguy','Italian-American mob narrator, deep'],['wiseguy2','Wiseguy, raspier','Italian-American mob narrator, raspy']];
+const vstyle=()=>VSTYLES.some(v=>v[0]===S.vstyle)?S.vstyle:'noir';
+function ttsGet(text,sty){
  text=String(text).replace(/\s+/g,' ').trim();if(!text)return Promise.resolve(null);
- if(VOICE.cache.has(text))return VOICE.cache.get(text);
+ sty=sty||VOICE.tvStyle||vstyle();const key=sty+'|'+text;
+ if(VOICE.cache.has(key))return VOICE.cache.get(key);
  const p=(async()=>{
   const ac=new AbortController(),t=setTimeout(()=>ac.abort(),9000);
-  try{const res=await fetch('/api/tts?t='+encodeURIComponent(text),{signal:ac.signal});if(!res.ok)throw new Error(res.status);
+  try{const res=await fetch('/api/tts?s='+sty+'&t='+encodeURIComponent(text),{signal:ac.signal});if(!res.ok)throw new Error(res.status);
    const ab=await res.arrayBuffer(),url=URL.createObjectURL(new Blob([ab],{type:'audio/mpeg'}));
    /* a loudness envelope, 30 ms per step, so the mouth can follow the real audio */
    let env=null;try{initAudio();const buf=await new Promise((ok,no)=>A.ctx.decodeAudioData(ab.slice(0),ok,no)),ch=buf.getChannelData(0),step=Math.floor(buf.sampleRate*.03);env=[];
     for(let i=0;i<ch.length;i+=step){let q=0;for(let j=i;j<Math.min(ch.length,i+step);j+=4)q+=ch[j]*ch[j];env.push(Math.sqrt(q/(step/4)))}}catch(e){}
    return {url,env}}
-  catch(e){VOICE.down=Date.now()+60000;VOICE.cache.delete(text);return null}finally{clearTimeout(t)}
+  catch(e){VOICE.down=Date.now()+60000;VOICE.cache.delete(key);return null}finally{clearTimeout(t)}
  })();
- VOICE.cache.set(text,p);if(VOICE.cache.size>300){const k=VOICE.cache.keys().next().value;VOICE.cache.get(k).then(x=>x&&URL.revokeObjectURL(x.url));VOICE.cache.delete(k)}
+ VOICE.cache.set(key,p);if(VOICE.cache.size>300){const k=VOICE.cache.keys().next().value;VOICE.cache.get(k).then(x=>x&&URL.revokeObjectURL(x.url));VOICE.cache.delete(k)}
  return p;
 }
 const ttsPrefetch=parts=>{if(studio())parts.forEach(t=>ttsGet(t))};
@@ -1737,7 +1742,7 @@ const tvAudio=()=>S.mode==='multi'&&S.tvAudio&&[...NET.tvs.values()].some(t=>t.l
 /* sound effects go to the TV when it carries the audio */
 function R(f,a){if(!TVMODE&&tvAudio()){tvSend({type:'sfx',f,a});return true}return false}
 let tvSayN=0;const tvSaid=new Map();
-function tvSay(text,o){const id=++tvSayN;tvSend({type:'say',id,text,rate:o.rate||1});naStart(text,o.rate||1);return Promise.race([new Promise(r=>tvSaid.set(id,r)),new Promise(r=>setTimeout(r,4000+text.length*110))]).then(()=>{tvSaid.delete(id);naStop()})}
+function tvSay(text,o){const id=++tvSayN;tvSend({type:'say',id,text,rate:o.rate||1,style:vstyle()});naStart(text,o.rate||1);return Promise.race([new Promise(r=>tvSaid.set(id,r)),new Promise(r=>setTimeout(r,4000+text.length*110))]).then(()=>{tvSaid.delete(id);naStop()})}
 function onTvMsg(cid,d){
  const t=NET.tvs.get(cid);if(!t)return;
  if(d.type==='tvready'){t.audio=!!d.audio;renderLobby()}
@@ -1777,7 +1782,7 @@ function initTV(){
   if(m.type==='tv'){last=m.s;render(m.s)}
   else if(m.type==='fx')playFx(m.fx,null);
   else if(m.type==='sfx'&&audioOn&&SFX[m.f]){try{SFX[m.f](...(m.a||[]))}catch(e){}}
-  else if(m.type==='say'){lastSay=Date.now();speak(m).then(()=>L.send({type:'said',cid:CID,id:m.id}))}
+  else if(m.type==='say'){lastSay=Date.now();if(m.style)VOICE.tvStyle=m.style;speak(m).then(()=>L.send({type:'said',cid:CID,id:m.id}))}
   else if(m.type==='hush'){skipLine=true;if(synth)synth.cancel()}
   else if(m.type==='mood')naMood(m.m,m.ms);
  }
@@ -2324,6 +2329,7 @@ $('#mins').onchange=e=>{S.mins=+e.target.value;save()};
 $('#vol').oninput=e=>{S.vol=+e.target.value;if(A.ctx)A.master.gain.value=S.vol;save()};
 $('#voice').onchange=e=>{S.voice=e.target.value;save()};
 $('#studio').onchange=e=>{S.studio=e.target.checked;save();renderVoiceRow()};
+$('#vstyle').onchange=e=>{S.vstyle=e.target.value;save();initAudio();unlockVoice();if(VOICE.on){skipLine=false;speakOne(S.vstyle==='noir'?'Good evening. The name is Vinnie.':'Hey. The name is Vinnie. Nice to meet you.',{})}};
 document.querySelectorAll('[name=fl]').forEach(r=>r.onchange=()=>{S.flavor=r.value;save()});
 document.querySelectorAll('[name=ed]').forEach(r=>r.onchange=()=>{S.edition=r.value;save();renderSetup();renderLobby()});
 $('#test').onclick=()=>{initAudio();if(synth)synth.cancel();thunder();bg(say(`Good evening. The name is Vinnie. I will be your narrator tonight in ${FL().town}. Try not to die.`))};

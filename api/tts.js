@@ -17,19 +17,18 @@ const WISEGUY = `Voice: Vinnie, an Italian-American mob narrator from 1950s New 
 Tone: a charming wiseguy telling a story at the back table of a restaurant. Friendly on the surface, dangerous underneath, enjoying every secret.
 Pacing: unhurried and theatrical, with dramatic pauses before names and reveals.
 Delivery: low and gravelly, like he is leaning across the table toward you.`;
-// voice styles: the game uses STYLE; the others can be previewed at /voice.html before switching
+// voice styles: players pick one in the app's settings; each style's lines are made and kept separately
 const STYLES = { noir: ['onyx', DIRECTION], wiseguy: ['onyx', WISEGUY], wiseguy2: ['ash', WISEGUY] };
 const STYLE = 'noir';
-let VOICE = STYLES[STYLE][0], DIR = STYLES[STYLE][1];
+const pickStyle = s => STYLES[s] ? s : STYLE;
 
 export default async function handler(req, res) {
-  const q = req.query || {}, text = String(q.t || '').replace(/\s+/g, ' ').trim().slice(0, 500);
-  if (q.on !== undefined) return json(res, 200, { on: !!KEY() });
-  if (q.warm !== undefined) { VOICE = STYLES[STYLE][0]; DIR = STYLES[STYLE][1]; return warm(res, +q.warm || 0); }
-  if (!text) return json(res, 400, { error: 'Nothing to say.' });
-  const st = STYLES[q.s] ? q.s : STYLE; VOICE = STYLES[st][0]; DIR = STYLES[st][1];
+  const q = req.query || {}, text = String(q.t || '').replace(/\s+/g, ' ').trim().slice(0, 500), sty = pickStyle(q.s);
+  if (q.on !== undefined) return json(res, 200, { on: !!KEY(), styles: Object.keys(STYLES) });
   if (!KEY()) return json(res, 503, { error: 'The studio voice is not set up.' });
-  const id = idOf(text);
+  if (q.warm !== undefined) return warm(res, +q.warm || 0, sty);
+  if (!text) return json(res, 400, { error: 'Nothing to say.' });
+  const id = idOf(text, sty);
   try {
     // made before? serve it from our own store
     if (configured()) {
@@ -42,14 +41,7 @@ export default async function handler(req, res) {
       const chars = await r('INCRBY', dk, text.length); if (+chars === text.length) await r('EXPIRE', dk, 2 * 86400);
       if (+chars > DAILY_CHARS) return json(res, 429, { error: 'The studio is closed for the day.' });
     }
-    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 15000);
-    const up = await fetch('https://api.openai.com/v1/audio/speech', {
-      method: 'POST', signal: ac.signal,
-      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + KEY() },
-      body: JSON.stringify({ model: MODEL, voice: VOICE, input: text, instructions: DIR, response_format: 'mp3' }),
-    }).finally(() => clearTimeout(t));
-    if (!up.ok) { const msg = (await up.text()).slice(0, 200); console.error('tts', up.status, msg); return json(res, 502, { error: 'The studio voice failed.', why: `${up.status} ${msg}` }); }
-    const buf = Buffer.from(await up.arrayBuffer());
+    const buf = await make(text, sty);
     await keep(id, text, buf);
     return mp3(res, buf);
   } catch (e) {
@@ -57,11 +49,11 @@ export default async function handler(req, res) {
     return json(res, 502, { error: 'The studio voice failed.', why: e.name === 'AbortError' ? 'timeout' : e.message });
   }
 }
-const idOf = text => createHash('sha1').update(VOICE + '|' + DIR + '|' + text).digest('hex');
-async function make(text) {
-  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
+const idOf = (text, sty) => createHash('sha1').update(STYLES[sty][0] + '|' + STYLES[sty][1] + '|' + text).digest('hex');
+async function make(text, sty) {
+  const [voice, instructions] = STYLES[sty], ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
   try {
-    const up = await fetch('https://api.openai.com/v1/audio/speech', { method: 'POST', signal: ac.signal, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + KEY() }, body: JSON.stringify({ model: MODEL, voice: VOICE, input: text, instructions: DIR, response_format: 'mp3' }) });
+    const up = await fetch('https://api.openai.com/v1/audio/speech', { method: 'POST', signal: ac.signal, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + KEY() }, body: JSON.stringify({ model: MODEL, voice, input: text, instructions, response_format: 'mp3' }) });
     if (!up.ok) throw new Error(`${up.status} ${(await up.text()).slice(0, 160)}`);
     return Buffer.from(await up.arrayBuffer());
   } finally { clearTimeout(t); }
@@ -71,14 +63,14 @@ async function keep(id, text, buf) {
   if (FIXED.has(text)) await r('SET', 'mn:tts:' + id, buf.toString('base64'));          // standard lines never expire
   else await r('SET', 'mn:tts:' + id, buf.toString('base64'), 'EX', 180 * 86400);
 }
-// record the standard script ahead of time, a batch per call: /api/tts?warm=<start>
-async function warm(res, from) {
-  if (!KEY() || !configured()) return json(res, 503, { error: 'Not set up.' });
-  const batch = SCRIPT.slice(from, from + 12), out = { from, total: SCRIPT.length, made: 0, had: 0, failed: [] };
+// record the standard script ahead of time, a batch per call: /api/tts?warm=<start>&s=<style>
+async function warm(res, from, sty) {
+  if (!configured()) return json(res, 503, { error: 'Not set up.' });
+  const batch = SCRIPT.slice(from, from + 40), out = { style: sty, from, total: SCRIPT.length, made: 0, had: 0, failed: [] };
   await Promise.all(batch.map(async text => {
-    const id = idOf(text);
+    const id = idOf(text, sty);
     if (await r('EXISTS', 'mn:tts:' + id)) { await r('PERSIST', 'mn:tts:' + id); out.had++; return; }
-    try { await keep(id, text, await make(text)); out.made++; } catch (e) { out.failed.push(e.message.slice(0, 80)); }
+    try { await keep(id, text, await make(text, sty)); out.made++; } catch (e) { out.failed.push(e.message.slice(0, 80)); }
   }));
   out.next = from + batch.length < SCRIPT.length ? from + batch.length : null;
   return json(res, 200, out);
