@@ -12,7 +12,8 @@ const TONE = {
 };
 const FACT = { dish: 'the dish they always bring', talent: 'their secret talent', fear: 'what they are secretly afraid of', phrase: 'what they say way too often', pocket: 'what is always in their pocket', snack: 'their midnight snack', song: 'their karaoke song' };
 
-export const aiOn = () => !!process.env.ANTHROPIC_API_KEY || !!globalThis.__mnFakeAI;
+const KEY = () => process.env.ANTHROPIC_API_KEY || process.env.anthropic_api_key || '';
+export const aiOn = () => !!KEY() || !!globalThis.__mnFakeAI;
 
 const cut = (s, n) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
 const list = a => a.length ? a.join(', ') : 'nobody';
@@ -79,7 +80,7 @@ export async function write(kind, facts, { timeout = 7000, max = 420 } = {}) {
       try {
         const res = await fetch('https://api.anthropic.com/v1/messages', {
           method: 'POST', signal: ac.signal,
-          headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+          headers: { 'content-type': 'application/json', 'x-api-key': KEY(), 'anthropic-version': '2023-06-01' },
           body: JSON.stringify({ model: MODEL, max_tokens: max, system: sys, messages: [{ role: 'user', content: user }] }),
         });
         if (!res.ok) { console.error('vinnie ai', res.status, (await res.text()).slice(0, 300)); return null; }
