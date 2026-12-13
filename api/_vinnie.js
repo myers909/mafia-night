@@ -87,9 +87,10 @@ export async function write(kind, facts, { timeout = 7000, max = 420 } = {}) {
         });
         if (!res.ok) { lastErr = `${res.status} ${(await res.text()).slice(0, 240)}`; console.error('vinnie ai', lastErr); return null; }
         const j = await res.json(); text = (j.content || []).map(c => c.text || '').join('');
+        if (!text) lastErr = `empty: stop=${j.stop_reason} types=${(j.content || []).map(c => c.type).join(',')} usage=${JSON.stringify(j.usage || {}).slice(0, 120)}`;
       } finally { clearTimeout(t); }
     }
-    const out = parse(text); if (!out) lastErr = 'unreadable reply: ' + String(text).slice(0, 160); return out;
+    const out = parse(text); if (!out && text) lastErr = 'unreadable reply: ' + String(text).slice(0, 160); return out;
   } catch (e) { lastErr = e.name === 'AbortError' ? 'timeout' : e.message; console.error('vinnie ai', e.name === 'AbortError' ? 'timeout' : e.message); return null; }
 }
 
