@@ -18,6 +18,8 @@ function mem(cmd) {
     case 'SET': { const nx = a.includes('NX'), px = a.indexOf('PX'), ex = a.indexOf('EX'); if (nx && live(k)) return null; db.set(k, { v: a[0], exp: px > 0 ? now + +a[px + 1] : ex > 0 ? now + a[ex + 1] * 1000 : 0 }); return 'OK'; }
     case 'INCR': { const e = live(k) || { v: '0', exp: 0 }; e.v = String(+e.v + 1); db.set(k, e); return +e.v; }
     case 'INCRBY': { const e = live(k) || { v: '0', exp: 0 }; e.v = String(+e.v + +a[0]); db.set(k, e); return +e.v; }
+    case 'EXISTS': return live(k) ? 1 : 0;
+    case 'PERSIST': { const e = live(k); if (e) e.exp = 0; return e ? 1 : 0; }
     case 'DEL': return db.delete(k) ? 1 : 0;
     case 'EXPIRE': { const e = live(k); if (e) e.exp = now + a[0] * 1000; return e ? 1 : 0; }
     case 'RPUSH': { const e = live(k) || { v: [], exp: 0 }; e.v.push(...a); db.set(k, e); return e.v.length; }
