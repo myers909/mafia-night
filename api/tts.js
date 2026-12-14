@@ -25,6 +25,9 @@ const STYLES = { noir: ['onyx', DIRECTION], vin: ['onyx', VIN_QUICK, 1], vin_sto
 // gallery: every built-in voice, stock (no direction) and as Vinnie, for /voices.html
 const ALL_VOICES = ['alloy', 'ash', 'ballad', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer', 'verse', 'marin', 'cedar'];
 ALL_VOICES.forEach(v => { STYLES['raw_' + v] = [v, '']; STYLES['v_' + v] = [v, VIN_QUICK, 1]; });
+// the AI table players: each one has their own voice
+const TABLE = [['Sal', 'ash', 'a nervous deli owner who over-explains everything'], ['Nonna Rosa', 'sage', 'a sweet Italian grandmother who notices everything and trusts nobody'], ['Big Paulie', 'echo', 'a loud, confident guy who accuses people early and often'], ['Frankie Two-Times', 'verse', 'a jumpy guy who repeats himself'], ['Aunt Connie', 'coral', 'a gossip who lives for drama'], ['Joey Meatballs', 'ballad', 'a goofy guy always thinking about food'], ['Lucky Lou', 'cedar', 'a calm gambler who talks in odds'], ['Dolores', 'marin', 'a sharp-tongued, very logical retired schoolteacher']];
+TABLE.forEach(([n, v, who]) => { STYLES['bot_' + n.toLowerCase().replace(/[^a-z]/g, '')] = [v, `Voice: ${n}, ${who}, playing a party game with friends. Natural, casual and conversational, like talking at a table, with a light Italian-American flavor. Brisk pace.`]; });
 const STYLE = 'vin';
 const pickStyle = s => STYLES[s] ? s : STYLE;
 

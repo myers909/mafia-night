@@ -91,6 +91,14 @@ async function route(a, d) {
     });
     case 'unsub': return withGame(d, false, async (st, me) => { st.players[me].subs = []; return { save: true, out: { ok: true } }; });
     case 'tick': return tick(now);
+    // an AI player at an in-person table says something out loud (the narrator device sends what it knows)
+    case 'tablebot': {
+      if (!AI.aiOn()) return { say: null };
+      const ip = String(d.__ip || '').split(',')[0].trim() || 'x', key = `mn:tbip:${ip}:${new Date().toISOString().slice(0, 13)}`;
+      const n = await r('INCR', key); if (n === 1) await r('EXPIRE', key, 3700);
+      if (n > 120) return { say: null };
+      return { say: await AI.tableTalk(d) };
+    }
     case 'addbot': return withGame(d, false, async (st, me) => { host(st, me); E.addBot(st); return { save: true, out: await stateFor(st, me, d) }; });
     // Vinnie writes a whole custom setting from one idea
     case 'theme': {

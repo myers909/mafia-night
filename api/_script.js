@@ -440,5 +440,17 @@ export default [
 [
 "Your phone is lit. Choose quietly. Your partners cannot see your choice.",
 "quick"
+],
+[
+"Good evening. The name is Vinnie. I will be your narrator tonight in Gravy Falls. Try not to die.",
+"quick"
+],
+[
+"Good evening. The name is Vinnie. I will be your narrator tonight in Palermo Falls. Try not to die.",
+"quick"
+],
+[
+"Good evening. The name is Vinnie. I will be your narrator tonight in Lower Snickerdoodle. Try not to die.",
+"quick"
 ]
 ];

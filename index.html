@@ -113,6 +113,7 @@ body.inplay #panel>.card{padding:12px}
 .trial{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}.trial.on{border-color:var(--red);background:rgba(208,27,52,.1)}.trial b{font-size:16px}.trial small{grid-column:1;color:var(--mute);font-size:13px}.trial .ghost{min-height:40px;padding:0 12px;grid-row:1/3;grid-column:2}
 .msg.wh{border-style:dashed;border-color:#ff8fb8;background:rgba(255,143,184,.07)}.msg.wh b{color:#ff8fb8}.msg.whn{align-self:center;max-width:none;background:transparent;border:0;color:var(--mute);font-size:13px;font-style:italic;padding:2px}
 .chatform.to{grid-template-columns:minmax(0,1fr) auto auto}.chatform .mic{min-height:48px;padding:0 12px;font-size:18px}.msg.vin{border-color:#e2b04a;background:rgba(226,176,74,.09)}
+.botbar .botrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:6px 0}.botbar .botrow .ghost{min-height:46px;display:flex;align-items:center;justify-content:flex-start;padding:0 12px}.botbar .mic{justify-content:center!important;font-size:18px}
 .chatform select{grid-column:1/-1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px;font-size:15px}
 .claimform{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:8px 0 4px}.claimform select{grid-column:1/-1}.claimform select,.claimform input{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px;font-size:15px}.claimform .ghost{min-height:46px}
 .recapimg{width:100%;border-radius:12px;border:1px solid var(--line);display:block;margin:8px 0 12px}
@@ -438,6 +439,8 @@ body.player .card>.hold{height:clamp(300px,calc(100vh - 220px),520px);height:cla
   <fieldset id="suspects"><legend>Suspects</legend>
     <div class="addrow"><input type="text" id="nm" placeholder="Add a player name" autocomplete="off" maxlength="24"><button class="ghost" id="add">Add</button></div>
     <div class="chips" id="chips"></div>
+    <button class="ghost" id="addBot" hidden style="width:100%;margin-top:10px">+ Add an AI player</button>
+    <p class="tip" id="botTip" hidden>Short on people? AI players get a secret role like everyone else. Vinnie runs their nights, they speak up in their own voices by day, and they point at someone in every vote. You can even ask them questions out loud.</p>
     <div class="count" id="count"></div>
   </fieldset>
   <fieldset id="rapBox" hidden><legend>The rap sheet</legend><div id="rap"></div><button class="ghost" id="rapReset" style="margin-top:10px">Clear the rap sheet</button></fieldset>
@@ -878,7 +881,7 @@ function ttsGet(text,sty){
  sty=sty||VOICE.tvStyle||vstyle();const key=voiceKey(sty)+'|'+text;
  if(VOICE.cache.has(key))return VOICE.cache.get(key);
  const p=(async()=>{
-  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),9000);
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),15000);
   try{const res=await fetch('/api/tts?s='+voiceKey(sty)+'&t='+encodeURIComponent(text),{signal:ac.signal});if(!res.ok)throw new Error(res.status);
    const ab=await res.arrayBuffer(),url=URL.createObjectURL(new Blob([ab],{type:'audio/mpeg'}));
    /* a loudness envelope, 30 ms per step, so the mouth can follow the real audio */
@@ -891,16 +894,16 @@ function ttsGet(text,sty){
  return p;
 }
 const ttsPrefetch=parts=>{if(studio())parts.forEach(t=>ttsGet(t))};
-function playBuf(clip,text){
+function playBuf(clip,text,other){
  return new Promise(res=>{
   const el=voiceEl();let raf=0,done=false;
-  naSet('talking',true);naSet('brow-up',/[?!]["']?\s*$/.test(text));naSet('sly',/mafia|secret|kill|victim|lie/i.test(text));
-  const tick=()=>{const v=clip.env?clip.env[Math.floor(el.currentTime/.03)]||0:(Math.sin(el.currentTime*18)+1)/14;naShape(v>.16?'m3':v>.09?'m2':v>.03?'m1':'m0');raf=requestAnimationFrame(tick)};
+  if(!other)naSet('talking',true);naSet('brow-up',/[?!]["']?\s*$/.test(text));naSet('sly',/mafia|secret|kill|victim|lie/i.test(text));
+  const tick=()=>{if(other){raf=requestAnimationFrame(tick);return}const v=clip.env?clip.env[Math.floor(el.currentTime/.03)]||0:(Math.sin(el.currentTime*18)+1)/14;naShape(v>.16?'m3':v>.09?'m2':v>.03?'m1':'m0');raf=requestAnimationFrame(tick)};
   const fin=()=>{if(done)return;done=true;cancelAnimationFrame(raf);clearInterval(sk);clearTimeout(to);el.onended=el.onerror=null;naStop();res()};
   const sk=setInterval(()=>{if(skipLine){el.pause();fin()}},120),to=setTimeout(fin,30000);
   el.onended=fin;el.onerror=fin;el.volume=1;el.src=clip.url;
   /* Vinnie plays a touch slower with the pitch let down, which gives him extra gravel */
-  const deep=(VOICE.tvStyle||vstyle())==='vinnie';el.preservesPitch=el.webkitPreservesPitch=el.mozPreservesPitch=!deep;el.playbackRate=deep?.95:1;
+  const deep=!other&&(VOICE.tvStyle||vstyle())==='vinnie';el.preservesPitch=el.webkitPreservesPitch=el.mozPreservesPitch=!deep;el.playbackRate=deep?.95:1;
   el.play().then(()=>{raf=requestAnimationFrame(tick)}).catch(()=>{VOICE.down=Date.now()+60000;done=true;clearInterval(sk);clearTimeout(to);naStop();speakOne(text,{}).then(res)});
  });
 }
@@ -921,13 +924,13 @@ function speakSynth(text,o){
  });
 }
 async function say(text,o={}){
- const id=RID;cap(text);
+ const id=RID;cap(o.who?`${o.who}: ${text}`:text);
  if(S.speak&&tvAudio())return tvSay(text,o).then(()=>guard(id));
  if(!S.speak||(!synth&&!studio())){naStart(text,1);return sleep(Math.max(1600,text.split(' ').length*360)).finally(naStop)}
  skipLine=false;duck(true);
  /* one sentence per utterance: engines phrase short lines more naturally, and a breath between sentences sounds human */
  /* the studio voice records each whole line in one take, so it flows; the built-in voice goes sentence by sentence */
- if(studio()){const b=await ttsGet(text);if(b&&!skipLine&&id===RID){try{await playBuf(b,text)}finally{duck(false)}return guard(id)}if(skipLine||id!==RID){duck(false);return guard(id)}}
+ if(studio()){const b=await ttsGet(text,o.as);if(b&&!skipLine&&id===RID){try{await playBuf(b,text,!!o.as)}finally{duck(false)}return guard(id)}if(skipLine||id!==RID){duck(false);return guard(id)}}
  const parts=(text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[text]).map(p=>p.trim()).filter(Boolean);
  try{for(let i=0;i<parts.length;i++){if(skipLine||id!==RID)break;await speakOne(parts[i],o);if(i<parts.length-1&&!skipLine)await new Promise(r=>setTimeout(r,180+rnd()*160))}}
  finally{duck(false)}
@@ -994,11 +997,11 @@ async function choose(title,sub,opts,{none=null,ok='Confirm'}={}){
  pickHandler=i=>{sel=i;render()};render();
  await waitFor();pickHandler=null;return sel;
 }
-function timer(sec,{title,end,taunt=false}){
+function timer(sec,{title,end,taunt=false,extra=''}){
  const id=RID;
  return new Promise(res=>{
   let left=sec,paused=false;
-  panel(`${scene('short')}<div class="card"><p class="sub" style="text-align:center">${esc(title)}</p><div id="clock" class="clock"></div><div class="row"><button class="ghost" data-t="pause">Pause</button><button class="ghost" data-t="add">+1 min</button><button class="big" data-t="end">${esc(end)}</button></div>${aliveList()}</div>`);
+  panel(`${scene('short')}<div class="card"><p class="sub" style="text-align:center">${esc(title)}</p><div id="clock" class="clock"></div><div class="row"><button class="ghost" data-t="pause">Pause</button><button class="ghost" data-t="add">+1 min</button><button class="big" data-t="end">${esc(end)}</button></div>${extra}${aliveList()}</div>`);
   tvSet({title,sub:'',tally:null});
   const draw=()=>{tvSet({timer:{left}});const el=$('#clock');if(!el)return;el.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');el.classList.toggle('hot',left<=10)};draw();
   const fin=()=>{clearInterval(iv);timerCtl=null;tvSet({timer:null});gong();res()};
@@ -1100,6 +1103,7 @@ function onAct(cid,d){const q=pend.get(d.ask);if(!q||q.cid!==cid)return;pend.del
 const phone=(single,multi)=>MULTI?multi:single;
 /* one player's secret action: on their own phone, or on this device as a fallback */
 async function act(p,o){
+ if(p.bot){waitCard(`Night ${G.night}`,'Eyes closed. Listen to the narrator.');await sleep(5000+rnd()*5000);return {v:o.kind==='mafia'?-2:botChoice(p,o),here:false,bot:true}}
  if(!MULTI)return {v:await choose(o.title,o.sub,o.opts,{ok:o.ok,none:o.none}),here:true};
  waitCard(`Night ${G.night}`,'Eyes closed. Listen to the narrator.','<button class="ghost" data-v="here" style="width:100%;margin-top:12px">Phone trouble? Choose on this device</button>');
  const local=waitFor().then(()=>'__here');
@@ -1215,13 +1219,13 @@ const minP=()=>S.practice?3:MINP;   /* practice mode: test the phones with 3+ pl
 const autoMafia=n=>n<10?2:2+Math.floor((n-6)/4);
 const capMafia=(n,k)=>Math.max(2,Math.min(k,Math.ceil(n/2)-1));
 function deal(){
- const list=MULTI?[...NET.clients.values()].map(c=>({name:c.name,cid:c.cid,pk:c.pk,pa:c.pa,lk:c.cid===HOSTCID?myLook():c.lk})):S.names.map(name=>({name}));
+ const list=MULTI?[...NET.clients.values()].map(c=>({name:c.name,cid:c.cid,pk:c.pk,pa:c.pa,lk:c.cid===HOSTCID?myLook():c.lk})):S.names.map(name=>({name})).concat((S.bots||[]).map(n=>{const c=botOf(n);return c?{name:n,bot:c[1],lk:`${hashS(n)%8}-${hashS(n)%7}-${hashS(n+'c')%8}`}:null}).filter(Boolean));
  const n=list.length;const k=S.practice?1:capMafia(n,S.mafia||autoMafia(n));
  const {sp,pool,bluffs}=dealSpecials(n,k);
  const roles=[...Array(k).fill('mafia'),...sp];while(roles.length<n)roles.push('townsperson');
  const r=shuffle(roles);
  /* in the clue edition the narrator calls every role that might be in town, dealt or not, so silence gives nothing away */
- G={feed:[],players:list.map((x,i)=>({name:x.name,cid:x.cid,pk:x.pk,pa:x.pa,lk:x.lk,role:r[i],alive:true})),night:0,k,lastSave:null,pool,bluffs,clues:S.edition==='clues',told:[],mayorUsed:false,hasDoctor:pool.includes('doctor'),hasDet:pool.includes('sheriff'),hasBar:pool.includes('bartender'),hasGos:pool.includes('gossip'),hasMayor:pool.includes('mayor')};
+ G={feed:[],heard:[],players:list.map((x,i)=>({name:x.name,cid:x.cid,pk:x.pk,pa:x.pa,lk:x.lk,bot:x.bot,role:r[i],alive:true})),night:0,k,lastSave:null,pool,bluffs,clues:S.edition==='clues',told:[],mayorUsed:false,hasDoctor:pool.includes('doctor'),hasDet:pool.includes('sheriff'),hasBar:pool.includes('bartender'),hasGos:pool.includes('gossip'),hasMayor:pool.includes('mayor')};
  /* secret wake-up numbers, shuffled so they say nothing about seating or name order */
  G.log=[];G.mafia=shuffle(G.players.filter(p=>p.role==='mafia'));G.mafia.forEach((m,i)=>m.num=i+1);
 }
@@ -1285,7 +1289,7 @@ async function revealRound(){
  }else{
  panel(`<div class="card flush">${scene('','Your secret role','Pass the phone around. Hold the card to peek. Tell no one.')}</div>`);
  await say('Pass the phone around the circle. When it is your turn, press and hold the card to see your secret role. Do not let anyone see. Then pass it on.');
- const order=shuffle(G.players);
+ const order=shuffle(G.players.filter(p=>!p.bot));
  for(let n=0;n<order.length;){
   const p=order[n];
   panel(`${scene('short')}<div class="card" style="text-align:center"><p class="sub">Pass the phone to</p><div class="passname">${esc(p.name)}</div><p class="sub">Everyone else, look away.</p><button class="big" data-v="ok">I am ${esc(p.name)}</button><div class="row" style="margin-top:10px">${n?'<button class="ghost" data-v="prev">Previous player</button>':''}<button class="ghost" data-v="setup">Back to setup</button></div></div>`);
@@ -1297,6 +1301,7 @@ async function revealRound(){
   if(await waitFor()!=='notme')n++;
  }
  }
+ if(G.players.some(p=>p.bot))await say(`Our guests at the table, ${G.players.filter(p=>p.bot).map(p=>p.name).join(', and ')}, already know their roles. Do not trust them either.`);
  document.body.dataset.ph='night';
  tvSet({title:FL().town,sub:'Every role is dealt. Phones down. Listen.'});
  panel(`<div class="card flush">${scene('',FL().town,phone('Every role is dealt. Put the phone in the middle and listen.','Every role is dealt. Phones down. Listen.'))}<div class="pad">${aliveList()}</div></div>`);
@@ -1309,6 +1314,7 @@ async function revealRound(){
 
 /* a clue role's private news: on the narrator device when sharing one phone, or on their own phone */
 async function info(p,o){
+ if(p.bot){(p.know=p.know||[]).push(`Night ${G.night}: ${o.title}: ${o.name}, ${o.big.toLowerCase()}.`);if(o.good)(p.clean=p.clean||[]).push(G.players.findIndex(q=>q.name===o.name));waitCard(`Night ${G.night}`,'Eyes closed. Listen to the narrator.');await sleep(6000+rnd()*4000);return}
  if(!MULTI){panel(`<div class="card verdict ${o.good?'good':'bad'}"><p class="sub">${esc(o.title)}</p><div class="iname">${esc(o.name)}</div><div class="huge sm">${esc(o.big)}</div><p class="sub">${esc(o.sub)}</p><button class="big" data-v="ok">Got it</button></div>`);await waitFor();return}
  waitCard(`Night ${G.night}`,'Eyes closed. Listen to the narrator.');
  await Promise.race([askPhone(p,{t:'info',title:o.title,name:o.name,big:o.big,sub:o.sub,good:!!o.good}),sleep(25000)]);show(p,{t:'sleep'});
@@ -1341,11 +1347,14 @@ async function night(){
   await say(phone(pick(['Take the phone and choose your victim. Nobody will see your pick.','Pick up the phone. Choose quietly. Your partners cannot see your choice.','The phone is waiting. Choose who sleeps forever.']),pick(['Look at your phone and choose your victim. Nobody will see your pick.','Your phone is lit. Choose quietly. Your partners cannot see your choice.','Check your phone. Choose who sleeps forever.'])));
   if(m.alive){
    const c=(await act(m,{kind:'mafia',title:MULTI?'Choose your victim':`Mafia #${m.num}, ${m.name}`,sub:'Your pick is secret. Someone dies only if every living Mafia member picks the same person.',opts:alive().filter(p=>p!==m&&!(S.mafiaKnow&&p.role==='mafia')).map(p=>({i:G.players.indexOf(p),label:p.name})),ok:'Lock in my pick'})).v;
-   picks.push(c);G.cur.picks.push({num:m.num,name:m.name,t:c});feed(`Mafia #${m.num} ${m.name} chose ${G.players[c].name}.`);
+   picks.push(c);G.cur.picks.push({num:m.num,name:m.name,t:c});feed(c<0?`Mafia #${m.num} ${m.name} (AI) will back their partners.`:`Mafia #${m.num} ${m.name} chose ${G.players[c].name}.`);
   }else{waitCard(`Night ${G.night}`,'Eyes closed. Listen to the narrator.');await sleep(8000+rnd()*6000)}
   waitCard('Done',phone('Put the phone back. Close your eyes.','Phone down. Close your eyes.'));
   await say(pick([phone('Put the phone back.','Phone down.')+' Mafia number {w}, close your eyes.','Phone down. Mafia number {w}, back to sleep.','Done. Mafia number {w}, close your eyes.']).replace('{w}',w));await sleep(2500);
  }
+ /* an AI Mafia member backs whatever its human partners chose, so the family stays united */
+ {const human=picks.find(c=>c!==-2),botPick=human!==undefined?human:botChoice(G.mafia.find(m=>m.bot&&m.alive)||G.mafia[0],{kind:'mafia',opts:alive().map(q=>({i:G.players.indexOf(q)}))});
+  for(let k=0;k<picks.length;k++)if(picks[k]===-2)picks[k]=botPick;G.cur.picks.forEach(x=>{if(x.t===-2)x.t=botPick})}
  G.kill=picks.length&&picks.every(c=>c===picks[0])?picks[0]:null;
  G.split=picks.length>1&&G.kill===null;
  feed(G.kill!=null?`The Mafia's target: ${G.players[G.kill].name}.`:G.split?'The Mafia could not agree. No kill tonight.':'');
@@ -1365,7 +1374,8 @@ async function night(){
   if(d&&d.alive){
    const a=await act(d,{kind:'sheriff',title:'Sheriff, investigate',sub:'Tap someone to learn whether they are Mafia.',opts:alive().filter(p=>p!==d).map(p=>({i:G.players.indexOf(p),label:p.name})),ok:'Investigate'}),c=a.v;
    const t=G.players[c],bad=t.role==='mafia';G.cur.check={t:c,bad};feed(`Sheriff ${d.name} checked ${t.name}: ${bad?'MAFIA':'not Mafia'}.`);
-   if(a.here){
+   if(a.bot){(d.checked=d.checked||[]).push(c);(bad?(d.bad=d.bad||[]):(d.clean=d.clean||[])).push(c);(d.know=d.know||[]).push(`Night ${G.night}: you investigated ${t.name}: ${bad?'MAFIA':'not Mafia'}.`)}
+   else if(a.here){
     panel(`<div class="card verdict ${bad?'bad':'good'}"><p class="sub">${esc(t.name)} is</p><div class="huge">${bad?'MAFIA':'NOT MAFIA'}</div><p class="sub">Keep a straight face. Put the phone back.</p><button class="big" data-v="ok">Got it</button></div>`);
     await waitFor();
    }else{
@@ -1415,6 +1425,41 @@ async function morning(){
  }
  return win();
 }
+/* ---------- AI players at the table (pass-the-phone games): they never touch the phone; Vinnie runs their nights and they speak in their own voices ---------- */
+const TCAST=[['Sal','a nervous deli owner who over-explains everything','ash'],['Nonna Rosa','a sweet grandmother who notices everything and trusts nobody','sage'],['Big Paulie','a loud, confident guy who accuses people early and often','echo'],['Frankie Two-Times','a jumpy guy who repeats himself, repeats himself','verse'],['Aunt Connie','a gossip who lives for drama and loves stirring the pot','coral'],['Joey Meatballs','a goofy guy who is always thinking about food','ballad'],['Lucky Lou','a calm gambler who talks in odds and percentages','cedar'],['Dolores','a sharp-tongued, very logical retired schoolteacher','marin']];
+const botOf=n=>TCAST.find(c=>c[0]===n);
+const botKey=n=>'bot_'+n.toLowerCase().replace(/[^a-z]/g,'');
+function botKnow(p){
+ const K=[...(p.know||[])];
+ if(p.role==='mafia')K.unshift(`You are MAFIA number ${p.num}. Partners: ${G.mafia.filter(q=>q!==p).map(q=>q.name+(q.alive?'':' (dead)')).join(', ')||'none'}. Never admit it. Safe roles to falsely claim: ${(G.bluffs||['townsperson']).join(' or ')}.`);
+ else K.unshift(`You are the ${p.role}, on the town's side.`);
+ return K;
+}
+/* one AI player says something out loud: their own voice, written from what the room knows plus their secrets */
+async function botSpeak(p,question){
+ if(!p||!p.alive||p.busy)return;p.busy=true;
+ try{
+  const heard=(G.heard||[]).slice(-8);
+  const r=await fetch('/api/r?a=tablebot',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:p.name,persona:p.bot,know:botKnow(p),heard,question:question||'',facts:aiFacts({})})});
+  const j=r.ok?await r.json():null;const line=j&&j.say?j.say:pick(['I got nothing to say. Yet.','I\'m watching all of you.','Somebody here is lying, and it ain\'t me.']);
+  (G.heard=G.heard||[]).push(`${p.name}: ${line}`);feed(`${p.name} said: ${line}`);
+  await say(line,{as:botKey(p.name),who:p.name});
+ }catch(e){}finally{p.busy=false}
+}
+/* how an AI player votes or picks at night, from what it knows */
+function botChoice(p,o){
+ const opts=o.opts.filter(x=>!x.off).map(x=>x.i),P=G.players,known=(p.facts||{});
+ if(o.kind==='mafia'){const prey=opts.filter(i=>P[i].role!=='mafia');return prey.length?pick(prey):pick(opts)}
+ if(o.kind==='doctor'){const me=P.indexOf(p);return opts.includes(me)&&rnd()<.35?me:pick(opts)}
+ if(o.kind==='sheriff'){const seen=new Set((p.checked||[]));const c=opts.filter(i=>!seen.has(i));return pick(c.length?c:opts)}
+ return pick(opts);
+}
+function botVote(p){
+ const P=G.players,me=P.indexOf(p),c=alive().filter(q=>q!==p).map(q=>P.indexOf(q));
+ if(p.role==='mafia'){const t=c.filter(i=>P[i].role!=='mafia');return t.length?pick(t):-1}
+ const bad=(p.bad||[]).filter(i=>P[i].alive);if(bad.length)return bad[0];
+ const clean=new Set(p.clean||[]);const sus=c.filter(i=>!clean.has(i));return sus.length?pick(sus):pick(c);
+}
 /* talk instead of type: the phone's own speech recognition fills the box */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 function listen(inp,btn){
@@ -1451,8 +1496,10 @@ async function day(){
   await say('Hear ye. The narrator has issued a decree!');await say(c);await sleep(1200);
  }
  showAll(p=>p.alive?{t:'day',title:`Day ${G.night}`,msg:'Talk, accuse, lie. The narrator is keeping time.'}:{t:'ghost'});
+ const bots=alive().filter(p=>p.bot);
+ if(bots.length&&AIOK){await say('Before you start. Our guests have something to say.');for(const b of bots)await botSpeak(b)}
  await say(`You have ${S.mins} minutes to find the Mafia. Talk. Accuse. Lie. Go.`);
- await timer(S.mins*60,{title:`Day ${G.night}: discussion`,end:'Go to the vote',taunt:true});
+ await timer(S.mins*60,{title:`Day ${G.night}: discussion`,end:'Go to the vote',taunt:true,extra:bots.length&&AIOK?`<div class="botbar"><p class="sub" style="margin:12px 0 6px">AI players at the table. Tap one to hear them out, or hold 🎤 to ask them something.</p>${bots.map(b=>`<div class="botrow"><button class="ghost" data-botsay="${G.players.indexOf(b)}">${avi(b.name,b.lk)}${esc(b.name)}</button>${SR?`<button class="ghost mic" data-botask="${G.players.indexOf(b)}" aria-label="Ask ${esc(b.name)} a question">🎤</button>`:''}</div>`).join('')}</div>`:''});
 }
 
 /* pointing first, then every living player locks in on their own phone; plurality wins, one revote on a tie */
@@ -1494,6 +1541,8 @@ async function vote(){
  let v;
  if(MULTI)v=await phoneVote();
  else{
+ const bots=alive().filter(p=>p.bot);
+ if(bots.length){const lines=bots.map(b=>{const t=botVote(b);return `${b.name} points at ${t<0?'nobody':G.players[t].name}.`});feed(lines.join(' '));await say(lines.join(' '))}
  await say('When the town agrees, someone tap the name of the accused.');
  v=await choose('Who does the town vote out?','Majority rules. Tie or cold feet? Spare them all.',alive().map(p=>({i:G.players.indexOf(p),label:p.name})),{none:'No one. Spare them all.',ok:'Lock it in'});
  }
@@ -1511,6 +1560,7 @@ async function vote(){
  }
  show(p,{t:'accused'});feed(`${p.name} is on trial.`);
  await say(`${p.name}. The town has pointed its finger at you. You have fifteen seconds for your last words.`);
+ if(p.bot&&AIOK){await botSpeak(p,'You have just been voted out of town. Say your last words in one or two sentences. Do not reveal your role.')}
  setHeart(112);
  await timer(15,{title:`${p.name}'s last words`,end:'Enough talk'});
  await say('The town has spoken.');
@@ -1639,6 +1689,11 @@ async function shareRecap(o){
  const sb=$('#rcShare');if(sb)sb.onclick=async()=>{try{await navigator.share({files:[file],title:'Mafia Night',text:`${o.title} in ${o.town}.`})}catch(e){}};
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-share]');if(b&&RECAP)shareRecap(RECAP)});
+document.addEventListener('click',e=>{
+ const s1=e.target.closest('[data-botsay]');if(s1&&G&&G.players){bg(botSpeak(G.players[+s1.dataset.botsay]));return}
+ const s2=e.target.closest('[data-botask]');if(s2&&G&&G.players&&SR){const p=G.players[+s2.dataset.botask];
+  try{const r=new SR();r.lang='en-US';s2.textContent='●';s2.style.color='var(--red)';let q='';r.onresult=ev=>{q=[...ev.results].map(x=>x[0].transcript).join('')};r.onend=()=>{s2.textContent='🎤';s2.style.color='';if(q.trim()){feed(`Someone asked ${p.name}: ${q}`);bg(botSpeak(p,`Someone at the table just asked you, out loud: "${q.trim()}". Answer them in character.`))}};r.onerror=r.onend;r.start()}catch(x){}}
+});
 /* ---------- rap sheet: lifetime stats on this device ---------- */
 /* Vinnie's memory of this group: short notes about recent games, and each player's record, for his callbacks */
 const noteGame=t=>{try{const n=JSON.parse(localStorage.getItem('mafia-notes')||'[]');n.push(new Date().toLocaleDateString([],{month:'short',day:'numeric'})+': '+t);localStorage.setItem('mafia-notes',JSON.stringify(n.slice(-8)))}catch(e){}};
@@ -1659,8 +1714,8 @@ function record(w,headline){
   if(G.log.some(l=>l.victim===i))r.k=(r.k||0)+1;if(first===i)r.f=(r.f||0)+1;if(G.log.some(l=>l.vote===i&&!l.pardon))r.x=(r.x||0)+1;if(G.log.some(l=>l.fake===i))r.l=(r.l||0)+1});
  noteGame(`${w==='town'?'The town won':w==='mafia'?'The Mafia won':'The Jester won'} in ${FL().town}. Mafia: ${G.mafia.map(p=>p.name).join(' and ')}.${first!=null?` ${P[first].name} died first.`:''}${headline?' Headline: '+headline+'.':''}`);
  try{localStorage.setItem('mafia-rap',JSON.stringify(st))}catch(e){}
- let best=null;G.players.forEach(p=>{const r=st[p.name];if(r.w&&(!best||r.w>best.w))best={name:p.name,w:r.w}});
- const tie=best&&G.players.filter(p=>st[p.name].w===best.w).length>1;
+ let best=null;G.players.forEach(p=>{const r=st[p.name];if(r&&r.w&&(!best||r.w>best.w))best={name:p.name,w:r.w}});
+ const tie=best&&G.players.filter(p=>st[p.name]&&st[p.name].w===best.w).length>1;
  return tie?null:best;
 }
 function renderRap(){
@@ -1774,7 +1829,7 @@ const tvAudio=()=>S.mode==='multi'&&S.tvAudio&&[...NET.tvs.values()].some(t=>t.l
 /* sound effects go to the TV when it carries the audio */
 function R(f,a){if(!TVMODE&&tvAudio()){tvSend({type:'sfx',f,a});return true}return false}
 let tvSayN=0;const tvSaid=new Map();
-function tvSay(text,o){const id=++tvSayN;tvSend({type:'say',id,text,rate:o.rate||1,style:vstyle(),pace:PACE});naStart(text,o.rate||1);return Promise.race([new Promise(r=>tvSaid.set(id,r)),new Promise(r=>setTimeout(r,4000+text.length*110))]).then(()=>{tvSaid.delete(id);naStop()})}
+function tvSay(text,o){const id=++tvSayN;tvSend({type:'say',id,text,rate:o.rate||1,style:vstyle(),pace:PACE,as:o.as||''});naStart(text,o.rate||1);return Promise.race([new Promise(r=>tvSaid.set(id,r)),new Promise(r=>setTimeout(r,4000+text.length*110))]).then(()=>{tvSaid.delete(id);naStop()})}
 function onTvMsg(cid,d){
  const t=NET.tvs.get(cid);if(!t)return;
  if(d.type==='tvready'){t.audio=!!d.audio;renderLobby()}
@@ -1805,7 +1860,7 @@ function initTV(){
  async function speak(d){
   if(!audioOn||(!synth&&!studio())){naStart(d.text,1);await new Promise(r=>setTimeout(r,Math.max(1200,d.text.split(' ').length*330)));naStop();return}
   skipLine=false;duck(true);
-  if(studio()){const b=await ttsGet(d.text);if(b&&!skipLine){try{await playBuf(b,d.text)}finally{duck(false)}return}}
+  if(studio()){const b=await ttsGet(d.text,d.as||undefined);if(b&&!skipLine){try{await playBuf(b,d.text,!!d.as)}finally{duck(false)}return}}
   const parts=(d.text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[d.text]).map(p=>p.trim()).filter(Boolean);
   ttsPrefetch(parts);
   try{for(let i=0;i<parts.length;i++){if(skipLine)break;await speakOne(parts[i],{rate:d.rate});if(i<parts.length-1&&!skipLine)await new Promise(r=>setTimeout(r,180+rnd()*160))}}finally{duck(false)}
@@ -2343,9 +2398,10 @@ async function createRemote(){
 
 /* ---------- setup ---------- */
 function renderSetup(){
- $('#chips').innerHTML=S.names.map((n,i)=>`<span class="chip">${esc(n)}<button data-rm="${i}" aria-label="Remove ${esc(n)}">✕</button></span>`).join('');
- const n=S.names.length;
- $('#count').textContent=n?`${n} player${n>1?'s':''}`:'Add everyone who is playing, including you. Six or more.';
+ $('#chips').innerHTML=S.names.map((n,i)=>`<span class="chip">${esc(n)}<button data-rm="${i}" aria-label="Remove ${esc(n)}">✕</button></span>`).join('')+(S.bots||[]).map((n,i)=>`<span class="chip">${avi(n,`${hashS(n)%8}-${hashS(n)%7}-${hashS(n+'c')%8}`)}${esc(n)} <span class="pill gold">AI</span><button data-rmbot="${i}" aria-label="Remove ${esc(n)}">✕</button></span>`).join('');
+ {const show=AIOK&&S.mode==='single';$('#addBot').hidden=!show||(S.bots||[]).length>=TCAST.length;$('#botTip').hidden=!show}
+ const n=S.names.length+(S.mode==='single'?(S.bots||[]).length:0),nb=S.mode==='single'?(S.bots||[]).length:0;
+ $('#count').textContent=n?`${n} player${n>1?'s':''}${nb?`, including ${nb} AI`:''}`:'Add everyone who is playing, including you. Six or more.';
  const np=Math.max(S.mode==='multi'?NET.clients.size:n,MINP);$('#autoM').textContent=`Auto: 2 for 6-9 players, 3 for 10-13, 4 for 14-17. Now: ${autoMafia(np)}`+(S.mafia&&capMafia(np,S.mafia)!==S.mafia?`. ${S.mafia} is too many for ${np}, so ${capMafia(np,S.mafia)} will play`:'');
  renderGo();
  $('#mafia').value=S.mafia;$('#mins').value=S.mins;
@@ -2363,14 +2419,15 @@ function renderSetup(){
  barState();renderRap();
 }
 function renderGo(){
- const n=S.mode==='multi'?NET.clients.size:S.names.length;
+ const n=S.mode==='multi'?NET.clients.size:S.names.length+(S.mode==='single'?(S.bots||[]).length:0);
  $('#go').disabled=n<minP()||(S.mode==='multi'&&!NET.link);
  $('#why').textContent=n<minP()?(S.mode==='multi'?`${n} joined. The game needs at least ${minP()} players, each on their own phone.`:`Add ${minP()-n} more player${minP()-n>1?'s':''}. ${S.practice?'Practice mode':'With two Mafia, the game'} needs at least ${minP()}.`):'';
 }
 function addNames(){const v=$('#nm').value.split(',').map(s=>s.trim()).filter(Boolean);v.forEach(x=>{if(!S.names.some(n=>n.toLowerCase()===x.toLowerCase())&&S.names.length<24)S.names.push(x)});$('#nm').value='';save();renderSetup();$('#nm').focus()}
 $('#add').onclick=addNames;
 $('#nm').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addNames()}});
-$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){S.names.splice(+b.dataset.rm,1);save();renderSetup()}});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){S.names.splice(+b.dataset.rm,1);save();renderSetup()}const bb=e.target.closest('[data-rmbot]');if(bb){S.bots.splice(+bb.dataset.rmbot,1);save();renderSetup()}});
+$('#addBot').onclick=()=>{S.bots=S.bots||[];const taken=new Set(S.names.concat(S.bots).map(n=>n.toLowerCase())),free=TCAST.filter(c=>!taken.has(c[0].toLowerCase()));if(!free.length)return;S.bots.push(pick(free)[0]);save();renderSetup()};
 $('#mafia').onchange=e=>{S.mafia=+e.target.value;save();renderSetup()};
 $('#mins').onchange=e=>{S.mins=+e.target.value;save()};
 ['doctor','sheriff','jester','mafiaKnow','chaos','poll','practice','tvAudio'].forEach(k=>$('#'+k).onchange=e=>{S[k]=e.target.checked;save();renderSetup()});
@@ -2385,9 +2442,11 @@ $('#themeF').addEventListener('submit',async e=>{e.preventDefault();const idea=$
  try{const r=await fetch('/api/r?a=theme',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({idea})}),j=await r.json();if(!r.ok||!j.pack)throw new Error(j.error||'No luck');S.custom=j.pack;S.flavor='custom';save();renderTheme()}
  catch(x){$('#themeOut').innerHTML=`<p class="tip" style="color:var(--red)">${esc(x.message||'Vinnie could not write that one.')}</p>`}
  finally{b.disabled=false;b.textContent=S.custom?'Write a different one':'Have Vinnie write it'}});
-if(location.protocol!=='file:')fetch('/api/r?a=ai').then(r=>r.json()).then(j=>{AIOK=!!j.on;renderTheme()}).catch(()=>{});
+if(location.protocol!=='file:')fetch('/api/r?a=ai').then(r=>r.json()).then(j=>{AIOK=!!j.on;renderTheme();renderSetup()}).catch(()=>{});
 document.querySelectorAll('[name=ed]').forEach(r=>r.onchange=()=>{S.edition=r.value;save();renderSetup();renderLobby()});
-$('#test').onclick=()=>{initAudio();unlockSpeech();if(synth)synth.cancel();thunder();bg(say(`Good evening. The name is Vinnie. I will be your narrator tonight in ${FL().town}. Try not to die.`))};
+$('#test').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.textContent='Vinnie is talking…';
+ try{initAudio();unlockSpeech();if(synth)synth.cancel();thunder();await say(`Good evening. The name is Vinnie. I will be your narrator tonight in ${FL().town}. Try not to die.`)}catch(x){}
+ finally{b.disabled=false;b.textContent='Test the sound'}};
 $('#go').onclick=start;
 $('#rCreate').onclick=createRemote;
 $('#hpHide').onclick=()=>{hpManual=false;$('#hpDlg').hidden=true};

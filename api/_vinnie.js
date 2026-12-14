@@ -116,6 +116,21 @@ Reply with JSON only: {"say":"your message","claim":null or {"role":"doctor|sher
   return json(sys, user, { max: 260 });
 }
 
+// ---------- an AI player speaking out loud at an in-person table ----------
+export async function tableTalk(d) {
+  const f = factsFromClient(typeof d.facts === 'string' ? JSON.parse(d.facts) : d.facts || {});
+  const name = cut(d.name, 24), persona = cut(d.persona, 120), know = (Array.isArray(d.know) ? d.know : []).slice(0, 12).map(x => cut(x, 240));
+  const heard = (Array.isArray(d.heard) ? d.heard : []).slice(-8).map(x => cut(x, 240)), q = cut(d.question, 300);
+  const sys = `You are ${name}, ${persona}, playing a game of Mafia in person, around a table with friends. Stay in character.
+Say one or two short sentences OUT LOUD (under 25 words), like a real person talking at a party: casual, natural, a little funny. No emoji, no stage directions, never mention being an AI.
+The rules: the Mafia secretly kill at night; by day the town talks and then everyone points at who to vote out. Claims can be lies.
+${know.join('\n')}
+Reply with JSON only: {"say":"what you say out loud"}.`;
+  const user = `${factsText(f)}${heard.length ? '\n\nSaid at the table so far today:\n' + heard.map(x => '- ' + x).join('\n') : ''}\n\n${q || 'Speak up now: share a suspicion, defend yourself, or stir the pot. Do not repeat what you said before.'}`;
+  const j = await json(sys, user, { max: 160 });
+  return j && j.say ? cut(j.say, 240) : null;
+}
+
 // ---------- a whole custom theme from one idea ----------
 export async function theme(idea) {
   const sys = `You write settings for Mafia Night, a party game narrated by Vinnie, a fast-talking 1920s Chicago wiseguy. Given a theme idea, invent a place and write his lines for it. Family friendly: funny or spooky, never graphic or cruel.
