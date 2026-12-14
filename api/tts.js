@@ -22,6 +22,9 @@ Tone: tough, sly, having a great time.`;
 const VIN_QUICK = VIN_STORY.replace('Pacing: fast.', 'Pacing: very fast, almost a patter, like a fast-talking bookie.');
 // styles: [base voice, direction, use accent spelling]
 const STYLES = { noir: ['onyx', DIRECTION], vin: ['onyx', VIN_QUICK, 1], vin_story: ['onyx', VIN_STORY, 1] };
+// gallery: every built-in voice, stock (no direction) and as Vinnie, for /voices.html
+const ALL_VOICES = ['alloy', 'ash', 'ballad', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer', 'verse', 'marin', 'cedar'];
+ALL_VOICES.forEach(v => { STYLES['raw_' + v] = [v, '']; STYLES['v_' + v] = [v, VIN_QUICK, 1]; });
 const STYLE = 'vin';
 const pickStyle = s => STYLES[s] ? s : STYLE;
 
@@ -58,7 +61,7 @@ const voiced = (text, sty) => STYLES[sty][2] ? (text.match(/[^.!?]+[.!?]+|[^.!?]
 async function make(text, sty) {
   const [voice, instructions] = STYLES[sty]; text = voiced(text, sty); const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
   try {
-    const up = await fetch('https://api.openai.com/v1/audio/speech', { method: 'POST', signal: ac.signal, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + KEY() }, body: JSON.stringify({ model: MODEL, voice, input: text, instructions, response_format: 'mp3' }) });
+    const up = await fetch('https://api.openai.com/v1/audio/speech', { method: 'POST', signal: ac.signal, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + KEY() }, body: JSON.stringify(Object.assign({ model: MODEL, voice, input: text, response_format: 'mp3' }, instructions ? { instructions } : {})) });
     if (!up.ok) throw new Error(`${up.status} ${(await up.text()).slice(0, 160)}`);
     return Buffer.from(await up.arrayBuffer());
   } finally { clearTimeout(t); }

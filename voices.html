@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OpenAI's voices, auditioning for Vinnie</title>
+<style>body{margin:0;background:#0e0b0c;color:#f1e7d0;font:16px/1.45 system-ui,sans-serif;padding:20px;max-width:560px;margin:auto}h1{font-family:Georgia,serif;font-weight:400;margin:6px 0 4px}p{color:#a39789}
+.card{border:1px solid #3a2e2a;border-radius:14px;padding:12px 14px;margin:12px 0;background:#17110f}.card h2{margin:0 0 6px;font-size:19px;color:#e2b04a;text-transform:capitalize;display:flex;justify-content:space-between;align-items:center}.card h2 small{color:#a39789;font-size:12px;text-transform:none;font-weight:400}
+.line{margin:6px 0}.line em{display:block;font-size:12px;color:#a39789;font-style:normal;margin-bottom:2px}audio{width:100%;height:40px}label{font-size:13px;display:flex;gap:6px;align-items:center;color:#e8dccb}input{width:18px;height:18px}.now{border-color:#e2b04a}</style></head><body>
+<h1>OpenAI's 13 voices</h1><p>Every built-in voice, reading the same line two ways: <b>Stock</b> (no direction at all, how it sounds out of the box) and <b>As Vinnie</b> (the fast Chicago wiseguy direction and light accent spelling). Vinnie currently uses <b>Onyx</b>. The first play of each takes a few seconds.</p>
+<div id="c"></div>
+<script>
+const LINE='Good evening. The name is Vinnie. Tonight, somebody at this table is not who they say they are.';
+const V=['onyx','ash','ballad','cedar','echo','verse','marin','fable','sage','alloy','coral','nova','shimmer'];
+const NOTE={onyx:'deep (current)',cedar:'newest, recommended',marin:'newest, recommended',ash:'',ballad:'',echo:'',verse:'',fable:'',sage:'',alloy:'',coral:'',nova:'',shimmer:''};
+document.getElementById('c').innerHTML=V.map((v,k)=>`<div class="card ${v==='onyx'?'now':''}"><h2><span>${v} <small>${NOTE[v]}</small></span><label><input type="checkbox" data-k="${k}">Deeper</label></h2>
+ <div class="line"><em>Stock</em><audio data-k="${k}" controls preload="none" src="/api/tts?s=raw_${v}&t=${encodeURIComponent(LINE)}"></audio></div>
+ <div class="line"><em>As Vinnie</em><audio data-k="${k}" controls preload="none" src="/api/tts?s=v_${v}&t=${encodeURIComponent(LINE)}"></audio></div></div>`).join('');
+const apply=k=>{const on=document.querySelector(`input[data-k="${k}"]`).checked;document.querySelectorAll(`audio[data-k="${k}"]`).forEach(a=>{a.preservesPitch=a.webkitPreservesPitch=!on;a.playbackRate=on?.95:1})};
+document.addEventListener('change',e=>{if(e.target.dataset.k)apply(e.target.dataset.k)});
+document.addEventListener('play',e=>{if(e.target.dataset&&e.target.dataset.k)apply(e.target.dataset.k)},true);
+</script></body></html>
