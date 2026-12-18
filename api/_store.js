@@ -41,10 +41,12 @@ export async function load(id) { const s = await r('GET', K.game(id)); return s 
 export async function save(st) { await pipe([['SET', K.game(st.id), JSON.stringify(st), 'EX', TTL], st.status === 'live' ? ['SADD', K.live, st.id] : ['SREM', K.live, st.id]]); }
 // one writer at a time per game
 export async function withLock(id, fn) {
-  const key = K.lock(id);
-  for (let i = 0; i < 40; i++) {
-    if (await r('SET', key, '1', 'NX', 'PX', 8000)) { try { return await fn(); } finally { await r('DEL', key); } }
-    await new Promise(res => setTimeout(res, 120));
+  const key = K.lock(id), mine = Math.random().toString(36).slice(2);
+  for (let i = 0; i < 80; i++) {
+    if (await r('SET', key, mine, 'NX', 'PX', 12000)) {
+      try { return await fn(); } finally { if (await r('GET', key) === mine) await r('DEL', key); }
+    }
+    await new Promise(res => setTimeout(res, 90 + Math.random() * 60));
   }
-  throw new Error('The game is busy. Try again.');
+  const e = new Error('The game is busy for a moment. Try again.'); e.user = true; throw e;
 }

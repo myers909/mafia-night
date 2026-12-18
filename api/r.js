@@ -3,6 +3,9 @@ import webpush from 'web-push';
 import * as E from './_engine.js';
 import { r, pipe, K, load, save, withLock, configured } from './_store.js';
 import * as AI from './_vinnie.js';
+import { waitUntil } from '@vercel/functions';
+// work that can finish after the reply goes out (alerts, Vinnie's writing, AI players)
+const later = f => { const p = Promise.resolve().then(f).catch(e => console.error('later', e)); try { waitUntil(p); } catch { } return p; };
 
 // Alert keys are made by the server itself on first use and kept only in its own database.
 let VAPID = null;
@@ -37,12 +40,18 @@ async function route(a, d) {
   switch (a) {
     case 'vapid': return { key: (await vapid()).publicKey };
     case 'create': {
-      const { st, me } = E.createGame({ name: d.name, pk: d.pk, pa: d.pa, lk: d.lk, tz: d.tz, morning: d.morning, evening: d.evening, settings: d.settings }, now);
+      const { st, me } = E.createGame({ name: d.name, pk: d.pk, pa: d.pa, lk: d.lk, dev: d.dev, tz: d.tz, morning: d.morning, evening: d.evening, settings: d.settings }, now);
       me.seen = now;
       await save(st);
       return { gid: st.id, token: me.token };
     }
-    case 'join': return withGame(d, true, async st => { const p = E.addPlayer(st, d); p.seen = now; return { save: true, out: { gid: st.id, token: p.token } }; });
+    case 'join': return withGame(d, true, async st => { const p = E.addPlayer(st, d); p.seen = now; return { save: true, out: { gid: st.id, token: p.token, name: p.name } }; });
+    case 'rejoin': {
+      const gid = gidOf(d.gid), key = `mn:rj:${gid}:${new Date().toISOString().slice(0, 13)}`;
+      const n = await r('INCR', key); if (n === 1) await r('EXPIRE', key, 3700);
+      if (n > 30) throw E.err('Too many tries. Wait an hour, or ask the host.');
+      return withGame(d, true, async st => { const i = E.findSeat(st, d.name, d.code); if (i < 0) throw E.err('That name and seat code do not match anyone in this game.'); const p = st.players[i]; return { out: { gid: st.id, token: p.token, name: p.name } }; });
+    }
     case 'state': return withGame(d, false, async (st, me) => ({ out: await stateFor(st, me, d) }));
     case 'start': return withGame(d, false, async (st, me) => { host(st, me); E.startGame(st, now); st.lore = String(d.lore || '').split('\n').map(x => x.slice(0, 200)).filter(Boolean).slice(0, 14).join('\n'); return { save: true, notify: [['start']], out: await stateFor(st, me, {}) }; });
     case 'advance': return withGame(d, false, async (st, me) => { host(st, me); const f = E.advanceNow(st, now); return { save: true, notify: f.map(x => [x]), out: await stateFor(st, me, {}) }; });
@@ -143,21 +152,25 @@ async function route(a, d) {
 }
 const host = (st, me) => { if (st.players[me].id !== st.host) throw E.err('Only the host can do that.'); };
 
-// load, resolve anything due, run the action, save, send alerts
+// load, resolve anything due, run the action, save. The lock is held only for that quick part;
+// alerts and Vinnie's AI writing happen afterwards, so one slow AI call never blocks everyone else's phone.
 async function withGame(d, joining, fn) {
   const gid = gidOf(d.gid); if (!gid) throw E.err('Missing game code.');
-  return withLock(gid, async () => {
+  let after = null;
+  const out = await withLock(gid, async () => {
     const st = await load(gid); if (!st) throw E.err('That game does not exist, or it has expired.');
     let me = -1;
     if (!joining) { me = E.findByToken(st, String(d.token || '')); if (me < 0) throw E.err('This phone is not part of that game.'); }
     const now = NOW(), ver0 = st.ver, seen = me >= 0 && E.touch(st, me, now), fired = E.resolveDue(st, now);
     const res = await fn(st, me) || {};
     const notify = fired.map(x => [x]).concat(res.notify || []);
-    const wrote = await enrich(st), talked = await botTalk(st, now, 1);
-    if (res.save || seen || wrote || talked || st.ver !== ver0) await save(st);
-    for (const [kind, x] of notify) await announce(st, kind, x);
+    if (res.save || seen || st.ver !== ver0) await save(st);
+    after = { st, notify };
     return res.out;
   });
+  if (after.notify.length) later(async () => { for (const [kind, x] of after.notify) await announce(after.st, kind, x); });
+  if (AI.aiOn() && needsAI(after.st, NOW())) later(() => aiWork(gid));
+  return out;
 }
 async function stateFor(st, me, d) {
   const v = E.view(st, me); v.now = NOW(); v.ai = AI.aiOn();
@@ -189,78 +202,109 @@ async function announce(st, kind, x) {
 async function push(st, idxs, msg) {
   if (!st.players.some((p, i) => idxs.includes(i) && p.subs.length)) return;
   await vapid();
-  let changed = false;
+  const dead = [];
   await Promise.all(idxs.map(async i => {
     const p = st.players[i]; if (!p || !p.subs.length) return;
-    const keep = [];
     for (const s of p.subs) {
-      try { await webpush.sendNotification(s, JSON.stringify(msg), { TTL: 6 * 3600 }); keep.push(s); }
-      catch (e) { if (e.statusCode !== 404 && e.statusCode !== 410) keep.push(s); else changed = true; }
+      try { await webpush.sendNotification(s, JSON.stringify(msg), { TTL: 6 * 3600 }); }
+      catch (e) { if (e.statusCode === 404 || e.statusCode === 410) dead.push(s.endpoint); }
     }
-    p.subs = keep;
   }));
-  if (changed) await save(st);
+  if (dead.length) await withLock(st.id, async () => { const g = await load(st.id); if (!g) return; g.players.forEach(p => { p.subs = p.subs.filter(x => !dead.includes(x.endpoint)); }); await save(g); });
 }
 
 /* ---------- the timer: called every few minutes by the scheduler, and safe to call any time ---------- */
-// Vinnie writes the newest morning papers, verdicts and the final recap; each event gets one try
-async function enrich(st) {
-  if (!AI.aiOn()) return false;
-  const todo = st.events.filter(e => ['morning', 'verdict', 'end'].includes(e.type) && !e.aiT && e.at > NOW() - 13 * 3600e3).slice(-3);
-  if (!todo.length) return false;
-  todo.forEach(e => { e.aiT = 1; });
-  const chat = (await r('LRANGE', K.chat(st.id, 'town'), -40, -1)).map(safeJSON);
-  const out = await Promise.all(todo.map(e => AI.write(e.type, AI.factsFromState(st, e, chat))));
-  todo.forEach((e, k) => { if (out[k]) e.ai = out[k]; });
-  return true;
-}
-// AI players speak up a few times each day, and sooner when someone says their name
-async function botTalk(st, now, limit = 2) {
-  if (!AI.aiOn() || st.status !== 'live' || st.phase.kind !== 'day') return false;
-  const P = st.players, bots = P.map((p, i) => i).filter(i => P[i].bot && P[i].alive);
-  if (!bots.length) return false;
-  st.botT = st.botT || {}; const day = 'd' + st.phase.n, span = st.phase.ends - st.phase.started;
-  let did = 0, chat = null;
-  for (const i of bots.sort(() => Math.random() - .5)) {
-    const k = i + day, b = st.botT[k] || (st.botT[k] = { n: 0, next: st.phase.started + span * (0.05 + Math.random() * 0.25) });
-    if (b.n >= 4 || now < b.next || did >= limit || now >= st.phase.ends) continue;
-    b.n++; b.next = now + span * (0.18 + Math.random() * 0.2); did++;
-    chat = chat || (await r('LRANGE', K.chat(st.id, 'town'), -40, -1)).map(safeJSON);
-    const j = await AI.botTurn(st, i, chat); if (!j) continue;
-    const name = s => { const x = String(s || '').toLowerCase().trim(); if (x === 'no one' || x === 'nobody') return -1; return P.findIndex(p => p.alive && p.name.toLowerCase() === x); };
-    const say = String(j.say || '').replace(/\s+/g, ' ').trim().slice(0, 300);
-    if (say) { const m = { at: now, i, name: P[i].name, text: say }; chat.push(m); await pipe([['RPUSH', K.chat(st.id, 'town'), JSON.stringify(m)], ['EXPIRE', K.chat(st.id, 'town'), 60 * 24 * 3600]]); }
-    const tryAct = (kind, t, x) => { try { E.act(st, i, kind, t, now, x); } catch (e) { if (!e.user) throw e; } };
-    if (j.claim && j.claim.role) tryAct('claim', 0, { role: String(j.claim.role).toLowerCase(), note: j.claim.note });
-    if (j.accuse) { const t = name(j.accuse); if (t >= 0) tryAct('accuse', t); }
-    if (j.second) { const t = name(j.second); if (t >= 0) tryAct('second', t); }
-    if (j.vote) { const t = name(j.vote); if (t >= -1) tryAct('vote', t); }
-    st.ver++;
+// Vinnie writes the newest morning papers, verdicts and the final recap (each event gets one try),
+// and AI players speak up a few times each day, sooner when someone says their name.
+const aiEvents = (st, now) => st.events.filter(e => ['morning', 'verdict', 'end'].includes(e.type) && !e.aiT && e.at > now - 13 * 3600e3).slice(-3);
+function dueBots(st, now, limit, claim) {
+  if (st.status !== 'live' || st.phase.kind !== 'day' || now >= st.phase.ends) return [];
+  const P = st.players, day = 'd' + st.phase.n, span = st.phase.ends - st.phase.started, out = [];
+  st.botT = st.botT || {};
+  for (const i of P.map((p, i) => i).filter(i => P[i].bot && P[i].alive).sort(() => Math.random() - .5)) {
+    if (out.length >= limit) break;
+    const k = i + day, b = st.botT[k] || { n: 0, next: st.phase.started + span * (0.05 + Math.random() * 0.25) };
+    if (claim && !st.botT[k]) st.botT[k] = b;
+    if (b.n >= 4 || now < b.next) continue;
+    if (claim) { b.n++; b.next = now + span * (0.18 + Math.random() * 0.2); }
+    out.push(i);
   }
-  return did > 0;
+  return out;
+}
+function needsAI(st, now) {
+  if (st.status === 'lobby') return false;
+  if (aiEvents(st, now).length) return true;
+  if (st.status !== 'live' || st.phase.kind !== 'day') return false;
+  const P = st.players, day = 'd' + st.phase.n;
+  return P.some((p, i) => p.bot && p.alive && (!st.botT || !st.botT[i + day] || (st.botT[i + day].n < 4 && now >= st.botT[i + day].next)));
+}
+async function aiWork(gid, limit = 2) {
+  if (!AI.aiOn()) return false;
+  const busy = 'mn:ai:' + gid;
+  if (!await r('SET', busy, '1', 'NX', 'PX', 30000)) return false;   // someone else's request is already on it
+  try {
+    let plan = null;
+    await withLock(gid, async () => {
+      const st = await load(gid); if (!st) return;
+      const now = NOW(), evs = aiEvents(st, now), bots = dueBots(st, now, limit, true);
+      if (!evs.length && !bots.length) { if (st.botT) await save(st); return; }
+      evs.forEach(e => { e.aiT = 1; });
+      await save(st);
+      plan = { st: JSON.parse(JSON.stringify(st)), evs: evs.map(e => e.id), bots, key: st.phase.kind + st.phase.n };
+    });
+    if (!plan) return false;
+    const chat = (await r('LRANGE', K.chat(gid, 'town'), -40, -1)).map(safeJSON);
+    const evOut = await Promise.all(plan.evs.map(id => { const e = plan.st.events.find(x => x.id === id); return AI.write(e.type, AI.factsFromState(plan.st, e, chat)); }));
+    const said = [];
+    for (const i of plan.bots) {
+      const j = await AI.botTurn(plan.st, i, chat); if (!j) continue;
+      const text = String(j.say || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+      if (text) chat.push({ at: NOW(), i, name: plan.st.players[i].name, text });
+      said.push([i, j, text]);
+    }
+    await withLock(gid, async () => {
+      const st = await load(gid); if (!st) return;
+      plan.evs.forEach((id, k) => { const e = st.events.find(x => x.id === id); if (e && evOut[k]) e.ai = evOut[k]; });
+      const now = NOW(), P = st.players, same = st.status === 'live' && st.phase.kind + st.phase.n === plan.key;
+      for (const [i, j, text] of said) {
+        if (!same || !P[i].alive) continue;
+        if (text) await pipe([['RPUSH', K.chat(gid, 'town'), JSON.stringify({ at: now, i, name: P[i].name, text })], ['EXPIRE', K.chat(gid, 'town'), 60 * 24 * 3600]]);
+        const name = s => { const x = String(s || '').toLowerCase().trim(); if (x === 'no one' || x === 'nobody') return -1; return P.findIndex(p => p.alive && p.name.toLowerCase() === x); };
+        const tryAct = (kind, t, x) => { try { E.act(st, i, kind, t, now, x); } catch (e) { if (!e.user) throw e; } };
+        if (j.claim && j.claim.role) tryAct('claim', 0, { role: String(j.claim.role).toLowerCase(), note: j.claim.note });
+        if (j.accuse) { const t = name(j.accuse); if (t >= 0) tryAct('accuse', t); }
+        if (j.second) { const t = name(j.second); if (t >= 0) tryAct('second', t); }
+        if (j.vote) { const t = name(j.vote); if (t >= -1) tryAct('vote', t); }
+      }
+      st.ver++;
+      await save(st);
+    });
+    return true;
+  } finally { await r('DEL', busy); }
 }
 async function tick(now) {
   const ids = await r('SMEMBERS', K.live), done = [];
   for (const id of ids) {
     try {
+      let st = null, fired = [], remind = [];
       await withLock(id, async () => {
-        const st = await load(id); if (!st) { await r('SREM', K.live, id); return; }
-        const fired = E.resolveDue(st, now);
+        st = await load(id); if (!st) { await r('SREM', K.live, id); return; }
+        fired = E.resolveDue(st, now);
         // a reminder 90 minutes before the deadline, once per phase, to anyone who still has something to do
-        let remind = [], touched = fired.length > 0;
-        if (await enrich(st)) touched = true;
-        if (await botTalk(st, now)) touched = true;
+        let touched = fired.length > 0;
         if (st.status === 'live' && st.phase.ends - now < 90 * 60e3) {
           const key = `${st.phase.kind}${st.phase.n}`;
           if (!st.reminded[key]) { st.reminded[key] = 1; remind = E.pending(st); touched = true; }
         }
         if (touched) await save(st);
-        for (const k of fired) await announce(st, k);
-        if (remind.length) await push(st, remind, st.phase.kind === 'day'
-          ? { title: 'Voting closes soon', body: `You haven't voted yet in ${town(st)}. The town decides at ${st.evening}.`, url: link(st) }
-          : { title: 'Night is almost over', body: `Morning comes at ${st.morning}. If you have something to do tonight, do it now.`, url: link(st) });
-        done.push({ id, fired, reminded: remind.length });
       });
+      if (!st) continue;
+      for (const k of fired) await announce(st, k);
+      if (remind.length) await push(st, remind, st.phase.kind === 'day'
+        ? { title: 'Voting closes soon', body: `You haven't voted yet in ${town(st)}. The town decides at ${st.evening}.`, url: link(st) }
+        : { title: 'Night is almost over', body: `Morning comes at ${st.morning}. If you have something to do tonight, do it now.`, url: link(st) });
+      await aiWork(id);
+      done.push({ id, fired, reminded: remind.length });
     } catch (e) { console.error('tick', id, e); }
   }
   return { ok: true, games: ids.length, done };

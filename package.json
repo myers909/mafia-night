@@ -4,6 +4,7 @@
   "type": "module",
   "description": "Mafia Night: a narrated Mafia party game. Static app plus a small API for the play-apart edition.",
   "dependencies": {
+    "@vercel/functions": "^4.0.5",
     "web-push": "3.6.7"
   }
 }

@@ -30,25 +30,35 @@ export function nextAt(tz, hhmm, after, minGap = 3 * H) {
 export const validTz = tz => { try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch { return false; } };
 
 /* ---------- create, join, start ---------- */
-export function createGame({ name, pk, pa, lk, tz, morning, evening, settings }, now) {
+export function createGame({ name, pk, pa, lk, tz, morning, evening, settings, dev }, now) {
   const s = settings || {};
   const st = {
     v: 1, id: newId(), created: now, status: 'lobby', ver: 1,
-    tz: validTz(tz) ? tz : 'America/New_York', morning: HHMM(morning) || '08:00', evening: HHMM(evening) || '20:00',
+    tz: tz && validTz(tz) ? tz : 'America/New_York', morning: HHMM(morning) || '08:00', evening: HHMM(evening) || '20:00',
     settings: { doctor: s.doctor !== false, sheriff: s.sheriff !== false, jester: !!s.jester, mafiaKnow: !!s.mafiaKnow, poll: s.poll !== false, practice: !!s.practice, flavor: ['feast', 'noir', 'silly'].includes(s.flavor) ? s.flavor : s.flavor === 'custom' && cleanPack(s.pack) ? 'custom' : 'noir', pack: s.flavor === 'custom' ? cleanPack(s.pack) : null, mafia: Math.max(0, Math.min(6, +s.mafia || 0)), edition: s.edition === 'classic' ? 'classic' : 'clues', trials: s.trials !== false },
     players: [], host: null, phase: null, acts: null, lastSave: null, log: [], events: [], winner: null, reminded: {}
   };
-  const p = addPlayer(st, { name, pk, pa, lk }); st.host = p.id;
+  const p = addPlayer(st, { name, pk, pa, lk, dev }); st.host = p.id;
   return { st, me: p };
 }
-export function addPlayer(st, { name, pk, pa, lk }) {
-  if (st.status !== 'lobby') throw err('The game has already started.');
+export function addPlayer(st, { name, pk, pa, lk, dev }) {
+  const dv = clean(dev, 40);
+  // the same phone tapping Join twice (or coming back) gets the seat it already has
+  if (dv) { const same = st.players.find(p => p.dev === dv && !p.bot); if (same) return same; }
+  if (st.status !== 'lobby') throw err('The game has already started. If you joined earlier on another phone, use your seat code.');
   if (st.players.length >= 24) throw err('The game is full.');
-  let nm = clean(name, 24) || 'Player', base = nm, k = 2;
-  while (st.players.some(p => p.name.toLowerCase() === nm.toLowerCase())) nm = `${base} ${k++}`;
-  const p = { id: newId(8), token: token(), name: nm, pk: clean(pk, 12), pa: clean(pa, 40).replace(/[.!?]+$/, ''), lk: /^\d-\d-\d$/.test(lk || '') ? lk : '', role: null, num: 0, alive: true, subs: [] };
+  const nm = clean(name, 24) || 'Player';
+  if (st.players.some(p => p.name.toLowerCase() === nm.toLowerCase())) throw err(`Someone already joined as ${nm}. If that's you on another phone, use your seat code below. Otherwise add your last initial.`);
+  const p = { id: newId(8), token: token(), name: nm, pk: clean(pk, 12), pa: clean(pa, 40).replace(/[.!?]+$/, ''), lk: /^\d-\d-\d$/.test(lk || '') ? lk : '', role: null, num: 0, alive: true, subs: [], code: String(1000 + randomInt(9000)) };
+  if (dv) p.dev = dv;
   st.players.push(p); st.ver++;
   return p;
+}
+// get back into your seat from another phone: your name plus the 4-digit seat code you were shown
+export function findSeat(st, name, code) {
+  const n = String(name || '').trim().toLowerCase(), c = String(code || '').replace(/\D/g, '');
+  if (!n || c.length !== 4) return -1;
+  return st.players.findIndex(p => !p.bot && p.code && p.name.toLowerCase() === n && p.code === c);
 }
 export function startGame(st, now) {
   if (st.status !== 'lobby') throw err('Already started.');
@@ -342,7 +352,7 @@ export function view(st, me) {
   if (p) {
     v.me = { i: me, name: p.name, role: p.role, num: p.num, alive: p.alive, pk: p.pk, alerts: p.subs.length > 0,
       partners: st.settings.mafiaKnow && p.role === 'mafia' ? P.filter(q => q.role === 'mafia' && q !== p).map(q => `${q.name} (#${q.num})`) : null,
-      bluffs: p.role === 'mafia' ? st.bluffs || null : null, bot: p.bot || undefined, mayorUsed: p.role === 'mayor' ? !!st.mayorUsed : undefined, ghostVote: !p.alive && !p.ghostUsed };
+      bluffs: p.role === 'mafia' ? st.bluffs || null : null, bot: p.bot || undefined, mayorUsed: p.role === 'mayor' ? !!st.mayorUsed : undefined, ghostVote: !p.alive && !p.ghostUsed, code: p.code };
     if (st.status === 'live') {
       v.mine = { kill: A.picks[me], save: p.role === 'doctor' ? A.save : undefined, check: p.role === 'sheriff' ? A.check : undefined, sus: A.sus[me], vote: A.votes[me], lastSave: p.role === 'doctor' ? st.lastSave : undefined,
         info: p.role === 'bartender' ? (A.info || {}).bar : p.role === 'gossip' ? (A.info || {}).gos : undefined };
