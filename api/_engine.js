@@ -263,7 +263,7 @@ function dropouts(st, at) {
   if (left.length) out.left = left;
   const h = P.findIndex(p => p.id === st.host);
   if (h >= 0 && P[h].idle >= 2) {
-    const c = P.map((p, i) => i).filter(i => i !== h && P[i].idle === 0).sort((a, b) => (P[b].alive - P[a].alive) || ((P[b].seen || 0) - (P[a].seen || 0)));
+    const c = P.map((p, i) => i).filter(i => i !== h && !P[i].bot && P[i].idle === 0).sort((a, b) => (P[b].alive - P[a].alive) || ((P[b].seen || 0) - (P[a].seen || 0)));
     if (c.length) { st.host = P[c[0]].id; out.host = c[0]; }
   }
   return out;

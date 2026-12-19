@@ -31,6 +31,7 @@ http.createServer(async (req, res) => {
     res.setHeader('content-type', 'audio/mpeg'); res.end(await readFile('/tmp/tone.mp3')); return;
   }
   if (u.pathname === '/dev/ttsn') { res.end(String(globalThis.__ttsN || 0)); return; }
+  if (u.pathname === '/api/manifest') { req.query = Object.fromEntries(u.searchParams); const { default: mf } = await import('../api/manifest.js'); return mf(req, res); }
   if (u.pathname === '/api/r') {
     let body = ''; for await (const c of req) body += c;
     req.query = Object.fromEntries(u.searchParams); req.body = body ? JSON.parse(body) : {};

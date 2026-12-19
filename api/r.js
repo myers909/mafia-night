@@ -52,7 +52,15 @@ async function route(a, d) {
       if (n > 30) throw E.err('Too many tries. Wait an hour, or ask the host.');
       return withGame(d, true, async st => { const i = E.findSeat(st, d.name, d.code); if (i < 0) throw E.err('That name and seat code do not match anyone in this game.'); const p = st.players[i]; return { out: { gid: st.id, token: p.token, name: p.name } }; });
     }
-    case 'state': return withGame(d, false, async (st, me) => ({ out: await stateFor(st, me, d) }));
+    case 'state': {
+      // most checks change nothing: answer those straight from the database, without taking the game's lock
+      const st = await load(gidOf(d.gid)); if (!st) throw E.err('That game does not exist, or it has expired.');
+      const me = E.findByToken(st, String(d.token || '')); if (me < 0) throw E.err('This phone is not part of that game.');
+      const now = NOW(), p = st.players[me];
+      const quiet = !(st.status === 'live' && now >= st.phase.ends) && p.seen && now - p.seen <= 10 * 60e3 && !(AI.aiOn() && needsAI(st, now));
+      if (quiet) return stateFor(st, me, d);
+      return withGame(d, false, async (st, me) => ({ out: await stateFor(st, me, d) }));
+    }
     case 'start': return withGame(d, false, async (st, me) => { host(st, me); E.startGame(st, now); st.lore = String(d.lore || '').split('\n').map(x => x.slice(0, 200)).filter(Boolean).slice(0, 14).join('\n'); return { save: true, notify: [['start']], out: await stateFor(st, me, {}) }; });
     case 'advance': return withGame(d, false, async (st, me) => { host(st, me); const f = E.advanceNow(st, now); return { save: true, notify: f.map(x => [x]), out: await stateFor(st, me, {}) }; });
     case 'cancel': return withGame(d, false, async (st, me) => { host(st, me); const f = E.callOff(st, now); return { save: true, notify: f.map(x => [x]), out: await stateFor(st, me, {}) }; });
@@ -216,7 +224,8 @@ async function push(st, idxs, msg) {
 /* ---------- the timer: called every few minutes by the scheduler, and safe to call any time ---------- */
 // Vinnie writes the newest morning papers, verdicts and the final recap (each event gets one try),
 // and AI players speak up a few times each day, sooner when someone says their name.
-const aiEvents = (st, now) => st.events.filter(e => ['morning', 'verdict', 'end'].includes(e.type) && !e.aiT && e.at > now - 13 * 3600e3).slice(-3);
+// the final recap is always worth writing; old papers aren't once the story has moved on
+const aiEvents = (st, now) => st.events.filter(e => ['morning', 'verdict', 'end'].includes(e.type) && !e.aiT && e.at > now - (e.type === 'end' ? 7 * 24 : 13) * 3600e3).slice(-3);
 function dueBots(st, now, limit, claim) {
   if (st.status !== 'live' || st.phase.kind !== 'day' || now >= st.phase.ends) return [];
   const P = st.players, day = 'd' + st.phase.n, span = st.phase.ends - st.phase.started, out = [];
@@ -238,7 +247,7 @@ function needsAI(st, now) {
   const P = st.players, day = 'd' + st.phase.n;
   return P.some((p, i) => p.bot && p.alive && (!st.botT || !st.botT[i + day] || (st.botT[i + day].n < 4 && now >= st.botT[i + day].next)));
 }
-async function aiWork(gid, limit = 2) {
+async function aiRound(gid, limit = 2) {
   if (!AI.aiOn()) return false;
   const busy = 'mn:ai:' + gid;
   if (!await r('SET', busy, '1', 'NX', 'PX', 30000)) return false;   // someone else's request is already on it
@@ -282,6 +291,8 @@ async function aiWork(gid, limit = 2) {
     return true;
   } finally { await r('DEL', busy); }
 }
+// keep going while there's more to write (news that arrived while Vinnie was busy), a few rounds at most
+async function aiWork(gid) { let did = false; for (let k = 0; k < 3; k++) { if (!await aiRound(gid)) break; did = true; const st = await load(gid); if (!st || !needsAI(st, NOW())) break; } return did; }
 async function tick(now) {
   const ids = await r('SMEMBERS', K.live), done = [];
   for (const id of ids) {

@@ -392,7 +392,7 @@ body.pdark #sky{display:none}
 .pc.dim{text-align:center;padding:30vh 20px 0;color:#3d3133;font-size:18px}
 .pc.night{background:#0d0a0b;border-color:#2a2122}
 .mbadge{font:400 44px/1 Limelight,serif;color:var(--red);margin-bottom:6px}
-.mine{margin-top:16px}.mine summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer;color:var(--ink)}
+.mine{margin-top:16px}.mine summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;font-weight:600;cursor:pointer;color:var(--ink);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:0 16px;list-style:none}.mine summary::-webkit-details-marker{display:none}.mine summary::after{content:'+';font-size:22px;opacity:.7}.mine[open] summary::after{content:'–'}.mine[open] summary{margin-bottom:10px}
 .mine .hold{height:360px}
 body.player .card>.hold{height:clamp(300px,calc(100vh - 220px),520px);height:clamp(300px,calc(100dvh - 220px),520px)}
 .tally{list-style:none;padding:0;margin:8px 0 0}.tally li{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) 2em;gap:10px;align-items:center;padding:6px 0}
@@ -2082,6 +2082,7 @@ function initRemote(){
  const cc=()=>({tc:chat.town.length,gc:chat.ghost.length,wc:chat.whisper.length});
  const root=$('#remoteView');
  const tokenOf=()=>QS.get('tok')||(RG.get()[gid]||{}).token;   /* ?tok= lets one test browser play several seats */
+ const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if(!mine)return joinForm();
  refresh(true);
  function joinForm(){
@@ -2089,6 +2090,7 @@ function initRemote(){
   root.innerHTML=`${scene('','You are invited',`Room ${esc(gid)} · a game of Mafia played over a few days`)}<form class="card pc" id="rjf"><div class="nintro" style="margin-top:0"><div>${narrSVG()}</div><p class="lede" style="margin:0">Vinnie runs the game. Night picks, the town square and votes all happen on your phone, whenever suits you.</p></div><label class="sub" for="rjn">Your name, as everyone knows you</label><div class="addrow"><input type="text" id="rjn" maxlength="24" autocomplete="off" value="${esc((()=>{try{return localStorage.getItem('mafia-me')||''}catch(e){return ''}})())}"></div><label class="sub" for="rja" style="display:block;margin-top:14px">${esc(PQ.q)} <small>(Vinnie may use it if you die)</small></label><div class="addrow"><input type="text" id="rja" maxlength="40" autocomplete="off" placeholder="${esc(PQ.ph)}"></div>${lookPicker()}<button class="big" type="submit" id="rjgo">Join the game</button><p class="tip" id="rjerr"></p></form>
   <form class="card pc" id="rsf"><h3 class="bh" style="margin-top:0">Already joined on another phone?</h3><p class="sub">Use the name you joined with and your 4-digit seat code. You'll find the code under My role on the phone you joined with.</p><div class="addrow"><input type="text" id="rsn" maxlength="24" placeholder="Your name" autocomplete="off"></div><div class="addrow" style="margin-top:8px"><input type="text" id="rsc" maxlength="4" inputmode="numeric" placeholder="Seat code" autocomplete="off"></div><button class="big" type="submit" id="rsgo" style="margin-top:10px">Get back in</button><p class="tip" id="rserr"></p></form>`;
   const keep=(j)=>{const s=RG.get();s[gid]={token:j.token,name:j.name,at:Date.now()};RG.set(s);try{localStorage.setItem('mafia-me',j.name)}catch(x){}refresh(true)};
+  if(STANDALONE&&QS.get('seat')&&QS.get('who')){$('#rsn').value=QS.get('who');$('#rsc').value=QS.get('seat');setTimeout(()=>$('#rsf').requestSubmit(),50)}
   $('#rjf').addEventListener('submit',async e=>{e.preventDefault();const n=$('#rjn').value.trim(),b=$('#rjgo');if(!n){$('#rjerr').textContent='Add your name first.';return}if(b.disabled)return;
    b.disabled=true;b.textContent='Joining…';$('#rjerr').textContent='';
    try{keep(await api('join',{gid,dev:DEV,name:n,pk:PQ.k,pa:$('#rja').value,lk:myLook()}))}
@@ -2102,7 +2104,7 @@ function initRemote(){
    const j=await api('state',Object.assign({gid,token:tokenOf()},cc()));
    const changed=!V||j.ver!==V.ver||j.chat.town.length||j.chat.ghost.length||(j.chat.whisper||[]).length||first;
    const verChanged=!V||j.ver!==V.ver;
-   absorb(j);err='';
+   absorb(j);err='';homeLink();
    if(!tab)tab=V.status==='lobby'?'lobby':V.status==='over'?'results':'act';
    const pk=V.status+(V.phase?V.phase.kind+V.phase.n:'');if(pk!==phaseKey){if(phaseKey&&V.status==='live'&&tab!=='town')tab='act';phaseKey=pk;SEL={}}
    if(changed&&!busy)render(verChanged);
@@ -2165,9 +2167,10 @@ function initRemote(){
   return `<div class="card pc">${wait}<h2>Invite your suspects</h2><div class="lobby"><div class="qr">${qr}</div><div><p class="sub" style="margin:0">Game code</p><div class="code">${esc(gid)}</div><p class="url">${esc(url.replace(/^https?:\/\//,''))}</p></div></div><div class="row" style="margin-top:12px"><button class="big" data-r="share">Share the invite</button></div>
    <h3 class="bh">Who's in (${P().length})</h3><ul class="roster">${P().map(p=>`<li><span class="who">${avi(p.name,p.lk)}${esc(p.name)}${p.host?' <small>(host)</small>':''}${p.bot?' <span class="pill gold">AI</span>':''}</span>${V.isHost&&!p.host?`<button class="ghost" data-kick="${p.i}">Remove</button>`:''}</li>`).join('')}</ul>
    ${V.isHost&&V.ai?`<button class="ghost" data-r="addbot" style="width:100%;margin-top:8px">+ Add an AI player</button><p class="tip">Short on people? AI players chat in the town square, make claims, accuse, bluff and vote, each with their own personality. Mention one by name and they'll answer.</p>`:''}
+   ${V.isHost?`<div style="margin-top:14px"><button class="big" data-r="start" ${P().length<V.need?'disabled':''}>Start the game</button><p class="tip">${P().length<V.need?`You need at least ${V.need} players.`:'Start when everyone above is in. Roles are dealt and the first night begins on every phone within a few seconds.'}</p></div>`:''}
    <h3 class="bh">How it runs</h3><ul class="rules"><li>Night ends every morning at <b>${esc(fmt12(V.morning))}</b> and voting closes every evening at <b>${esc(fmt12(V.evening))}</b> (${esc(V.tz.replace(/_/g,' '))} time).</li><li>Make your night pick or cast your vote any time before then. Votes are public and you can change yours.</li>${S2.trials!==false?'<li>By day, someone has to accuse a suspect and someone else has to second it before anyone can vote for them.</li><li>Whisper to anyone in private. Everyone sees that you whispered, but only they can read it.</li><li>The dead get one ghost vote each, to spend once.</li>':''}<li>If someone doesn't open the game for two days in a row, they leave town on business and the game goes on. If the host disappears, the keys pass to someone else.</li><li>The Mafia each pick alone. Someone dies only if they all pick the same person.</li><li>Vinnie posts the news and your phone buzzes when something happens.</li></ul>
    <div class="cast">${castFor(S2).map(r=>`<figure>${portrait(r)}<figcaption>${esc(CAST[r].title)}</figcaption></figure>`).join('')}</div>
-   ${V.isHost?`<button class="big" data-r="start" ${P().length<V.need?'disabled':''}>Start the game</button><p class="tip">${P().length<V.need?`You need at least ${V.need} players.`:'Start when everyone above is in. Roles are dealt and the first night begins on every phone within a few seconds.'}</p>`:''}${seatHTML()}</div>`;
+   ${seatHTML()}</div>`;
  }
  const fmt12=h=>{const [a,b]=h.split(':').map(Number);return `${(a%12)||12}:${String(b).padStart(2,'0')} ${a<12?'AM':'PM'}`};
  function grid(opts,cur,{none=null,dis=()=>false,g='main'}={}){
@@ -2196,6 +2199,9 @@ function initRemote(){
   return `<h3 class="bh">Accusations</h3><p class="sub">Nobody can be voted out unless someone accuses them and someone else seconds it. One accusation each per day.</p>${rows||'<p class="tip">Nobody has been accused yet today.</p>'}
    ${canAct&&!mineAcc&&free.length?`<details class="mine"><summary>Accuse someone</summary>${grid(free,undefined,{g:'acc'})}<button class="big" data-r="do" data-k="accuse" data-g="acc" ${so('acc')===null?'disabled':''}>Accuse them</button></details>`:''}`;
  }
+ /* the home-screen app opens straight into this game and seat (needed for alerts on iPhone) */
+ function homeLink(){const m=me();if(!m||!m.code||homeLink.done)return;homeLink.done=1;const q=`g=${gid}&s=${m.code}&n=${encodeURIComponent(m.name)}`;const l=document.querySelector('link[rel=manifest]');if(l)l.href='/api/manifest?'+q;
+  if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!STANDALONE&&!QS.get('seat')){const u=new URL(location.href);u.searchParams.set('seat',m.code);u.searchParams.set('who',m.name);history.replaceState(null,'',u)}}
  function seatHTML(){const c=me()&&me().code;return c?`<div class="seat"><span class="sub" style="margin:0">Your seat code<br><small>Use it with your name to get back in from another phone.</small></span><b>${esc(c)}</b></div>`:''}
  function nextHTML(){
   const m=me(),M=V.mine||{},ph=V.phase,until=untilText(ph.ends,skew),at=whenLocal(ph.ends);
@@ -2219,12 +2225,12 @@ function initRemote(){
    const cur=M.vote,tr=trialsOn(),opts=tr?onTrialList().filter(i=>i!==m.i):others,pd=V.pardon;
    const pardon=pd?`<p class="ghostvote" style="border-color:#7fa8ff;background:rgba(127,168,255,.08)">The Mayor, <b>${esc(pname(pd.m))}</b>, has pardoned <b>${esc(pname(pd.t))}</b>. If the town votes them out today, they stay.</p>`:'';
    const mayor=m.role==='mayor'&&!m.mayorUsed&&!pd?`<details class="mine"><summary>Use your pardon</summary><p class="sub">Once a game. Everyone will know you are the Mayor. If the person you pardon gets the most votes today, they stay in town.</p>${grid((tr?onTrialList():others).filter(i=>i!==m.i),undefined,{g:'par'})}<button class="big" data-r="do" data-k="pardon" data-g="par" ${so('par')===null?'disabled':''}>Pardon them</button></details>`:'';
-   return `<div class="card pc">${head}${nextHTML()}${pardon}${tr?trialsHTML(true):''}<h3 class="bh">The vote</h3><p class="sub">Votes are public. The most votes at ${esc(fmt12(V.evening))} leaves town; a tie means nobody does. You can change your vote until then.</p>${voteTally()}
+   return `<div class="card pc">${head}${nextHTML()}${pardon}${tr?trialsHTML(true):''}<h3 class="bh">The vote</h3><p class="sub">Votes are public. Whoever has the most votes when voting closes (${esc(whenLocal(ph.ends))}) leaves town; a tie means nobody does. You can change your vote until then.</p>${voteTally()}
     ${tr&&!opts.length?'<p class="tip">Nobody is on trial yet, so there is nobody to vote for. Accuse someone, or second an accusation.</p>':''}
     ${opts.length||!tr?`${grid(opts,cur,{none:'No one',g:'vote'})}<button class="big" data-r="do" data-k="vote" data-g="vote" ${so('vote')===null||so('vote')===cur?'disabled':''}>${cur===undefined?'Cast my vote':'Change my vote'}</button>`:''}${cur!==undefined?`<p class="tip">Your vote: <b>${esc(cur===-1?'No one':pname(cur))}</b></p>`:''}${mayor}${notesHTML()}</div>`;
   }
   let main='';
-  if(m.role==='mafia'){const ok=others.filter(i=>!(m.partners&&P()[i].role==='mafia'));main=`<h3 class="bh">Choose tonight's victim</h3><p class="sub">Only you see your pick. Someone dies only if every Mafia member picks the same person, so agree in the town square without getting caught. You can change it until morning.</p>${grid(ok,M.kill)}<button class="big" data-r="do" data-k="kill" ${so()===null||so()===M.kill?'disabled':''}>${M.kill===undefined?'Lock in my pick':'Change my pick'}</button>${M.kill!==undefined?`<p class="tip">Your pick: <b>${esc(P()[M.kill].name)}</b></p>`:''}${m.partners?`<p class="tip">Your partners: ${esc(m.partners.join(', '))}</p>`:''}`}
+  if(m.role==='mafia'){const ok=others.filter(i=>!(m.partners&&m.partners.some(x=>x.startsWith(P()[i].name+' ('))));main=`<h3 class="bh">Choose tonight's victim</h3><p class="sub">Only you see your pick. Someone dies only if every Mafia member picks the same person, so agree on one${m.partners?' (a whisper to your partner works)':' in the town square without getting caught'}. You can change it until morning.</p>${grid(ok,M.kill)}<button class="big" data-r="do" data-k="kill" ${so()===null||so()===M.kill?'disabled':''}>${M.kill===undefined?'Lock in my pick':'Change my pick'}</button>${M.kill!==undefined?`<p class="tip">Your pick: <b>${esc(P()[M.kill].name)}</b></p>`:''}${m.partners?`<p class="tip">Your partners: ${esc(m.partners.join(', '))}</p>`:''}`}
   else if(m.role==='doctor'){main=`<h3 class="bh">Protect someone tonight</h3><p class="sub">You may pick yourself. Not the same person two nights in a row. You can change it until morning.</p>${grid(alive,M.save,{dis:i=>i===M.lastSave})}<button class="big" data-r="do" data-k="save" ${so()===null||so()===M.save?'disabled':''}>${M.save==null?'Protect them':'Change who I protect'}</button>${M.save!=null?`<p class="tip">Protecting: <b>${esc(P()[M.save].name)}</b></p>`:''}`}
   else if(m.role==='sheriff'){main=M.check?`<div class="verdict ${M.check.bad?'bad':'good'}"><p class="sub">${esc(P()[M.check.t].name)} is</p><div class="huge">${M.check.bad?'MAFIA':'NOT MAFIA'}</div><p class="sub">Keep a straight face in the town square.</p></div>`:`<h3 class="bh">Investigate one suspect</h3><p class="sub">One check a night, and it can't be undone.</p>${grid(others,undefined)}<button class="big" data-r="do" data-k="check" ${so()===null?'disabled':''}>Investigate</button>`}
   else if(m.role==='bartender')main=M.info?`<div class="verdict good"><p class="sub">Overheard at the bar tonight</p><div class="iname">${esc(pname(M.info.t))}</div><div class="huge sm">NOT MAFIA</div><p class="sub">True, every time. Share it, or keep it in your apron.</p></div>`:'<p class="sub">The bar was quiet tonight. Nothing new to learn.</p>';
@@ -2362,11 +2368,11 @@ function initRemote(){
  function stopTalk(){talking=false;if(synth)synth.cancel();naStop()}
  function markSeen(){if(!V)return;seen=V.events.length?V.events[V.events.length-1].id:0;try{localStorage.setItem('mafia-seen-'+gid,seen)}catch(e){}}
  function absorb(j){skew=SKEW=j.now-Date.now();if(j.chat){if(j.chat.townFrom===chat.town.length)chat.town=chat.town.concat(j.chat.town);if(j.chat.ghostFrom===chat.ghost.length)chat.ghost=chat.ghost.concat(j.chat.ghost);if(j.chat.whisper&&j.chat.whisperFrom===chat.whisper.length)chat.whisper=chat.whisper.concat(j.chat.whisper)}V=j}
- async function doAct(kind,t,extra){if(busy)return;busy=true;try{const j=await api('act',Object.assign({gid,token:tokenOf(),kind,t},extra||{},cc()));absorb(j);SEL={};err='';justDid=kind}catch(x){err=x.message}busy=false;render(true)}
+ async function doAct(kind,t,extra){if(busy)return;busy=true;try{const j=await api('act',Object.assign({gid,token:tokenOf(),kind,t},extra||{},cc()));absorb(j);SEL={};err='';justDid=kind}catch(x){busy=false;const late=/^Not now/.test(x.message);if(late)await refresh(false);err=late?'Too late for that one: that part of the game just ended. Here is what is happening now.':x.message;render(false);return}busy=false;render(true)}
  async function enableAlerts(){
   const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
-   showMsg(iOS&&!standalone?'On iPhone, alerts only work from the app on your home screen. In Safari, tap Share, then Add to Home Screen. Open Mafia Night from there, then tap Turn on alerts again.':'This browser cannot show alerts. Try Chrome or Safari, or add the app to your home screen.');return}
+   showMsg(iOS&&!standalone?'On iPhone, alerts only work from the app on your home screen. In Safari, tap Share, then Add to Home Screen. Open Mafia Night from your home screen: it goes straight back into this game. Then tap Turn on alerts again.':'This browser cannot show alerts. Try Chrome or Safari, or add the app to your home screen.');return}
   try{
    const perm=await Notification.requestPermission();if(perm!=='granted'){showMsg('Alerts are blocked. You can allow them in your phone\'s settings for this app.');return}
    const {key}=await api('vapid');if(!key){showMsg('Alerts are not set up on the server yet.');return}
@@ -2388,7 +2394,8 @@ function initRemote(){
   const wh=t.closest('[data-wh]');if(wh){whTo=wh.dataset.wh;tab='town';render(false);const l=$('#chatList');if(l)l.scrollTop=l.scrollHeight;const i=$('#remoteView .chatform input');if(i)i.focus();return}
   const su=t.closest('[data-sus]');if(su){doAct('sus',+su.dataset.sus);return}
   const pl=t.closest('[data-play]');if(pl){const ev=V.events.find(x=>x.id===+pl.dataset.play);if(ev){openNews([ev],false);$('#news [data-n=play]').click()}return}
-  const k=t.closest('[data-kick]');if(k){try{absorb(await api('kick',{gid,token:tokenOf(),i:+k.dataset.kick}));render(true)}catch(x){err=x.message;render(false)}return}
+  const k=t.closest('[data-kick]');if(k&&k.dataset.armed!=='1'){k.dataset.armed='1';k.textContent='Tap to confirm';setTimeout(()=>{if(k.isConnected){k.dataset.armed='';k.textContent='Remove'}},3500);return}
+  if(k){if(busy)return;busy=true;k.disabled=true;try{absorb(await api('kick',{gid,token:tokenOf(),i:+k.dataset.kick}));err=''}catch(x){err=x.message}busy=false;render(true);return}
   const r=t.closest('[data-r]');if(!r||r.disabled)return;
   const a=r.dataset.r;
   if(['do','addbot','start'].includes(a)||((a==='advance'||a==='cancel')&&r.dataset.armed==='1')){if(busy)return;r.disabled=true;r.textContent=a==='start'?'Dealing the cards…':a==='addbot'?'Adding…':'Sending…'}
